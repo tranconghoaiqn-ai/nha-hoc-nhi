@@ -108,7 +108,7 @@ const Parent = (() => {
     const log = $("loginLog"); log.textContent = "";
     for (const e of FAM.log.slice(-12).reverse()) { const c = Family.child(FAM, e.child); if (c) log.append(el("li", null, c.av + " " + c.name + " · " + HOW[e.how] + " · " + agoText(e.at))); }
     if (!log.children.length) log.append(el("li", "muted", "Chưa có."));
-    drawAccount();
+    drawTerms(); drawAccount();
   }
   for (const r of document.querySelectorAll("input[name=login]")) r.onchange = () => {
     if (r.value !== "tap" && !FAM.faceConsent) toast("Bố mẹ đồng ý ở bước dạy Cú khuôn mặt đầu tiên (thẻ Các bé).");
@@ -120,6 +120,14 @@ const Parent = (() => {
     delete b.dataset.sure; b.textContent = "Xoá mọi khuôn mặt trên máy này";
     await FaceUI.forgetAll(); toast("Đã xoá mọi khuôn mặt và khoá mã hoá trên máy này."); drawSettings();
   };
+  /* privacy policy agreement: set at the first PIN; families from before 0.4.0, or after a policy change, agree here */
+  function drawTerms() {
+    const ok = Family.agreed(FAM);
+    $("termsState").textContent = ok ? "✅ Bố mẹ đã đồng ý chính sách ngày " + new Date(FAM.terms.at).toLocaleDateString("vi-VN") + "."
+      : "Bố mẹ chưa đồng ý chính sách quyền riêng tư (bản " + Family.TERMS_V + "). Cần đồng ý trước khi đăng nhập tài khoản hay dùng AI.";
+    $("termsAgainBox").hidden = ok; $("termsAgain").checked = false;
+  }
+  $("termsAgain").onchange = () => { if (!$("termsAgain").checked) return; Family.agree(FAM); save(); drawTerms(); drawAccount(); toast("Đã ghi nhận sự đồng ý."); };
   function drawAccount() {
     const u = Account.user;
     $("acctForm").hidden = !!u; $("acctOut").hidden = !u;
@@ -127,7 +135,7 @@ const Parent = (() => {
     $("aiOn").checked = FAM.ai !== false;
     $("keyBox").hidden = !u;
     if (u) drawKey();
-    $("acctNote").textContent = !Account.can ? "Bản này chưa nối tài khoản." : u ? (FAM.ai === false ? "AI đang tắt: Cú dùng gợi ý có sẵn." : "Cú Sensei trả lời bằng AI khi có mạng.") : "Chưa đăng nhập: Cú dùng gợi ý có sẵn trên máy.";
+    $("acctNote").textContent = !Account.can ? "Bản này chưa nối tài khoản." : u ? (!Family.agreed(FAM) ? "Cú chưa dùng AI: bố mẹ đồng ý chính sách quyền riêng tư ở thẻ trên trước." : FAM.ai === false ? "AI đang tắt: Cú dùng gợi ý có sẵn." : "Cú Sensei trả lời bằng AI khi có mạng.") : "Chưa đăng nhập: Cú dùng gợi ý có sẵn trên máy.";
   }
   const KEYERR = { "bad-key": "Khoá không đúng hoặc đã bị thu hồi.", "provider-off": "Nhà cung cấp này đang tắt.", "no-secret": "Máy chủ chưa đặt AI_KEYS_SECRET (xem hướng dẫn).",
     "check-failed": "Chưa kiểm tra được khoá, thử lại sau.", offline: "Không có mạng.", auth: "Cần đăng nhập lại." };
@@ -151,6 +159,7 @@ const Parent = (() => {
   Account.onChange(() => { if (on("parent") && tab === "settings") drawAccount(); });
   $("acctForm").onsubmit = async e => {
     e.preventDefault(); const er = $("acctErr"); er.hidden = true;
+    if (!Family.agreed(FAM)) { er.hidden = false; er.textContent = "Bố mẹ đồng ý chính sách quyền riêng tư (thẻ Quyền riêng tư) trước khi đăng nhập."; return; }
     try { await Account.signIn($("acctEmail").value, $("acctPass").value); $("acctPass").value = ""; drawAccount(); toast("Đã đăng nhập."); }
     catch (x) { er.hidden = false; er.textContent = x.message; }
   };

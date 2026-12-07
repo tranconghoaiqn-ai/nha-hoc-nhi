@@ -109,3 +109,14 @@ test("child code, sign-in log and fallback by login mode", async () => {
   const r = Family.repair({ children: [{ id: "x", name: "X", kidPin: {} }], login: "laser" });
   assert.equal(r.login, "tap"); assert.equal(r.children[0].kidPin, null); assert.equal(r.children[0].faceAt, 0);
 });
+
+test("privacy agreement: recorded with the policy version; a missing or old one does not count", () => {
+  const f = fam();
+  assert.equal(Family.agreed(f), false);
+  Family.agree(f, T);
+  assert.deepEqual(f.terms, { v: Family.TERMS_V, at: T });
+  assert.equal(Family.agreed(f), true);
+  assert.equal(Family.agreed(Family.repair(JSON.parse(JSON.stringify(f)))), true);
+  f.terms.v = "2020-01-01"; assert.equal(Family.agreed(f), false);
+  assert.equal(Family.repair({ terms: "yes" }).terms, null);
+});

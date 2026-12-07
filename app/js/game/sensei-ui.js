@@ -33,7 +33,7 @@ const SenseiUI = (() => {
     const box = $("senseiQs"); box.textContent = "";
     for (const q of Sensei.QUESTIONS) { const b = el("button", "chip", q.q); b.dataset.q = q.id; b.onclick = () => askKid(c, q); box.append(b); }
     $("senseiReply").textContent = ""; $("senseiReply").hidden = true; $("senseiGo").hidden = true; $("senseiTag").textContent = "";
-    $("senseiMode").textContent = Account.user && FAM.ai !== false ? "AI" : "";
+    $("senseiMode").textContent = Account.user && FAM.ai !== false && Family.agreed(FAM) ? "AI" : "";
   }
   async function askKid(c, q) {
     if (busy) return; busy = true;

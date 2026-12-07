@@ -54,6 +54,8 @@ const Screens = (() => {
     const a = $("pin1").value, b = $("pin2").value, err = $("pinErr");
     if (!Family.validPin(a)) { err.hidden = false; err.textContent = "Mã PIN gồm đúng 4 chữ số."; return; }
     if (a !== b) { err.hidden = false; err.textContent = "Hai lần nhập chưa giống nhau."; return; }
+    if (!$("termsOk").checked) { err.hidden = false; err.textContent = "Bố mẹ đánh dấu đồng ý với chính sách quyền riêng tư trước nhé."; return; }
+    Family.agree(FAM); $("termsOk").checked = false;
     await Family.setPin(FAM, a); save(); err.hidden = true; $("pin1").value = $("pin2").value = "";
     openWelcome();
   };

@@ -11,7 +11,7 @@ const Family = (() => {
      or camera first and, when it fails, the picture plus the child's own code (or the parent PIN) */
   const LOGINS = ["tap", "face", "face-strict"];
 
-  function newFamily() { return { v: 1, children: [], pin: null, cur: null, usage: {}, extra: {}, summaries: {}, login: "tap", faceConsent: null, log: [], created: Date.now() }; }
+  function newFamily() { return { v: 1, children: [], pin: null, cur: null, usage: {}, extra: {}, summaries: {}, login: "tap", faceConsent: null, terms: null, log: [], created: Date.now() }; }
 
   function dayKey(t = Date.now()) { const d = new Date(t); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
   const cleanName = s => String(s || "").replace(/\s+/g, " ").trim().slice(0, 20);
@@ -30,10 +30,16 @@ const Family = (() => {
     if (!LOGINS.includes(out.login)) out.login = "tap";
     if (!Array.isArray(out.log)) out.log = [];
     if (out.faceConsent && typeof out.faceConsent.at !== "number") out.faceConsent = null;
+    if (!out.terms || typeof out.terms.at !== "number" || typeof out.terms.v !== "string") out.terms = null;
     for (const k of ["usage", "extra", "summaries"]) if (!out[k] || typeof out[k] !== "object") out[k] = {};
     if (out.cur && !out.children.some(c => c.id === out.cur)) out.cur = null;
     return out;
   }
+
+  /* the parent's agreement to the privacy policy, for the policy version in force (chinh-sach.html) */
+  const TERMS_V = "2026-12-07";
+  function agree(f, now = Date.now()) { f.terms = { v: TERMS_V, at: now }; return f.terms; }
+  const agreed = f => !!(f.terms && f.terms.v === TERMS_V);
 
   function addChild(f, { name, av, games, limit, age } = {}, now = Date.now()) {
     const nm = cleanName(name);
@@ -159,7 +165,7 @@ const Family = (() => {
 
   const api = { AVATARS, LIMITS, MAX_CHILDREN, newFamily, repair, dayKey, addChild, updateChild, removeChild, child, gamesOf, addUsage, usedSec, weekSec, grant, remaining,
     cleanSummary, putSummary, summary, percent, overview, byGame, validPin, setPin, checkPin, norm,
-    AGES, LOGINS, setKidPin, checkKidPin, logIn, fallbackFor };
+    AGES, LOGINS, setKidPin, checkKidPin, logIn, fallbackFor, TERMS_V, agree, agreed };
   if (typeof module !== "undefined") module.exports = api;
   return api;
 })();

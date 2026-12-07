@@ -24,6 +24,7 @@
       <form id="pinForm" class="stack">
         <input id="pin1" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="Mã PIN" autocomplete="off" required>
         <input id="pin2" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="Nhập lại mã PIN" autocomplete="off" required>
+        <label class="check small"><input id="termsOk" type="checkbox"><span>Tôi là bố/mẹ hoặc người giám hộ của các bé, đã đọc <a href="chinh-sach.html" target="_blank">Chính sách quyền riêng tư</a> và đồng ý thay cho các bé.</span></label>
         <p id="pinErr" class="err small" hidden></p>
         <button class="btn primary" type="submit">Lưu mã PIN</button>
       </form>
@@ -154,6 +155,13 @@
       </div>
     </div>
     <div class="card">
+      <h3>Quyền riêng tư</h3>
+      <p id="termsState" class="small"></p>
+      <label id="termsAgainBox" class="check small" hidden><input id="termsAgain" type="checkbox"><span>Tôi là bố/mẹ hoặc người giám hộ, đã đọc chính sách và đồng ý thay cho các bé.</span></label>
+      <p class="small"><a href="chinh-sach.html" target="_blank">Chính sách quyền riêng tư</a> · <a href="giay-phep.html" target="_blank">Giấy phép và ghi công</a></p>
+      <p class="small muted">Xem hoặc mang dữ liệu đi: nút Tải bản sao lưu bên dưới. Xoá: xoá hồ sơ bé ở thẻ Các bé, xoá khuôn mặt ở thẻ này.</p>
+    </div>
+    <div class="card">
       <h3>Đổi mã PIN</h3>
       <form id="pinChange" class="stack">
         <input id="pinNew1" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="Mã PIN mới" autocomplete="off" required>
@@ -170,7 +178,6 @@
       <h3>Ứng dụng</h3>
       <p id="installNote" class="small muted"></p>
       <div class="row"><button id="installBtn" class="btn" hidden>Cài lên máy</button><button id="lockBtn" class="btn">Khoá lại và thoát</button></div>
-      <p class="small muted">Tài khoản gia đình và đồng bộ giữa các máy sẽ có ở bản sau.</p>
     </div>
   </div>
 </section>

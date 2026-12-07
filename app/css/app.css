@@ -141,3 +141,15 @@ input:not([type]), input[inputmode], select { width: 100%; font-size: 19px; padd
 .log { margin: 4px 0; padding-left: 18px; }
 .face-btn { border-color: var(--gold); }
 .ai-note { margin: 0; font-size: 12px; color: var(--muted); }
+
+/* policy and license pages */
+.doc-page { overflow: auto; }
+.doc { max-width: 820px; margin: 0 auto; padding: 18px 18px 60px; }
+.doc h1 { font-size: 30px; margin: 8px 0 4px; }
+.doc h2 { font-size: 21px; margin: 22px 0 6px; }
+.doc li { margin: 4px 0; }
+.doc a { color: #1f5fbf; }
+.doc-table { border-collapse: collapse; width: 100%; background: var(--card); font-size: 15px; margin: 8px 0; }
+.doc-table th, .doc-table td { border: 1px solid var(--line); padding: 8px 10px; text-align: left; vertical-align: top; }
+.doc-table th { background: var(--paper2); }
+#welcome .check a, #tab-settings .card a { color: #1f5fbf; }

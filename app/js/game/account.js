@@ -46,7 +46,7 @@ const Account = (() => {
   }
   /* one question. Resolves { reply, model, provider, keyOwner } or throws Error(code) */
   async function ask(body) {
-    if (FAM.ai === false) throw new Error("off");
+    if (FAM.ai === false || !Family.agreed(FAM)) throw new Error("off");
     const data = await call(Object.assign({ action: "ask" }, body));
     if (!data || data.refused || !data.reply) throw new Error(data && data.refused ? "refused" : "ai");
     return data;

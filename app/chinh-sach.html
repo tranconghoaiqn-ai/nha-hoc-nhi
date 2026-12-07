@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffe9c7">
+<title>Chính sách quyền riêng tư · Nhà Học Nhí</title>
+<link rel="icon" href="icons/favicon-32.png" sizes="32x32">
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body class="doc-page">
+<main class="doc">
+<p><a href="./" class="btn small">← Về Nhà Học Nhí</a></p>
+<h1>Chính sách quyền riêng tư</h1>
+<p class="muted small">Áp dụng từ ngày 07/12/2026 · bản <span id="termsV"></span></p>
+
+<h2>Tóm tắt</h2>
+<ul>
+  <li>Nhà Học Nhí là app học cho trẻ em, do ba mẹ quản lý. Chỉ ba mẹ (người có mã PIN) mới tạo, sửa hay xoá hồ sơ của bé.</li>
+  <li>Hầu hết dữ liệu chỉ nằm trên máy của gia đình. Khuôn mặt của bé <b>không bao giờ</b> rời khỏi máy.</li>
+  <li>Khi ba mẹ đăng nhập tài khoản gia đình và bật AI, câu hỏi cho Cú Sensei được gửi tới máy chủ AI kèm tuổi và tóm tắt tiến độ của bé, <b>không kèm tên</b>, ảnh hay khuôn mặt.</li>
+  <li>Cú Sensei là trợ lý máy (AI), có thể trả lời chưa đúng. Ba mẹ nên đồng hành cùng bé.</li>
+</ul>
+
+<h2>Ai chịu trách nhiệm</h2>
+<p>Người vận hành ứng dụng: <b id="opName"></b>. <span id="opContact"></span> Mọi yêu cầu về dữ liệu của gia đình (xem, sửa, xoá, rút lại sự đồng ý) gửi tới người vận hành.</p>
+
+<h2>Dữ liệu nào, lưu ở đâu</h2>
+<table class="doc-table">
+  <tr><th>Dữ liệu</th><th>Lưu ở đâu</th><th>Để làm gì</th></tr>
+  <tr><td>Tên gọi, ảnh đại diện (biểu tượng), tuổi của bé; giờ chơi; tóm tắt tiến độ; nhật ký ai vào app gần đây (100 lượt)</td><td>Chỉ trên máy này</td><td>Hiện trang riêng của từng bé, giới hạn giờ chơi, báo cáo cho ba mẹ</td></tr>
+  <tr><td>Mã PIN của ba mẹ, mã riêng 4 số của bé</td><td>Trên máy, dạng băm (không lưu số gốc)</td><td>Khoá Góc phụ huynh, xác nhận đúng bé</td></tr>
+  <tr><td>Đặc trưng khuôn mặt (128 con số, không phải ảnh)</td><td>Chỉ trên máy, mã hoá bằng khoá không xuất ra được; không sao lưu, không đồng bộ</td><td>Nhận ra bé nào đang học. Chỉ dùng khi ba mẹ bật và đồng ý riêng</td></tr>
+  <tr><td>Tiến độ chi tiết trong từng trò (Cờ Nhí, Kana Nhí, Sudoku Nhí)</td><td>Trên máy; Cờ Nhí đồng bộ lên máy chủ khi ba mẹ đăng nhập</td><td>Học tiếp đúng chỗ, dùng trên nhiều máy</td></tr>
+  <tr><td>Email và mật khẩu tài khoản gia đình</td><td>Máy chủ Supabase (nước ngoài)</td><td>Đăng nhập, đồng bộ, dùng AI</td></tr>
+  <tr><td>Số câu hỏi AI mỗi ngày</td><td>Máy chủ Supabase</td><td>Giới hạn số câu hỏi trong ngày</td></tr>
+  <tr><td>Khoá AI riêng của gia đình (nếu có)</td><td>Máy chủ Supabase, mã hoá; app không đọc lại được</td><td>Gọi AI bằng tài khoản của chính gia đình</td></tr>
+  <tr><td>Câu hỏi cho Cú Sensei, kèm tuổi và tóm tắt tiến độ</td><td>Gửi qua máy chủ Supabase tới Anthropic (Mỹ) để tạo câu trả lời; app không lưu lại nội dung</td><td>Trả lời bé và ba mẹ</td></tr>
+</table>
+<p>App không có quảng cáo, không dùng công cụ phân tích hay theo dõi của bên thứ ba, không bán hay chia sẻ dữ liệu để tiếp thị.</p>
+
+<h2>Bên thứ ba xử lý dữ liệu</h2>
+<ul>
+  <li><b>Supabase</b>: tài khoản, đồng bộ, máy chủ trung gian gọi AI. Máy chủ đặt ở nước ngoài, nên đây là chuyển dữ liệu ra nước ngoài theo Luật Bảo vệ dữ liệu cá nhân.</li>
+  <li><b>Anthropic</b> (Claude): tạo câu trả lời của Cú Sensei. Dữ liệu gửi đi được xử lý theo <a href="https://www.anthropic.com/legal/privacy" target="_blank" rel="noopener">chính sách của Anthropic</a>.</li>
+  <li><b>GitHub Pages</b>: phát hành các tệp của app.</li>
+</ul>
+
+<h2>Sự đồng ý của ba mẹ</h2>
+<p>Khi cài đặt lần đầu, ba mẹ (hoặc người giám hộ) xác nhận đã đọc chính sách này và đồng ý thay cho bé. Dùng khuôn mặt cần thêm một lần đồng ý riêng. Với bé từ 7 tuổi, ba mẹ nên giải thích cho bé và hỏi ý bé trước khi bật nhận diện khuôn mặt. App ghi lại ngày ba mẹ đồng ý.</p>
+
+<h2>Quyền của gia đình</h2>
+<ul>
+  <li><b>Xem và mang đi</b>: Góc phụ huynh, thẻ Cài đặt, nút <i>Tải bản sao lưu</i>.</li>
+  <li><b>Sửa</b>: sửa hồ sơ bé ở thẻ Các bé.</li>
+  <li><b>Xoá</b>: xoá hồ sơ một bé; <i>Xoá mọi khuôn mặt trên máy này</i>; <i>Xoá khoá của gia đình</i>; gỡ app hoặc xoá dữ liệu trang web sẽ xoá mọi thứ trên máy. Muốn xoá tài khoản và dữ liệu trên máy chủ, gửi yêu cầu tới người vận hành.</li>
+  <li><b>Rút lại sự đồng ý</b>: tắt AI hoặc đăng xuất bất cứ lúc nào; chuyển về cách vào app <i>Chạm vào ảnh</i> và xoá khuôn mặt.</li>
+</ul>
+
+<h2>Bảo vệ dữ liệu</h2>
+<p>Kết nối luôn mã hoá (HTTPS). Mỗi gia đình chỉ đọc được dữ liệu của mình (phân quyền ở cơ sở dữ liệu). Khoá AI trên máy chủ không ai đọc lại được từ app. Nếu xảy ra sự cố lộ dữ liệu, người vận hành sẽ báo cho các gia đình bị ảnh hưởng.</p>
+
+<h2>Thay đổi</h2>
+<p>Khi chính sách đổi theo hướng thu thêm dữ liệu, app sẽ hỏi lại sự đồng ý của ba mẹ.</p>
+<p><a href="giay-phep.html">Giấy phép và ghi công</a></p>
+<script>document.getElementById("termsV").textContent = "2026-12-07";</script>
+<p class="small muted">Nhà Học Nhí <span id="ver"></span></p>
+</main>
+<script src="js/config.js"></script>
+<script>
+(function () {
+  var v = document.getElementById("ver"); if (v) v.textContent = "phiên bản " + APP.version;
+  var op = typeof OPERATOR !== "undefined" ? OPERATOR : {};
+  var n = document.getElementById("opName"), c = document.getElementById("opContact");
+  if (n) n.textContent = op.name || "người đã chia sẻ ứng dụng này cho gia đình bạn";
+  if (c) c.textContent = op.contact ? "Liên hệ: " + op.contact + "." : "Hãy liên hệ trực tiếp với người đó.";
+})();
+</script>
+</body>
+</html>

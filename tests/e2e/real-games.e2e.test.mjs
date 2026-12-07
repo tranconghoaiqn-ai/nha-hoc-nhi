@@ -77,6 +77,8 @@ test("Cờ Nhí inside the hub: the old profile with the same name is linked, no
   assert.equal(await page.eval(inGame("DATA.profiles[0].id")), "pOld");
   assert.equal(await page.eval(inGame("DATA.profiles[0].childId")), id);
   await until(inGame("on('world')"));
+  /* Cờ Nhí 1.5+ points to the hub from its home screen, but not while it is inside the hub */
+  assert.equal(await page.eval(inGame("!document.getElementById('hubBtn') || document.getElementById('hubBtn').hidden")), true);
   await until(`!!Family.summary(FAM, "conhi", "${id}")`);
   assert.match(await page.eval(`Family.summary(FAM, "conhi", "${id}").label`), /^Qua 2\/\d+ màn$/);
   await snap("r2-conhi-in-hub");

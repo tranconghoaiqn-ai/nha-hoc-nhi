@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffe9c7">
+<title>Giấy phép và ghi công · Nhà Học Nhí</title>
+<link rel="icon" href="icons/favicon-32.png" sizes="32x32">
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body class="doc-page">
+<main class="doc">
+<p><a href="./" class="btn small">← Về Nhà Học Nhí</a></p>
+<h1>Giấy phép và ghi công</h1>
+<p>Nhà Học Nhí và các trò chơi bên trong dùng những thư viện, phông chữ và dữ liệu mở dưới đây. Xin cảm ơn các tác giả.</p>
+<table class="doc-table">
+  <tr><th>Thành phần</th><th>Dùng ở</th><th>Giấy phép</th></tr>
+  <tr><td><a href="https://kanjivg.tagaini.net" target="_blank" rel="noopener">KanjiVG</a> © Ulrich Apel — dữ liệu nét chữ (đã chuyển đổi định dạng)</td><td>Kana Nhí</td><td><a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0</a>. Phần dữ liệu nét đã chuyển đổi cũng chia sẻ theo CC BY-SA 3.0</td></tr>
+  <tr><td><a href="https://github.com/vladmandic/face-api" target="_blank" rel="noopener">face-api</a> © Vladimir Mandic, gồm mô hình gốc của face-api.js © Vincent Mühler</td><td>Nhận diện khuôn mặt</td><td>MIT (<a href="vendor/face-api/LICENSE">bản đầy đủ</a>)</td></tr>
+  <tr><td><a href="https://github.com/tensorflow/tfjs" target="_blank" rel="noopener">TensorFlow.js</a> © Google, đóng gói trong face-api</td><td>Nhận diện khuôn mặt</td><td>Apache 2.0</td></tr>
+  <tr><td><a href="https://github.com/supabase/supabase-js" target="_blank" rel="noopener">supabase-js</a> © Supabase</td><td>Tài khoản, đồng bộ</td><td>MIT</td></tr>
+  <tr><td><a href="https://threejs.org" target="_blank" rel="noopener">three.js</a> © three.js authors</td><td>Cờ Nhí (bàn cờ 3D)</td><td>MIT</td></tr>
+  <tr><td><a href="https://fonts.google.com/specimen/Baloo+2" target="_blank" rel="noopener">Baloo 2</a> © Ek Type</td><td>Phông chữ</td><td>SIL Open Font License 1.1</td></tr>
+</table>
+<p>Luật cờ vua và Sudoku không thuộc quyền của ai. Đồ hoạ, câu chữ, màn chơi và mã nguồn còn lại của Nhà Học Nhí, Cờ Nhí, Kana Nhí và Sudoku Nhí thuộc về người vận hành.</p>
+<p><a href="chinh-sach.html">Chính sách quyền riêng tư</a></p>
+<p class="small muted">Nhà Học Nhí <span id="ver"></span></p>
+</main>
+<script src="js/config.js"></script>
+<script>
+(function () {
+  var v = document.getElementById("ver"); if (v) v.textContent = "phiên bản " + APP.version;
+  var op = typeof OPERATOR !== "undefined" ? OPERATOR : {};
+  var n = document.getElementById("opName"), c = document.getElementById("opContact");
+  if (n) n.textContent = op.name || "người đã chia sẻ ứng dụng này cho gia đình bạn";
+  if (c) c.textContent = op.contact ? "Liên hệ: " + op.contact + "." : "Hãy liên hệ trực tiếp với người đó.";
+})();
+</script>
+</body>
+</html>

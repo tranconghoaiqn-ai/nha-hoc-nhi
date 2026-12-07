@@ -52,8 +52,13 @@ test("first visit: the parent sets a 4-digit PIN (typed twice), then adds the fi
   await page.eval(`$("pin1").value = "1357"; $("pin2").value = "1358"; $("pinForm").requestSubmit(); 1`);
   await until("!$('pinErr').hidden");
   assert.match(await page.eval("$('pinErr').textContent"), /chưa giống/);
+  /* the parent agrees to the privacy policy along with the first PIN */
   await page.eval(`$("pin1").value = "1357"; $("pin2").value = "1357"; $("pinForm").requestSubmit(); 1`);
+  await until("/chính sách/.test($('pinErr').textContent)");
+  assert.equal(await page.eval("!!FAM.pin"), false);
+  await page.eval(`$("termsOk").checked = true; $("pin1").value = "1357"; $("pin2").value = "1357"; $("pinForm").requestSubmit(); 1`);
   await until("!$('welcomeKid').hidden");
+  assert.equal(await page.eval("Family.agreed(FAM) && FAM.terms.v === Family.TERMS_V"), true);
   assert.ok(await page.eval("FAM.pin && FAM.pin.hash.length === 64 && !localStorage.getItem('nhaHocNhi.v1').includes('1357')"));
   await page.eval(`$("kfName").value = "Bin"; document.querySelector("#welcomeForm form").requestSubmit(); 1`);
   await until("on('who')");
@@ -165,4 +170,19 @@ test("phone layout and the offline cache", { skip }, async () => {
   const cached = await page.eval("caches.keys().then(ks => Promise.all(ks.map(k => caches.open(k).then(c => c.keys())))).then(a => a.flat().length)");
   assert.ok(cached >= 20, "cached " + cached);
   assert.deepEqual(errors, []);
+});
+
+test("privacy policy and license pages open, offline too, and name the real data flows", { skip }, async () => {
+  const back = await page.eval("location.href");
+  for (const [file, must] of [["chinh-sach.html", ["Anthropic", "không kèm tên", "Supabase", "128 con số"]], ["giay-phep.html", ["KanjiVG", "CC BY-SA 3.0", "face-api", "Baloo 2"]]]) {
+    await page.goto(new URL(file, back).href);
+    await until("document.readyState === 'complete' && !!document.querySelector('h1')");
+    const text = await page.eval("document.body.innerText");
+    for (const m of must) assert.ok(text.includes(m), file + " lacks " + m);
+    if (file === "chinh-sach.html") assert.match(text, /người đã chia sẻ ứng dụng/);
+    assert.ok(await page.eval("caches.keys().then(ks => Promise.all(ks.map(k => caches.open(k).then(c => c.match('" + file + "'))))).then(r => r.some(Boolean))"), file + " not cached");
+    await snap("p-" + file.replace(".html", ""));
+  }
+  await page.goto(back);
+  await until("typeof FAM !== 'undefined' && document.readyState === 'complete'");
 });
