@@ -1,0 +1,62 @@
+"use strict";
+/* The play screen: one game, full screen, for the current child. The hub counts play time while the game is visible,
+   pauses the game when the day's time is used up, and keeps the summaries the game sends. Hold the house to leave. */
+const Play = (() => {
+  const frame = $("gameFrame");
+  let game = null, child = null, paused = false, helloT = 0;
+  const TICK = 5;
+  function hello() {
+    if (!game || !child) return;
+    const left = Family.remaining(FAM, child.id);
+    Link.send(frame.contentWindow, game, "hello", { child: { id: child.id, name: child.name, av: child.av }, minutesLeft: left === Infinity ? null : Math.ceil(left / 60) });
+  }
+  function open(g, c) {
+    game = g; child = c; paused = false;
+    $("timeUp").classList.remove("on");
+    Link.attach(frame.contentWindow, g, { onReady: hello, onSummary: () => {}, onEvent: (type) => { if (type === "exit") leave(); },
+      onAsk: (m, win) => SenseiUI.forGame(g, win, m) });
+    frame.src = CATALOG.url(g, location.href, { child: c.id });
+    show("play"); clock();
+    clearTimeout(helloT);
+    if (Family.remaining(FAM, c.id) <= 0) timeUp();
+  }
+  frame.addEventListener("load", () => { if (game && frame.src !== "about:blank") helloT = setTimeout(hello, 300); });
+  function leave() {
+    if (game) Link.send(frame.contentWindow, game, "summary", {});
+    const g = game; game = null;
+    setTimeout(() => { if (!game) { Link.detach(frame.contentWindow); frame.src = "about:blank"; } }, 400);
+    $("timeUp").classList.remove("on");
+    if (g) Screens.openKid();
+  }
+  function clock() {
+    if (!child) return;
+    const left = Family.remaining(FAM, child.id);
+    $("playClock").textContent = left === Infinity ? "" : "⏱ " + Math.ceil(left / 60) + "'";
+    $("playClock").hidden = left === Infinity;
+  }
+  function timeUp() {
+    paused = true;
+    if (game) Link.send(frame.contentWindow, game, "pause", {});
+    $("timeUp").classList.add("on");
+  }
+  setInterval(() => {
+    if (!game || !child || paused || !on("play") || document.visibilityState !== "visible") return;
+    Family.addUsage(FAM, child.id, TICK); save(); clock();
+    if (Family.remaining(FAM, child.id) <= 0) timeUp();
+  }, TICK * 1000);
+
+  /* the house button: hold for 0.8 s, so a tap in the middle of a game does not close it */
+  let holdT = 0;
+  const hb = $("homeBtn");
+  const start = e => { e.preventDefault(); hb.classList.add("hold"); holdT = setTimeout(() => { hb.classList.remove("hold"); leave(); }, 800); };
+  const stop = () => { if (holdT) { clearTimeout(holdT); holdT = 0; if (hb.classList.contains("hold")) toast("Giữ nút 🏠 một lúc để về nhà"); } hb.classList.remove("hold"); };
+  hb.addEventListener("pointerdown", start); hb.addEventListener("pointerup", stop); hb.addEventListener("pointerleave", stop); hb.addEventListener("pointercancel", stop);
+  hb.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") leave(); });
+  $("timeHome").onclick = leave;
+  $("timeMore").onclick = async () => {
+    if (!(await Pin.ask("Bố mẹ cho thêm 15 phút?"))) return;
+    Family.grant(FAM, child.id, 15); save();
+    paused = false; $("timeUp").classList.remove("on"); clock(); hello();
+  };
+  return { open, leave, timeUp, get game() { return game; }, get child() { return child; }, get paused() { return paused; } };
+})();

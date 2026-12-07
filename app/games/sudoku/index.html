@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#ffe9c7">
+<title>Sudoku Nhí</title>
+<link rel="icon" href="../../icons/favicon-32.png" sizes="32x32">
+<link rel="stylesheet" href="../../fonts/fonts.css">
+<link rel="stylesheet" href="sudoku.css">
+</head>
+<body>
+<!-- Sudoku Nhí: a game of Nhà Học Nhí. Opened by the hub as ./games/sudoku/?embed=1&hub=1&child=<id>, or on its own. -->
+<section id="home" class="screen">
+  <div class="head"><h1>🧩 Sudoku Nhí</h1><span id="who" class="pill"></span></div>
+  <p class="lead">Mỗi hàng, mỗi cột, mỗi ô vuông nhỏ: mỗi số (hay mỗi hình) chỉ xuất hiện một lần.</p>
+  <button id="goOn" class="btn big primary">▶ Chơi tiếp</button>
+  <div id="ladder" class="ladder"></div>
+  <label class="check"><input id="pics" type="checkbox"><span>Dùng hình hoa quả cho 4×4 và 6×6</span></label>
+  <p id="stats" class="small muted"></p>
+</section>
+
+<section id="play" class="screen">
+  <div class="head">
+    <button id="back" class="btn small">← Cấp độ</button>
+    <h2 id="levelName"></h2>
+    <span id="clock" class="pill">0:00</span>
+  </div>
+  <div class="board-wrap"><div id="board" class="board"></div></div>
+  <div id="pad" class="pad"></div>
+  <div class="row center">
+    <button id="erase" class="btn">⌫ Xoá</button>
+    <button id="hint" class="btn">💡 Gợi ý</button>
+    <span id="tally" class="small muted"></span>
+  </div>
+  <div id="done" class="overlay">
+    <div class="card">
+      <div id="doneStars" class="stars"></div>
+      <h3 id="doneText">Giỏi quá!</h3>
+      <p id="doneMore" class="small muted"></p>
+      <div class="row center"><button id="next" class="btn primary">Câu tiếp ▶</button><button id="toHome" class="btn">Về cấp độ</button></div>
+    </div>
+  </div>
+</section>
+
+<div id="paused" class="overlay"><div class="card"><div class="stars">⏰</div><h3>Hết giờ chơi rồi</h3><p class="small muted">Mai mình giải tiếp nhé!</p></div></div>
+<div id="toast" class="toast" hidden></div>
+
+<script src="sudoku-core.js"></script>
+<script src="sudoku.js"></script>
+</body>
+</html>

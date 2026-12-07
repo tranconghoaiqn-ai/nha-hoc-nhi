@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#ffe9c7">
+<meta name="description" content="Nhà Học Nhí: một chỗ cho mọi trò chơi học tập của bé, với góc phụ huynh theo dõi tiến độ và giờ chơi.">
+<title>Nhà Học Nhí</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/favicon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<!-- first visit: the parent sets a PIN, then adds the first child -->
+<section id="welcome" class="screen">
+  <div class="center-box">
+    <div class="logo"><span class="logo-h">🏡</span> Nhà Học Nhí</div>
+    <p class="lead">Chào bố mẹ! Mọi trò chơi học tập của bé ở cùng một chỗ.</p>
+    <div id="welcomePin" class="card">
+      <h3>Bước 1: Đặt mã PIN cho Góc phụ huynh</h3>
+      <p class="muted small">4 chữ số. Mã này giữ cho bé không tự đổi giờ chơi hay xoá hồ sơ.</p>
+      <form id="pinForm" class="stack">
+        <input id="pin1" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="Mã PIN" autocomplete="off" required>
+        <input id="pin2" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="Nhập lại mã PIN" autocomplete="off" required>
+        <p id="pinErr" class="err small" hidden></p>
+        <button class="btn primary" type="submit">Lưu mã PIN</button>
+      </form>
+    </div>
+    <div id="welcomeKid" class="card" hidden>
+      <h3>Bước 2: Thêm bé đầu tiên</h3>
+      <div id="welcomeForm"></div>
+    </div>
+  </div>
+</section>
+
+<!-- who is playing -->
+<section id="who" class="screen">
+  <div class="center-box">
+    <div class="logo"><span class="logo-h">🏡</span> Nhà Học Nhí</div>
+    <p class="lead">Ai đang học hôm nay?</p>
+    <div id="faceBox" class="face-box" hidden>
+      <div class="face-cam"><video id="faceVideo" muted playsinline></video><span class="face-owl">🦉</span></div>
+      <p id="faceSay" class="face-say">Con nhìn vào Cú Sensei nhé…</p>
+      <button id="faceRetry" class="btn small" hidden>📷 Thử lại</button>
+    </div>
+    <p id="whoHint" class="small muted"></p>
+    <div id="whoList" class="who-list"></div>
+    <p id="whoEmpty" class="muted" hidden>Chưa có bé nào. Bố mẹ vào Góc phụ huynh để thêm bé nhé.</p>
+    <div class="row center"><button id="parentBtn" class="btn">🔒 Góc phụ huynh</button><button id="updateBtn" class="btn" hidden>⟳ Cập nhật</button></div>
+    <p class="small muted" id="appVersion"></p>
+  </div>
+</section>
+
+<!-- one child's page: their games -->
+<section id="kid" class="screen">
+  <div class="top">
+    <button id="kidBack" class="btn small">← Đổi bạn</button>
+    <h2><span id="kidAv"></span> <span id="kidName"></span></h2>
+    <span id="kidClock" class="pill"></span>
+  </div>
+  <div class="hello sensei">
+    <span class="owl">🦉</span>
+    <div class="sensei-body">
+      <p id="kidHello"></p>
+      <div id="senseiQs" class="chips"></div>
+      <p id="senseiReply" class="sensei-reply" hidden></p>
+      <div class="row"><button id="senseiGo" class="btn primary" hidden>▶ Vào học</button><span id="senseiTag" class="small muted"></span></div>
+      <p class="ai-note">Cú Sensei là trợ lý máy (AI), không phải người thật. Có gì lạ, con hỏi bố mẹ nhé.</p>
+    </div>
+    <span id="senseiMode" class="ai-tag" title="Cú Sensei đang dùng AI"></span>
+  </div>
+  <div id="kidGames" class="games"></div>
+  <p id="kidNone" class="muted" hidden>Bố mẹ chưa chọn trò chơi nào cho con. Nhờ bố mẹ vào Góc phụ huynh nhé.</p>
+</section>
+
+<!-- a game, full screen -->
+<section id="play" class="screen">
+  <iframe id="gameFrame" title="Trò chơi" allow="autoplay; fullscreen; screen-wake-lock"></iframe>
+  <button id="homeBtn" class="home-btn" aria-label="Giữ để về nhà">🏠<i id="homeFill"></i></button>
+  <span id="playClock" class="pill play-clock"></span>
+  <div id="timeUp" class="overlay">
+    <div class="card big">
+      <div class="emoji">⏰</div>
+      <h3>Hết giờ chơi hôm nay rồi!</h3>
+      <p class="muted">Con giỏi lắm. Mai mình chơi tiếp nhé.</p>
+      <div class="row center"><button id="timeHome" class="btn primary">Về nhà</button><button id="timeMore" class="btn">Bố mẹ cho thêm 15 phút</button></div>
+    </div>
+  </div>
+</section>
+
+<!-- parent corner -->
+<section id="parent" class="screen">
+  <div class="top">
+    <h2>🔒 Góc phụ huynh</h2>
+    <button id="parentClose" class="btn small">Đóng</button>
+  </div>
+  <div id="ptabs" class="tabs">
+    <button data-tab="overview" class="on">Tổng quan</button><button data-tab="games">Theo trò chơi</button><button data-tab="kids">Các bé</button><button data-tab="settings">Cài đặt</button>
+  </div>
+  <div id="tab-overview" class="tab on">
+    <div class="row"><button id="refreshBtn" class="btn small">⟳ Lấy tiến độ mới từ các game</button><span id="refreshNote" class="small muted"></span></div>
+    <div class="table-wrap"><table id="ovTable" class="ov"></table></div>
+    <div id="ovNote" class="card sensei-note" hidden></div>
+    <p class="small muted">Phút chơi do Nhà Học Nhí đếm khi trò chơi đang mở trên màn hình. Tiến độ là bản tóm tắt mỗi game gửi về.</p>
+  </div>
+  <div id="tab-games" class="tab">
+    <div id="gamePick" class="chips"></div>
+    <div id="gameInfo" class="small muted"></div>
+    <div id="gameRows" class="rows"></div>
+  </div>
+  <div id="tab-kids" class="tab">
+    <div id="kidRows" class="rows"></div>
+    <button id="addKidBtn" class="btn">➕ Thêm bé</button>
+    <div id="kidFormBox" class="card" hidden></div>
+  </div>
+  <div id="tab-settings" class="tab">
+    <div class="card">
+      <h3>Cách bé vào app</h3>
+      <div class="stack radios">
+        <label class="check"><input type="radio" name="login" value="tap"><span><b>Chạm vào ảnh</b> · đơn giản, nhưng bé có thể chạm nhầm ảnh của anh chị em.</span></label>
+        <label class="check"><input type="radio" name="login" value="face"><span><b>Nhìn camera</b> · Cú Sensei nhận ra bé; chưa chắc thì bé chạm ảnh của mình.</span></label>
+        <label class="check"><input type="radio" name="login" value="face-strict"><span><b>Nhìn camera, chặt</b> · chạm ảnh phải gõ mã riêng của bé (hoặc PIN bố mẹ). Hợp khi có anh chị em hay đổi hồ sơ.</span></label>
+      </div>
+      <p id="faceState" class="small muted"></p>
+      <p class="small muted">Khuôn mặt chỉ lưu trên máy này, dưới dạng 128 con số đã mã hoá (không lưu ảnh), không sao lưu, không gửi lên mạng. Màn hình tắt hơn 3 phút thì app hỏi lại ai đang học.</p>
+      <button id="faceWipe" class="btn small danger">Xoá mọi khuôn mặt trên máy này</button>
+      <h3 class="mt">Ai vào gần đây</h3>
+      <ul id="loginLog" class="log small"></ul>
+    </div>
+    <div class="card">
+      <h3>🦉 Cú Sensei và tài khoản gia đình</h3>
+      <p class="small muted">Đăng nhập bằng tài khoản gia đình của Cờ Nhí để Cú Sensei trả lời bằng AI (Claude). Cú chỉ nhận tuổi và tóm tắt tiến độ, không nhận tên, ảnh hay khuôn mặt của bé. Không có mạng thì Cú dùng gợi ý có sẵn.</p>
+      <form id="acctForm" class="stack">
+        <input id="acctEmail" type="email" placeholder="Email" autocomplete="username" required>
+        <input id="acctPass" type="password" placeholder="Mật khẩu" autocomplete="current-password" required>
+        <p id="acctErr" class="err small" hidden></p>
+        <button class="btn" type="submit">Đăng nhập</button>
+      </form>
+      <div id="acctOut" class="row" hidden><span id="acctWho"></span><button id="acctOutBtn" class="btn small" type="button">Đăng xuất</button></div>
+      <label class="check"><input id="aiOn" type="checkbox"><span>Cho Cú Sensei dùng AI</span></label>
+      <p id="acctNote" class="small muted"></p>
+      <div id="keyBox" class="stack" hidden>
+        <h3 class="mt">Khoá AI của gia đình</h3>
+        <p id="keyState" class="small"></p>
+        <p class="small muted">Gia đình dùng khoá Claude API của riêng mình (console.anthropic.com → API Keys). Khoá được kiểm tra rồi mã hoá trên máy chủ; app không bao giờ đọc lại được, chỉ hiện 4 ký tự cuối. Chi phí tính vào tài khoản Anthropic của gia đình.</p>
+        <form id="keyForm" class="stack">
+          <select id="keyProvider"><option value="anthropic">Claude (Anthropic)</option><option value="gemini" disabled>Gemini (Google) — đang tắt: điều khoản Gemini API không cho app trẻ em</option></select>
+          <input id="keyInput" type="password" autocomplete="off" placeholder="sk-ant-..." required>
+          <p id="keyErr" class="err small" hidden></p>
+          <div class="row"><button class="btn" type="submit">Lưu khoá</button><button id="keyClear" class="btn small danger" type="button" hidden>Xoá khoá của gia đình</button></div>
+        </form>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Đổi mã PIN</h3>
+      <form id="pinChange" class="stack">
+        <input id="pinNew1" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="Mã PIN mới" autocomplete="off" required>
+        <input id="pinNew2" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="Nhập lại" autocomplete="off" required>
+        <button class="btn" type="submit">Lưu</button>
+      </form>
+    </div>
+    <div class="card">
+      <h3>Sao lưu</h3>
+      <p class="small muted">Danh sách bé, giờ chơi và tóm tắt tiến độ. Tiến độ chi tiết vẫn nằm trong từng game.</p>
+      <div class="row"><button id="exportBtn" class="btn">Tải bản sao lưu</button><label class="btn">Khôi phục<input id="importFile" type="file" accept="application/json,.json" hidden></label></div>
+    </div>
+    <div class="card">
+      <h3>Ứng dụng</h3>
+      <p id="installNote" class="small muted"></p>
+      <div class="row"><button id="installBtn" class="btn" hidden>Cài lên máy</button><button id="lockBtn" class="btn">Khoá lại và thoát</button></div>
+      <p class="small muted">Tài khoản gia đình và đồng bộ giữa các máy sẽ có ở bản sau.</p>
+    </div>
+  </div>
+</section>
+
+<!-- PIN pad -->
+<div id="pinPad" class="overlay">
+  <div class="card pin-card">
+    <h3 id="padTitle">Nhập mã PIN của bố mẹ</h3>
+    <div id="padDots" class="dots"><i></i><i></i><i></i><i></i></div>
+    <p id="padErr" class="err small"></p>
+    <div id="padKeys" class="keys"></div>
+    <button id="padCancel" class="btn small">Huỷ</button>
+  </div>
+</div>
+
+<!-- teaching Cú Sensei a child's face (parent corner) -->
+<div id="faceEnroll" class="overlay">
+  <div class="card enroll-card">
+    <div class="top"><h3 id="enrollTitle">Khuôn mặt</h3><button id="enrollClose" class="btn small">Đóng</button></div>
+    <div id="enrollConsent" class="stack">
+      <p><b>Trước khi dùng camera, bố mẹ đọc giúp nhé.</b></p>
+      <ul class="small">
+        <li>Nhà Học Nhí dùng camera để biết bé nào đang học, để tiến độ và bài tiếp theo gắn đúng hồ sơ.</li>
+        <li>Ảnh không được lưu. Mỗi khuôn mặt thành 128 con số, mã hoá bằng khoá chỉ có trên máy này.</li>
+        <li>Không gửi lên mạng, không nằm trong bản sao lưu, không gửi cho Cú Sensei AI.</li>
+        <li>Xoá bất cứ lúc nào ở Góc phụ huynh. Không đồng ý thì bé vẫn chạm ảnh để vào như cũ.</li>
+        <li>Nhận diện có thể nhầm giữa anh chị em giống nhau; ảnh chụp của bé cũng có thể lừa được camera. Đây là để tiện, không phải để khoá an ninh.</li>
+      </ul>
+      <label class="check"><input id="consentOk" type="checkbox"><span>Tôi là bố/mẹ (người giám hộ) và đồng ý dùng khuôn mặt của các bé trên máy này.</span></label>
+      <p id="consentErr" class="err small" hidden>Bố mẹ đánh dấu đồng ý trước nhé.</p>
+      <button id="consentGo" class="btn primary">Đồng ý và mở camera</button>
+    </div>
+    <div id="enrollCam" class="stack" hidden>
+      <div class="face-cam big"><video id="enrollVideo" muted playsinline></video></div>
+      <div id="enrollDots" class="dots"></div>
+      <p id="enrollMsg" class="center small"></p>
+      <div id="enrollDup" class="card warn" hidden><p id="enrollDupText" class="small"></p><div class="row"><button id="enrollCancel2" class="btn">Huỷ</button><button id="enrollForce" class="btn small">Vẫn lưu: hai bé khác nhau</button></div></div>
+      <button id="enrollStart" class="btn primary">Bắt đầu chụp</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast" hidden></div>
+
+<script src="js/config.js"></script>
+<script src="js/vendor/supabase.min.js"></script>
+<script src="js/core/catalog.js"></script>
+<script src="js/core/family.js"></script>
+<script src="js/core/faces.js"></script>
+<script src="js/core/sensei.js"></script>
+<script src="js/game/helpers.js"></script>
+<script src="js/game/storage.js"></script>
+<script src="js/game/pinpad.js"></script>
+<script src="js/game/link.js"></script>
+<script src="js/game/account.js"></script>
+<script src="js/game/face-store.js"></script>
+<script src="js/game/face-cam.js"></script>
+<script src="js/game/face-ui.js"></script>
+<script src="js/game/sensei-ui.js"></script>
+<script src="js/game/play.js"></script>
+<script src="js/game/screens.js"></script>
+<script src="js/game/parent.js"></script>
+<script src="js/game/pwa.js"></script>
+<script src="js/game/start.js"></script>
+</body>
+</html>

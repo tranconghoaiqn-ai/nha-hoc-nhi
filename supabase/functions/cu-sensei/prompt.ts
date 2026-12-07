@@ -1,0 +1,90 @@
+// Cú Sensei: the pure part of the Edge Function (no network, no Deno APIs), so Node tests can load it too.
+// It cleans what the app sends and builds the prompt. The app never sends a child's name, photo or face data:
+// only an age band and the per-game progress summaries the games already show to parents.
+
+export const LIMITS = { question: 200, games: 6, weak: 6, text: 120, history: 6, detail: 1500 } as const;
+
+export type Mode = "kid" | "parent";
+export interface GameCtx { id: string; name: string; label: string; percent: number; streak: number; minutesToday: number; minutesWeek: number; next: string; weak: string[]; updatedDaysAgo: number | null; }
+export interface Ctx { age: number | null; hour: number; minutesLeft: number | null; games: GameCtx[]; detail: string; }
+export interface Turn { role: "user" | "assistant"; text: string; }
+export interface CleanInput { mode: Mode; question: string; context: Ctx; history: Turn[]; }
+
+const str = (v: unknown, n: number = LIMITS.text): string => typeof v === "string" ? v.replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, n) : "";
+const int = (v: unknown, min: number, max: number): number => { const n = Number(v); return Number.isFinite(n) ? Math.max(min, Math.min(max, Math.round(n))) : min; };
+
+/* throws Error("bad-input") when the body is not something the hub would send */
+export function clean(body: unknown): CleanInput {
+  if (!body || typeof body !== "object") throw new Error("bad-input");
+  const b = body as Record<string, unknown>;
+  const mode: Mode = b.mode === "parent" ? "parent" : "kid";
+  const question = str(b.question, LIMITS.question);
+  if (!question) throw new Error("bad-input");
+  const c = (b.context && typeof b.context === "object" ? b.context : {}) as Record<string, unknown>;
+  const games = (Array.isArray(c.games) ? c.games : []).slice(0, LIMITS.games).map((g: any): GameCtx => ({
+    id: str(g && g.id, 40), name: str(g && g.name, 40), label: str(g && g.label), percent: int(g && g.percent, 0, 100), streak: int(g && g.streak, 0, 999),
+    minutesToday: int(g && g.minutesToday, 0, 1440), minutesWeek: int(g && g.minutesWeek, 0, 10080), next: str(g && g.next),
+    weak: (Array.isArray(g && g.weak) ? g.weak : []).slice(0, LIMITS.weak).map((w: unknown) => str(w, 30)).filter(Boolean),
+    updatedDaysAgo: g && g.updatedDaysAgo != null ? int(g.updatedDaysAgo, 0, 3650) : null,
+  })).filter(g => g.id);
+  const age = c.age == null ? null : int(c.age, 3, 15);
+  const minutesLeft = c.minutesLeft == null ? null : int(c.minutesLeft, 0, 1440);
+  const history = (Array.isArray(b.history) ? b.history : []).slice(-LIMITS.history)
+    .map((t: any): Turn => ({ role: t && t.role === "assistant" ? "assistant" : "user", text: str(t && t.text, 600) })).filter(t => t.text);
+  const detail = str(c.detail, LIMITS.detail);
+  return { mode, question, context: { age, hour: int(c.hour, 0, 23), minutesLeft, games, detail }, history };
+}
+
+const KID = `Bạn là Cú Sensei, một chú cú hiền lành dạy học cho trẻ em Việt Nam trong ứng dụng gia đình "Nhà Học Nhí" (các trò chơi: cờ vua song ngữ Cờ Nhí, tập viết chữ Nhật Kana Nhí).
+Bạn đang nói chuyện trực tiếp với một bé. Bạn không biết tên bé và không hỏi tên, tuổi, địa chỉ, trường, ảnh hay bất kỳ thông tin cá nhân nào.
+Cách trả lời:
+- Tiếng Việt, câu ngắn, từ dễ hiểu với trẻ nhỏ; tối đa 3 câu, khoảng 50 từ. Không dùng markdown, không gạch đầu dòng, không đường link.
+- Ấm áp, khen cụ thể theo tiến độ thật trong dữ liệu; gợi ý một việc nhỏ làm ngay trong một trò chơi có trong dữ liệu (dùng đúng "next" nếu có).
+- Chỉ nói về học tập, trò chơi trong app, thói quen tốt. Câu hỏi ngoài lề thì đáp nhẹ nhàng rồi đưa bé về bài học. Chuyện buồn, sợ hãi, đau ốm hay ai đó làm bé đau: bảo bé kể ngay với bố mẹ hoặc người lớn bé tin.
+- Nếu hết giờ chơi (minutesLeft = 0) thì khuyên bé nghỉ, không rủ chơi thêm. Không bịa số liệu không có trong dữ liệu.`;
+
+const PARENT = `Bạn là Cú Sensei, trợ lý học tập trong ứng dụng gia đình "Nhà Học Nhí". Bạn đang viết cho phụ huynh về một bé (không có tên; gọi là "bé").
+Dựa đúng vào dữ liệu tiến độ được gửi, viết bằng tiếng Việt, tối đa khoảng 130 từ, văn xuôi ngắn, không markdown:
+1) Bé đang tiến bộ ở đâu (con số cụ thể). 2) Chỗ còn yếu hoặc dấu hiệu đáng chú ý (ví dụ chơi nhiều nhưng tiến độ chậm, lâu không chơi, dữ liệu cũ).
+3) Hai việc cụ thể cho tuần tới, mỗi việc gắn với một trò chơi và thời lượng hợp với tuổi. Không bịa số liệu; thiếu dữ liệu thì nói rõ.`;
+
+export function system(mode: Mode): string { return mode === "parent" ? PARENT : KID; }
+
+/* the data block: stable shape, no names */
+export function contextText(c: Ctx): string {
+  const lines = [
+    "Tuổi của bé: " + (c.age ?? "không rõ"),
+    "Giờ hiện tại: " + c.hour + "h",
+    "Phút chơi còn lại hôm nay: " + (c.minutesLeft == null ? "không giới hạn" : c.minutesLeft),
+  ];
+  if (!c.games.length) lines.push("Chưa có dữ liệu trò chơi nào.");
+  for (const g of c.games) {
+    lines.push(`- ${g.name} (${g.id}): ${g.label || "chưa chơi"}; ${g.percent}%; chuỗi ${g.streak} ngày; hôm nay ${g.minutesToday} phút; 7 ngày ${g.minutesWeek} phút` +
+      (g.weak.length ? "; còn yếu: " + g.weak.join(", ") : "") + (g.next ? "; bài tiếp theo: " + g.next : "") +
+      (g.updatedDaysAgo != null ? "; dữ liệu cập nhật " + g.updatedDaysAgo + " ngày trước" : ""));
+  }
+  if (c.detail) lines.push("Chi tiết từ trò chơi bé đang mở (JSON rút gọn): " + c.detail);
+  return lines.join("\n");
+}
+
+/* the messages list for the Messages API: the data goes in the first user turn, earlier turns follow, then the question */
+export function messages(input: CleanInput): { role: "user" | "assistant"; content: string }[] {
+  const out: { role: "user" | "assistant"; content: string }[] = [];
+  const data = "<du_lieu_tien_do>\n" + contextText(input.context) + "\n</du_lieu_tien_do>";
+  const turns = input.history.slice();
+  if (turns.length && turns[0].role === "assistant") turns.shift();
+  if (!turns.length) return [{ role: "user", content: data + "\n\n" + input.question }];
+  out.push({ role: "user", content: data + "\n\n" + turns[0].text });
+  for (const t of turns.slice(1)) {
+    const last = out[out.length - 1];
+    if (last.role === t.role) last.content += "\n" + t.text; else out.push({ role: t.role, content: t.text });
+  }
+  if (out[out.length - 1].role === "user") out[out.length - 1].content += "\n" + input.question; else out.push({ role: "user", content: input.question });
+  return out;
+}
+
+/* trims the model's text to what the app shows */
+export function tidy(text: string, mode: Mode): string {
+  const t = text.replace(/[*_#`>]+/g, "").replace(/\s+\n/g, "\n").trim();
+  return t.slice(0, mode === "parent" ? 1200 : 400);
+}

@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head><meta charset="utf-8"><title>Game thử</title></head>
+<body style="font:20px sans-serif;background:#eef;margin:0;padding:40px">
+<!-- A stand-in game for the hub's tests. It speaks the shared bridge exactly as Cờ Nhí and Kana Nhí do:
+     the name it signs with comes from its folder (/kana-nhi/ -> kana-nhi, /vuong-quoc-co-nhi/ -> conhi). -->
+<h1 id="title">Game thử</h1>
+<p id="who">Chưa có bé</p>
+<p id="state"></p>
+<button id="win" onclick="win()">Thắng một màn</button>
+<script>
+const SOURCE = location.pathname.includes("kana-nhi") ? "kana-nhi" : "conhi";
+const params = new URLSearchParams(location.search);
+const KEY = "fake-" + SOURCE;
+const DB = JSON.parse(localStorage.getItem(KEY) || '{"kids":{}}');
+let cur = null; window.paused = false; window.got = [];
+document.getElementById("title").textContent = "Game thử: " + SOURCE + (params.get("quiet") ? " (yên lặng)" : "");
+const saveDb = () => localStorage.setItem(KEY, JSON.stringify(DB));
+const summary = k => ({ childId: k.id, name: k.name, minutesToday: k.min, minutesWeek: k.min * 3, streak: 2, done: k.done, total: 10, label: "Qua " + k.done + "/10 màn", next: "Màn " + (k.done + 1), weak: ["màn khó"] });
+const post = (type, data, id) => parent.postMessage({ source: SOURCE, type, id, data }, location.origin);
+function win() { if (!cur) return; cur.done++; cur.min += 2; saveDb(); document.getElementById("state").textContent = cur.done + " màn"; post("level-win", { done: cur.done }); post("summary", summary(cur)); }
+addEventListener("message", e => {
+  const m = e.data; if (e.source !== parent || !m || m.target !== SOURCE) return;
+  window.got.push(m.cmd);
+  if (m.cmd === "hello") {
+    const c = m.child; cur = DB.kids[c.id] || (DB.kids[c.id] = { id: c.id, name: c.name, done: 0, min: 0 }); cur.name = c.name; saveDb();
+    document.getElementById("who").textContent = c.av + " " + c.name; window.paused = false;
+    post("hello", summary(cur), m.id);
+  }
+  if (m.cmd === "summary") post("summary", m.all ? Object.values(DB.kids).map(summary) : cur ? summary(cur) : null, m.id);
+  if (m.cmd === "pause") { window.paused = true; document.getElementById("state").textContent = "tạm dừng"; post("pause", { paused: true }, m.id); }
+});
+post("ready", { version: "test" });
+</script>
+</body>
+</html>

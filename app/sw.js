@@ -1,0 +1,31 @@
+/* Service worker: keeps the hub on the device so it opens without a network. Games keep their own service workers.
+   tools/stamp.mjs rewrites BUILD and FILES; do not edit them by hand. */
+const BUILD = "c6dfc248a8";
+const FILES = ["./","css/app.css","fonts/baloo2-latin-ext.woff2","fonts/baloo2-latin.woff2","fonts/baloo2-vietnamese.woff2","fonts/fonts.css","games/sudoku/index.html","games/sudoku/sudoku-core.js","games/sudoku/sudoku.css","games/sudoku/sudoku.js","icons/apple-touch-icon.png","icons/favicon-32.png","icons/icon-192.png","icons/icon-512.png","icons/icon-maskable-512.png","index.html","js/config.js","js/core/catalog.js","js/core/faces.js","js/core/family.js","js/core/sensei.js","js/game/account.js","js/game/face-cam.js","js/game/face-store.js","js/game/face-ui.js","js/game/helpers.js","js/game/link.js","js/game/parent.js","js/game/pinpad.js","js/game/play.js","js/game/pwa.js","js/game/screens.js","js/game/sensei-ui.js","js/game/start.js","js/game/storage.js","js/vendor/supabase.min.js","manifest.webmanifest"];
+const SHELL = "hub-shell-" + BUILD;
+const LAZY = "hub-face-1.7.15";
+
+self.addEventListener("install", e => {
+  e.waitUntil(caches.open(SHELL).then(c => c.addAll(FILES.map(f => new Request(f, { cache: "reload" })))));
+});
+self.addEventListener("activate", e => {
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => (k.startsWith("hub-shell-") && k !== SHELL) || (k.startsWith("hub-face-") && k !== LAZY)).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+});
+self.addEventListener("message", e => { if (e.data === "skipWaiting") self.skipWaiting(); });
+self.addEventListener("fetch", e => {
+  const req = e.request; if (req.method !== "GET") return;
+  const url = new URL(req.url); if (url.origin !== location.origin) return;
+  /* only this app's own folder: the games next to it are served by their own workers */
+  if (!url.href.startsWith(self.registration.scope)) return;
+  /* face library and models: fetched the first time face sign-in is used, then kept for offline use */
+  if (url.pathname.includes("/vendor/face-api/")) {
+    e.respondWith(caches.open(LAZY).then(c => c.match(req).then(hit => hit || fetch(req).then(res => { if (res.ok) c.put(req, res.clone()); return res; }))));
+    return;
+  }
+  /* a folder address (games/sudoku/) is its index.html; any other unknown page falls back to the hub */
+  const nav = req.mode === "navigate";
+  e.respondWith(caches.match(req, { ignoreSearch: nav })
+    .then(hit => hit || (nav && url.pathname.endsWith("/") ? caches.match(url.pathname + "index.html") : null))
+    .then(hit => hit || (nav && url.href === self.registration.scope ? caches.match("./index.html") : null))
+    .then(hit => hit || fetch(req)));
+});

@@ -1,0 +1,14 @@
+{
+  "name": "nha-hoc-nhi",
+  "version": "0.3.0",
+  "private": true,
+  "description": "Nhà Học Nhí: một chỗ cho mọi trò chơi học tập của bé (Cờ Nhí, Kana Nhí), có góc phụ huynh theo dõi tiến độ và giờ chơi.",
+  "scripts": {
+    "start": "node tools/serve.mjs 8080",
+    "test": "node --test \"tests/*.test.mjs\" \"tests/e2e/*.test.mjs\"",
+    "test:unit": "node --test \"tests/*.test.mjs\"",
+    "stamp": "node tools/stamp.mjs",
+    "icons": "python tools/make-icons.py"
+  },
+  "engines": { "node": ">=20" }
+}

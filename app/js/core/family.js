@@ -1,0 +1,165 @@
+"use strict";
+/* The family record kept by Nhà Học Nhí: children, which games each may play, the daily time limit, play time used,
+   the parent PIN (hashed), and the latest progress summary each game sent for each child.
+   No DOM here, so it runs in Node tests as well as in the browser. */
+const Family = (() => {
+  const AVATARS = ["🦊", "🐼", "🐯", "🐰", "🐸", "🦁", "🐵", "🐨", "🐶", "🐱", "🦄", "🐧"];
+  const LIMITS = [0, 15, 20, 30, 45, 60, 90];          // minutes a day; 0 = no limit
+  const MAX_CHILDREN = 8;
+  const AGES = [3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+  /* how a child gets in: tap their picture; look at the camera (picture still works if the owl is unsure);
+     or camera first and, when it fails, the picture plus the child's own code (or the parent PIN) */
+  const LOGINS = ["tap", "face", "face-strict"];
+
+  function newFamily() { return { v: 1, children: [], pin: null, cur: null, usage: {}, extra: {}, summaries: {}, login: "tap", faceConsent: null, log: [], created: Date.now() }; }
+
+  function dayKey(t = Date.now()) { const d = new Date(t); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+  const cleanName = s => String(s || "").replace(/\s+/g, " ").trim().slice(0, 20);
+  const norm = s => cleanName(s).toLocaleLowerCase("vi");
+
+  /* accepts an old or partly broken record and returns a whole one */
+  function repair(f) {
+    const d = newFamily();
+    if (!f || typeof f !== "object") return d;
+    const out = Object.assign(d, f);
+    out.children = Array.isArray(f.children) ? f.children.filter(c => c && c.id && c.name) : [];
+    for (const c of out.children) {
+      if (!Array.isArray(c.games)) c.games = []; if (!LIMITS.includes(c.limit)) c.limit = 30; if (!c.av) c.av = AVATARS[0];
+      if (!AGES.includes(c.age)) c.age = null; if (!c.kidPin || !c.kidPin.hash) c.kidPin = null; if (typeof c.faceAt !== "number") c.faceAt = 0;
+    }
+    if (!LOGINS.includes(out.login)) out.login = "tap";
+    if (!Array.isArray(out.log)) out.log = [];
+    if (out.faceConsent && typeof out.faceConsent.at !== "number") out.faceConsent = null;
+    for (const k of ["usage", "extra", "summaries"]) if (!out[k] || typeof out[k] !== "object") out[k] = {};
+    if (out.cur && !out.children.some(c => c.id === out.cur)) out.cur = null;
+    return out;
+  }
+
+  function addChild(f, { name, av, games, limit, age } = {}, now = Date.now()) {
+    const nm = cleanName(name);
+    if (!nm) throw new Error("name");
+    if (f.children.length >= MAX_CHILDREN) throw new Error("full");
+    if (f.children.some(c => norm(c.name) === norm(nm))) throw new Error("duplicate");
+    const c = { id: "c" + now.toString(36) + Math.floor(Math.random() * 1e6).toString(36), name: nm, av: av || AVATARS[f.children.length % AVATARS.length],
+      games: Array.isArray(games) ? games.slice() : [], limit: LIMITS.includes(limit) ? limit : 30, age: AGES.includes(age) ? age : null, kidPin: null, faceAt: 0, created: now };
+    f.children.push(c);
+    return c;
+  }
+  function updateChild(f, id, patch = {}) {
+    const c = child(f, id); if (!c) throw new Error("missing");
+    if (patch.name != null) {
+      const nm = cleanName(patch.name); if (!nm) throw new Error("name");
+      if (f.children.some(x => x.id !== id && norm(x.name) === norm(nm))) throw new Error("duplicate");
+      c.name = nm;
+    }
+    if (patch.av) c.av = patch.av;
+    if (Array.isArray(patch.games)) c.games = patch.games.slice();
+    if (patch.limit != null && LIMITS.includes(patch.limit)) c.limit = patch.limit;
+    if ("age" in patch) c.age = AGES.includes(patch.age) ? patch.age : null;
+    return c;
+  }
+  function removeChild(f, id) {
+    f.children = f.children.filter(c => c.id !== id);
+    delete f.usage[id]; delete f.extra[id];
+    for (const g of Object.keys(f.summaries)) delete f.summaries[g][id];
+    if (f.cur === id) f.cur = null;
+    f.log = f.log.filter(x => x.child !== id);
+  }
+  const child = (f, id) => f.children.find(c => c.id === id) || null;
+  const gamesOf = (f, c, games) => games.filter(g => c.games.includes(g.id));
+
+  /* play time: counted by the hub while a game is on screen */
+  function addUsage(f, id, sec, now = Date.now()) {
+    const u = f.usage[id] || (f.usage[id] = {}), k = dayKey(now);
+    u[k] = (u[k] || 0) + sec;
+    const keep = Object.keys(u).sort().slice(-60); for (const d of Object.keys(u)) if (!keep.includes(d)) delete u[d];
+    return u[k];
+  }
+  const usedSec = (f, id, now = Date.now()) => ((f.usage[id] || {})[dayKey(now)]) || 0;
+  function weekSec(f, id, now = Date.now()) {
+    let s = 0; for (let i = 0; i < 7; i++) s += ((f.usage[id] || {})[dayKey(now - i * 864e5)]) || 0; return s;
+  }
+  function grant(f, id, minutes, now = Date.now()) {
+    const k = dayKey(now), e = f.extra[id];
+    f.extra[id] = { day: k, sec: (e && e.day === k ? e.sec : 0) + minutes * 60 };
+  }
+  /* seconds left today, or Infinity when there is no limit */
+  function remaining(f, id, now = Date.now()) {
+    const c = child(f, id); if (!c) return 0;
+    if (!c.limit) return Infinity;
+    const e = f.extra[id], extra = e && e.day === dayKey(now) ? e.sec : 0;
+    return Math.max(0, c.limit * 60 + extra - usedSec(f, id, now));
+  }
+
+  /* progress summaries sent by games; only known fields, numbers clamped, text cut short */
+  const num = (v, max = 1e6) => { const n = Number(v); return Number.isFinite(n) ? Math.max(0, Math.min(max, Math.round(n))) : 0; };
+  const txt = (v, n = 80) => typeof v === "string" ? v.slice(0, n) : "";
+  function cleanSummary(s) {
+    if (!s || typeof s !== "object" || typeof s.childId !== "string") return null;
+    return { childId: s.childId.slice(0, 40), name: txt(s.name, 20), minutesToday: num(s.minutesToday, 1440), minutesWeek: num(s.minutesWeek, 10080), streak: num(s.streak, 999),
+      done: num(s.done), total: num(s.total), label: txt(s.label), next: txt(s.next, 120), weak: Array.isArray(s.weak) ? s.weak.slice(0, 6).map(w => txt(w, 30)).filter(Boolean) : [] };
+  }
+  function putSummary(f, gameId, s, now = Date.now()) {
+    const c = cleanSummary(s); if (!c || !child(f, c.childId)) return null;
+    (f.summaries[gameId] || (f.summaries[gameId] = {}))[c.childId] = Object.assign(c, { at: now });
+    return c;
+  }
+  const summary = (f, gameId, id) => ((f.summaries[gameId] || {})[id]) || null;
+  const percent = s => s && s.total ? Math.min(100, Math.round(100 * s.done / s.total)) : 0;
+
+  /* one row per child: each allowed game's summary, and the hub's own minutes */
+  function overview(f, games, now = Date.now()) {
+    return f.children.map(c => ({ child: c, minutesToday: Math.round(usedSec(f, c.id, now) / 60), minutesWeek: Math.round(weekSec(f, c.id, now) / 60),
+      left: remaining(f, c.id, now), games: games.map(g => ({ game: g, allowed: c.games.includes(g.id), s: summary(f, g.id, c.id) })) }));
+  }
+  /* one row per child for a single game */
+  function byGame(f, gameId) {
+    return f.children.map(c => ({ child: c, allowed: c.games.includes(gameId), s: summary(f, gameId, c.id) }))
+      .sort((a, b) => (b.allowed - a.allowed) || (percent(b.s) - percent(a.s)));
+  }
+
+  /* parent PIN: 4 digits, stored as a salted SHA-256 */
+  const validPin = p => /^\d{4}$/.test(String(p || ""));
+  async function hashPin(pin, salt) {
+    const data = new TextEncoder().encode(salt + ":" + pin);
+    const h = await crypto.subtle.digest("SHA-256", data);
+    return [...new Uint8Array(h)].map(b => b.toString(16).padStart(2, "0")).join("");
+  }
+  async function setPin(f, pin) {
+    if (!validPin(pin)) throw new Error("pin");
+    f.pin = await makePin(pin);
+  }
+  async function checkPin(f, pin) { return !!(f.pin && validPin(pin) && await hashPin(pin, f.pin.salt) === f.pin.hash); }
+  async function makePin(pin) {
+    const salt = [...crypto.getRandomValues(new Uint8Array(8))].map(b => b.toString(16).padStart(2, "0")).join("");
+    return { salt, hash: await hashPin(pin, salt) };
+  }
+  /* a child's own 4-digit code (optional), used when the camera cannot tell who it is */
+  async function setKidPin(f, id, pin) {
+    const c = child(f, id); if (!c) throw new Error("missing");
+    if (pin == null || pin === "") { c.kidPin = null; return; }
+    if (!validPin(pin)) throw new Error("pin");
+    c.kidPin = await makePin(pin);
+  }
+  async function checkKidPin(f, id, pin) { const c = child(f, id); return !!(c && c.kidPin && validPin(pin) && await hashPin(pin, c.kidPin.salt) === c.kidPin.hash); }
+
+  /* who came in, when and how (face, tap, code, parent): the last 100, for the parent corner */
+  const HOW = ["face", "tap", "code", "parent"];
+  function logIn(f, id, how, now = Date.now()) {
+    if (!child(f, id) || !HOW.includes(how)) return null;
+    const e = { child: id, how, at: now };
+    f.log.push(e); if (f.log.length > 100) f.log.splice(0, f.log.length - 100);
+    return e;
+  }
+  /* what this child may use to get in when the camera is unsure */
+  function fallbackFor(f, id) {
+    if (f.login !== "face-strict") return "tap";
+    const c = child(f, id); return c && c.kidPin ? "code" : "parent";
+  }
+
+  const api = { AVATARS, LIMITS, MAX_CHILDREN, newFamily, repair, dayKey, addChild, updateChild, removeChild, child, gamesOf, addUsage, usedSec, weekSec, grant, remaining,
+    cleanSummary, putSummary, summary, percent, overview, byGame, validPin, setPin, checkPin, norm,
+    AGES, LOGINS, setKidPin, checkKidPin, logIn, fallbackFor };
+  if (typeof module !== "undefined") module.exports = api;
+  return api;
+})();
