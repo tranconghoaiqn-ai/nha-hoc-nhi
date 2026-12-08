@@ -1,0 +1,15 @@
+/* Cờ vây Nhí: the board (SVG, points every 100) */
+.board { width: min(94vw, calc(100dvh - 110px), 640px); height: auto; }
+.board .wood { fill: #e9bf72; stroke: #8a5a2b; stroke-width: 8; }
+.board .ln { stroke: #4a3520; stroke-width: 3; }
+.board .hoshi { fill: #4a3520; }
+.board .stone.b { fill: url(#gB); } .board .stone.w { fill: url(#gW); stroke: #9a9a9a; stroke-width: 2; }
+.board .lastb { fill: none; stroke: #fff; stroke-width: 6; } .board .lastw { fill: none; stroke: #222; stroke-width: 6; }
+.board .target { fill: none; stroke: #e84855; stroke-width: 8; stroke-dasharray: 14 8; }
+.board .found { fill: #2f9e62; opacity: .85; }
+.board .miss { fill: #e84855; opacity: .8; }
+.board .focus { fill: none; stroke: #f0a500; stroke-width: 9; animation: blink .6s infinite alternate; }
+.board .hint { fill: #2f9e62; opacity: .5; }
+.board .terr.b { fill: #22252e; opacity: .55; } .board .terr.w { fill: #fff; opacity: .8; stroke: #777; stroke-width: 2; }
+.board .dead { opacity: .45; }
+.board .ghost { opacity: .35; }

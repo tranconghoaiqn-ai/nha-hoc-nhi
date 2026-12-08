@@ -9,12 +9,18 @@ const CATALOG = (() => {
     { id: "kana-nhi", source: "kana-nhi", name: "Kana Nhí", short: "Kana Nhí", path: "../kana-nhi/", icon: "あ", color: "#2f48aa",
       about: "Tập viết hiragana và katakana từng nét bằng bút.", ages: "5-12 tuổi" },
     { id: "sudoku", source: "sudoku", name: "Sudoku Nhí", short: "Sudoku", path: "./games/sudoku/", icon: "🧩", color: "#e08a00",
-      about: "Câu đố logic từ 4×4 bằng hình hoa quả đến 9×9.", ages: "4-12 tuổi" }
+      about: "Câu đố logic từ 4×4 bằng hình hoa quả đến 9×9.", ages: "4-12 tuổi" },
+    { id: "co-tuong", source: "co-tuong", name: "Cờ tướng Nhí", short: "Cờ tướng", path: "./games/co-tuong/", icon: "♟️", color: "#c8323c",
+      about: "Học cờ tướng từng quân, chiếu hết, đòn chiến thuật, rồi đấu máy 8 cấp.", ages: "5-14 tuổi" },
+    { id: "co-vay", source: "co-vay", name: "Cờ vây Nhí", short: "Cờ vây", path: "./games/co-vay/", icon: "⚫", color: "#3b3f4c",
+      about: "Học cờ vây từ khí, ăn quân đến sống chết, rồi đấu máy trên bàn 9×9.", ages: "5-14 tuổi" }
   ];
   /* "Ba mẹ chơi": grown-up apps inside this hub, behind the parent PIN, no clock, nothing counted on a child */
   const GROWN = [
     { id: "sudoku-pro", name: "Sudoku", icon: "🧩", path: "games/sudoku/pro.html", about: "9×9 năm mức, đề hôm nay, ghi chú, gợi ý." },
-    { id: "guitar", name: "Guitar AI Tutor", icon: "🎸", path: "games/guitar/", about: "Lên dây, metronome, chấm nhịp, sổ bài và hợp âm." }
+    { id: "guitar", name: "Guitar AI Tutor", icon: "🎸", path: "games/guitar/", about: "Lên dây, metronome, chấm nhịp, sổ bài và hợp âm." },
+    { id: "co-tuong-pro", name: "Cờ tướng", icon: "♟️", path: "games/co-tuong/?grown=1", about: "Đấu máy 8 cấp (cấp 8 nghĩ hơn 2 giây), xem lại ván." },
+    { id: "co-vay-pro", name: "Cờ vây", icon: "⚫", path: "games/co-vay/?grown=1", about: "Bàn 7×7, 9×9, 13×13, máy 8 cấp, đếm điểm tự động." }
   ];
   const get = id => GAMES.find(g => g.id === id) || null;
   const bySource = s => GAMES.find(g => g.source === s) || null;

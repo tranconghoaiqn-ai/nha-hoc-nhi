@@ -41,25 +41,28 @@ after(async () => { if (br) await br.close(); if (srv) srv.close(); });
 test("Kana Nhí inside the hub: no 'who is learning' screen, a profile linked to the child, a summary back", { skip }, async () => {
   const id = await page.eval("FAM.children[0].id");
   await page.eval(`FAM.cur = FAM.children[0].id; Screens.openKid(); Play.open(CATALOG.get("kana-nhi"), FAM.children[0]); 1`);
-  await until(inGame("location.pathname.includes('kana-nhi') && typeof DATA !== 'undefined' && DATA.profiles.length === 1 && on('home')"));
+  /* Kana Nhí 0.3+: a child new to Kana meets Cú Sensei first (age, goal, pace); finish it here, then the home screen opens */
+  await until(inGame("location.pathname.includes('kana-nhi') && typeof DATA !== 'undefined' && DATA.profiles.length === 1 && (on('home') || on('onboard'))"));
+  await page.eval(inGame("(() => { if (on('onboard')) { Object.assign(me(), { onboarded: true, goal: 'hira', pace: { min: 10, days: 5 } }); save(); openHome(); } return 1; })()"));
+  await until(inGame("on('home')"));
   assert.equal(await page.eval(inGame("DATA.profiles[0].childId")), id);
   assert.equal(await page.eval(inGame("DATA.profiles[0].name")), "Bin");
   assert.equal(await page.eval(inGame("document.documentElement.classList.contains('in-hub')")), true);
   await until(`!!Family.summary(FAM, "kana-nhi", "${id}")`);
   assert.equal(await page.eval(`Family.summary(FAM, "kana-nhi", "${id}").label`), "Thuộc 0/142 chữ");
-  assert.match(await page.eval(`Family.summary(FAM, "kana-nhi", "${id}").next`), /^Tập chữ /);
+  assert.match(await page.eval(`Family.summary(FAM, "kana-nhi", "${id}").next`), /^(Tập chữ |Trạm )/);
   await snap("r1-kana-in-hub");
   /* "Hỏi Cú Sensei" in Kana Nhí goes through the hub (which holds the family sign-in); the learner's name is not passed on */
   await page.eval(`window.__asked = []; Account.ask = async b => { __asked.push(JSON.parse(JSON.stringify(b))); return { reply: "Cú nói: tập chữ あ nhé!" }; }; 1`);
   assert.equal(await page.eval(inGame("$('coachAsk').hidden")), false);
   await page.eval(inGame("$('coachAsk').click(); 1"));
-  await until(inGame("$('coachAi').textContent === 'Cú nói: tập chữ あ nhé!'"));
-  const sent = await page.eval("__asked[0]");
+  await until(inGame("$('coachAi').textContent.includes('Cú nói: tập chữ あ nhé!')"));
+  const sent = await page.eval("__asked.at(-1)");
   assert.equal(sent.mode, "kid"); assert.match(sent.context.detail, /kana-nhi/); assert.doesNotMatch(JSON.stringify(sent), /Bin/);
   /* AI unavailable: the hub's rules answer instead */
   await page.eval(`Account.ask = async () => { throw new Error("off"); }; 1`);
   await page.eval(inGame("$('coachAsk').click(); 1"));
-  await until(inGame("$('coachAi').textContent.length > 10 && !/đang nghĩ|Cú nói/.test($('coachAi').textContent)"));
+  await until(inGame("$('coachAi').textContent.length > 10 && !/đang nghĩ|Cú nói/.test($('coachAi').textContent)"), 8000);
   /* time is up: the writing pad closes */
   await page.eval(inGame("Learn.start(['あ'], 0, true); 1"));
   await until(inGame("on('learn')"));

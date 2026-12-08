@@ -13,6 +13,8 @@ const Sensei = (() => {
     conhi: ["Trước khi đi một nước, con nhìn xem quân nào của bạn đang dọa quân mình nhé.", "Con mã đi hình chữ L: hai ô thẳng rồi một ô ngang.", "Đưa các quân nhỏ ra giữa bàn cờ trước, vua thì giữ an toàn ở góc."],
     "kana-nhi": ["Viết chậm từng nét, theo đúng thứ tự từ trên xuống, từ trái sang phải.", "Đọc to chữ khi viết, tai nhớ giúp tay nhớ.", "Chữ nào hay nhầm thì viết hai chữ đó cạnh nhau để thấy chỗ khác."],
     sudoku: ["Tìm hàng hoặc cột chỉ còn thiếu một ô trước, ô đó dễ nhất.", "Nhìn từng ô vuông nhỏ: số nào còn thiếu ở đó?", "Không chắc thì đừng đoán, tìm ô khác chắc chắn hơn nhé."],
+    "co-tuong": ["Trước mỗi nước, xem quân nào của con đang bị dọa ăn.", "Xe là quân mạnh nhất, cho Xe ra khỏi góc sớm nhé.", "Pháo cần một ngòi ở giữa mới ăn được quân."],
+    "co-vay": ["Đếm khí trước khi đặt quân: nhóm nào chỉ còn một khí là nguy hiểm.", "Chiếm góc trước, rồi đến mép, cuối cùng mới ra giữa.", "Nhóm quân có hai mắt thì sống mãi."],
     any: ["Học một chút mỗi ngày tốt hơn học thật nhiều một lần.", "Sai cũng không sao, sai là não đang học đó!", "Nghỉ mắt một chút sau mỗi 15 phút nhé."]
   };
   const daysAgo = (t, now) => t ? Math.max(0, Math.floor((now - t) / 864e5)) : null;

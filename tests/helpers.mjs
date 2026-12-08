@@ -15,3 +15,11 @@ export const GMusic = require(GUITAR + "music.js");
 export const GRhythm = require(GUITAR + "rhythm.js");
 export const GXlsx = require(GUITAR + "xlsx.js");
 export const GSongbook = require(GUITAR + "songbook.js");
+/* Cờ tướng Nhí and Cờ vây Nhí (app/games/co-tuong, app/games/co-vay) and their shared learning path (app/games/kit) */
+export const XQ = require(APP + "games/co-tuong/xq-core.js");
+export const XQAI = require(APP + "games/co-tuong/xq-ai.js");
+export const XQLessons = require(APP + "games/co-tuong/xq-lessons.js");
+export const GO = require(APP + "games/co-vay/go-core.js");
+export const GOAI = require(APP + "games/co-vay/go-ai.js");
+export const GOLessons = require(APP + "games/co-vay/go-lessons.js");
+export const Course = require(APP + "games/kit/course.js");

@@ -38,7 +38,7 @@ before(async () => {
 after(async () => { if (br) await br.close(); if (srv) srv.close(); });
 
 test("an older family gets Sudoku Nhí switched on once; its tile is on the child's page", { skip }, async () => {
-  assert.deepEqual(await page.eval("FAM.children[0].games"), ["conhi", "sudoku"]);
+  assert.deepEqual(await page.eval("FAM.children[0].games"), ["conhi", "sudoku", "co-tuong", "co-vay"]);
   assert.ok(await page.eval("FAM.knownGames.includes('sudoku')"));
   await page.eval("FAM.cur = 'cBin'; Screens.openKid(); 1");
   assert.equal(await page.eval("!!document.querySelector('#kidGames [data-game=sudoku]')"), true);
@@ -93,7 +93,7 @@ test("Ba mẹ chơi: behind the PIN, grown-up Sudoku with no clock and nothing c
   const used = await page.eval("JSON.stringify(FAM.usage)");
   await page.eval("$('grownBtn').click(); 1"); await until("$('pinPad').classList.contains('on')");
   for (const d of "1357") await page.eval(`Pin.press("${d}")`);
-  await until("$('grownPick').classList.contains('on') && document.querySelectorAll('#grownList [data-grown]').length === 2");
+  await until("$('grownPick').classList.contains('on') && document.querySelectorAll('#grownList [data-grown]').length === CATALOG.GROWN.length");
   await page.eval("document.querySelector('[data-grown=sudoku-pro]').click(); 1");
   await until("on('play') && Play.grownUp && $('gameFrame').src.endsWith('games/sudoku/pro.html')");
   assert.equal(await page.eval("$('playClock').hidden"), true);

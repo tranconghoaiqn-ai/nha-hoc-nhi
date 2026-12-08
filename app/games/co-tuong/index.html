@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#ffe9c7">
+<title>Cờ tướng Nhí</title>
+<link rel="icon" href="../../icons/favicon-32.png" sizes="32x32">
+<link rel="stylesheet" href="../../fonts/fonts.css">
+<link rel="stylesheet" href="../kit/kit.css">
+<link rel="stylesheet" href="co-tuong.css">
+</head>
+<body>
+<!-- Cờ tướng Nhí: a game of Nhà Học Nhí. The hub opens it as ./games/co-tuong/?embed=1&hub=1&child=<id>
+     ("Ba mẹ chơi": ?grown=1). Lessons (xq-lessons.js), the computer in a Web Worker (xq-worker.js), Cú Sensei's path (../kit). -->
+<section id="home" class="screen">
+  <div class="head"><h1>♟️ Cờ tướng Nhí</h1><span id="who" class="pill"></span></div>
+  <div id="coach" class="coach">
+    <span class="owl">🦉</span>
+    <div class="txt"><b>Cú Sensei gợi ý</b><div id="coachText"></div><div id="coachAi" class="ai small" hidden></div></div>
+    <div class="row"><button id="coachGo" class="btn primary"></button><button id="coachAsk" class="btn kidonly">💬 Hỏi Cú</button></div>
+  </div>
+  <nav id="tabs" class="tabs">
+    <button data-tab="tabPath" class="on">🗺️ Lộ trình học</button>
+    <button data-tab="tabCpu">🤖 Đấu với máy</button>
+    <button data-tab="tabTwo">👫 Hai người</button>
+  </nav>
+  <div id="tabPath" class="tab"><div id="path"></div></div>
+  <div id="tabCpu" class="tab" hidden>
+    <p class="small muted kidonly">Cú tự chọn cấp vừa sức: thắng 2 ván liền thì lên cấp, thua 3 ván liền thì xuống một cấp.</p>
+    <div id="levels" class="levels"></div>
+  </div>
+  <div id="tabTwo" class="tab" hidden>
+    <p>Hai bạn ngồi hai đầu máy tính bảng. Quân đen được xoay ngược để bạn bên kia đọc dễ.</p>
+    <button id="twoGo" class="btn primary">▶ Bắt đầu ván hai người</button>
+  </div>
+  <div class="opts">
+    <label><input id="optViet" type="checkbox"> Chữ Việt trên quân cờ</label>
+    <label><input id="optMute" type="checkbox"> Tắt tiếng Cú</label>
+  </div>
+  <p id="stats" class="small muted"></p>
+</section>
+
+<section id="play" class="screen">
+  <div class="head">
+    <button id="back" class="btn small">← Về</button>
+    <h2 id="title"></h2>
+    <span id="status" class="pill status"></span>
+  </div>
+  <div class="playwrap">
+    <div class="boardbox"><svg id="board" class="board" viewBox="0 0 1000 1100" role="img" aria-label="Bàn cờ tướng"></svg></div>
+    <div class="side">
+      <div id="goal" class="goal"></div>
+      <div id="exDots" class="dots"></div>
+      <div id="bubble" class="bubble"></div>
+      <div class="row">
+        <button id="hintBtn" class="btn">💡 Gợi ý</button>
+        <button id="askBtn" class="btn kidonly">💬 Hỏi Cú</button>
+        <button id="undoBtn" class="btn">↶ Đi lại</button>
+        <button id="resetBtn" class="btn">⟲ Làm lại</button>
+        <button id="resignBtn" class="btn">🏳️ Xin thua</button>
+      </div>
+      <div id="moveList" class="moves" hidden></div>
+    </div>
+  </div>
+  <div id="done" class="overlay">
+    <div class="card">
+      <div id="doneStars" class="bigstars"></div>
+      <h3 id="doneText"></h3>
+      <p id="doneMore"></p>
+      <div id="review" class="review"></div>
+      <div class="row center"><button id="doneNext" class="btn primary"></button><button id="doneAsk" class="btn kidonly" hidden>💬 Hỏi Cú về ván này</button><button id="doneHome" class="btn">Về trang chính</button></div>
+    </div>
+  </div>
+</section>
+
+<div id="paused" class="overlay"><div class="card"><div class="bigstars">⏰</div><h3>Hết giờ chơi rồi</h3><p class="small muted">Mai mình chơi tiếp nhé!</p></div></div>
+<div id="toast" class="toast" hidden></div>
+
+<script src="xq-core.js"></script>
+<script src="xq-ai.js"></script>
+<script src="xq-lessons.js"></script>
+<script src="../kit/course.js"></script>
+<script src="../kit/kit.js"></script>
+<script src="co-tuong.js"></script>
+</body>
+</html>

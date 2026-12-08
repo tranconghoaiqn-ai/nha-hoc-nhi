@@ -1,0 +1,21 @@
+/* Cờ tướng Nhí: the board (SVG 1000 × 1100, points every 100) */
+.board { width: min(94vw, calc((100dvh - 90px) * 0.909), 640px); height: auto; }
+.board .wood { fill: #f3d39a; stroke: #8a5a2b; stroke-width: 8; }
+.board .ln { stroke: #6b4a2b; stroke-width: 3; fill: none; }
+.board .river { font: 700 44px var(--ui); fill: #8a5a2b; opacity: .75; }
+.board .pc circle.o { fill: #fbe7c3; stroke-width: 6; }
+.board .pc circle.i { fill: none; stroke-width: 2.5; }
+.board .pc.red circle { stroke: #c8323c; } .board .pc.red text { fill: #c8323c; }
+.board .pc.black circle { stroke: #22252e; } .board .pc.black text { fill: #22252e; }
+.board .pc text { font: 700 46px "Noto Serif CJK SC", "Noto Sans CJK SC", "Microsoft YaHei", "PingFang SC", serif; text-anchor: middle; dominant-baseline: central; }
+.board .pc text.vn { font-family: var(--ui); font-weight: 800; }
+.board .pc.sel circle.o { fill: #ffe27a; }
+.board .dot { fill: #2f9e62; opacity: .7; }
+.board .cap { fill: none; stroke: #2f9e62; stroke-width: 7; opacity: .8; }
+.board .last { fill: none; stroke: #2f48aa; stroke-width: 5; stroke-dasharray: 10 8; }
+.board .star { fill: #f0a500; stroke: #b37400; stroke-width: 4; }
+.board .target { fill: none; stroke: #f0a500; stroke-width: 7; stroke-dasharray: 14 8; }
+.board .focus { fill: none; stroke: #f0a500; stroke-width: 9; animation: blink .6s infinite alternate; }
+.board .check { fill: none; stroke: #e84855; stroke-width: 9; }
+.board .arrow { stroke-width: 14; stroke-linecap: round; opacity: .8; }
+.board .arrow.bad { stroke: #e84855; } .board .arrow.good { stroke: #2f9e62; }

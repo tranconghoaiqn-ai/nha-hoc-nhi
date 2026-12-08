@@ -3,13 +3,42 @@
 Một chỗ cho mọi trò chơi học tập của bé. Phụ huynh đặt mã PIN, thêm hồ sơ cho từng bé, chọn trò chơi và giờ chơi mỗi ngày.
 Bé chạm vào ảnh của mình, thấy các trò chơi kèm tiến độ, rồi chơi ngay trong app. Góc phụ huynh xem tiến độ theo bé hoặc theo trò chơi.
 
-Trò chơi hiện có: **Vương Quốc Cờ Nhí**, **Kana Nhí** và **Sudoku Nhí** (có sẵn trong app này). Mỗi game vẫn là một web app riêng, nằm cạnh nhau trên cùng trang GitHub Pages:
+Trò chơi hiện có: **Vương Quốc Cờ Nhí**, **Kana Nhí**, và có sẵn trong app này: **Sudoku Nhí**, **Cờ tướng Nhí**, **Cờ vây Nhí**. Mỗi game vẫn là một web app riêng, nằm cạnh nhau trên cùng trang GitHub Pages:
 
 ```
 https://<tài-khoản>.github.io/nha-hoc-nhi/          Nhà Học Nhí (app này)
 https://<tài-khoản>.github.io/vuong-quoc-co-nhi/    Cờ Nhí (từ 1.4.2)
 https://<tài-khoản>.github.io/kana-nhi/             Kana Nhí (từ 0.2.1)
 ```
+
+## Bản 0.7.0: Cờ tướng Nhí và Cờ vây Nhí, lộ trình học do Cú Sensei dẫn
+
+Hai trò chơi mới nằm ngay trong app (`app/games/co-tuong/`, `app/games/co-vay/`), tự bật một lần cho mọi bé (bố mẹ tắt được ở thẻ Các bé).
+Có cả trong **👪 Ba mẹ chơi** (`?grown=1`: mọi bài và mọi cấp máy mở sẵn, không tính vào bé).
+
+- **Giáo trình** (bé học từng bài; Cú giải thích từng câu, đọc to nếu máy có giọng Việt, rồi cho bài tập ngay trên bàn cờ):
+  - Cờ tướng (`xq-lessons.js`), 4 chặng, 15 bài: Bàn cờ và Tướng, Sĩ, Tượng, Xe, Mã, Pháo, Tốt → Chiếu tướng, Tướng không đối mặt,
+    Chiếu hết 1 nước, Chiếu hết 2 nước → Ăn quân không mất quân, Mã bắt đôi, Chiếu để ăn quân → Ra quân khai cuộc.
+    Kiểu bài: đi tới ngôi sao, ăn quân đánh dấu (bên đen đứng yên), chiếu, chiếu hết (đen tự chống đỡ bằng máy), tìm nước hay nhất.
+  - Cờ vây (`go-lessons.js`), 4 chặng, 11 bài: Khí, Ăn quân, Dọa ăn, Chạy quân → Điểm cấm, Cướp cờ (ko), Thi ăn quân 5×5 và 7×7 →
+    Hai mắt là sống, Bắt thang, Bắt lưới → Vây đất và đếm điểm (ván 7×7, 9×9). Kiểu bài: chạm các khí, chạm điểm cấm, đặt quân để ăn/dọa/cứu
+    (Trắng tự chạy), sống chết, ván nhỏ với máy.
+  - Mọi bài tập được kiểm tự động là giải được (`tests/co-tuong.test.mjs`, `tests/co-vay.test.mjs`); câu đố chiếu hết và đòn được tìm bằng máy, mỗi bài một (vài bài hai) đáp án.
+- **Lộ trình của Cú** (`app/games/kit/course.js`, dùng chung): sao cho từng bài tập (3 sao nếu đúng ngay, không gợi ý), bài sau mở khi xong bài trước,
+  Đấu máy mở sau chặng 1, cấp sau mở khi thắng cấp trước. Cú gợi ý việc nên làm bây giờ: ôn lại bài làm chưa chắc sau 2 ngày, bài tiếp theo,
+  hoặc một ván với máy sau 2 bài trong ngày. Cấp máy theo bé: thắng 2 ván liền thì lên, thua 3 ván liền thì xuống.
+- **Cú Sensei AI**: nút "💬 Hỏi Cú" trong bài và trong ván gửi qua hub (cầu nối `ask`) vị trí quân, mục tiêu bài và các nước đã thử sai, không có tên bé.
+  Lời nhắc của Edge Function bảo Cú gợi ý từng bước, không đọc thẳng đáp án. Không có mạng hoặc chưa bật AI: Cú dùng gợi ý viết sẵn của bài.
+  "💡 Gợi ý" lần 1 là một câu, lần 2 khoanh quân (hoặc điểm) cần đi.
+- **Đấu với máy** (8 cấp, Gà con → Rồng vàng), chạy trong Web Worker nên bàn cờ không bị đơ:
+  - Cờ tướng (`xq-ai.js`): tìm kiếm alpha-beta, cấp thấp cố ý đi nhầm. Đi lại, gợi ý (mũi tên), xin thua, biên bản nước đi kiểu Việt (P2-5, M8.7).
+    Hết ván: **Cú xem lại ván**, chỉ tối đa 3 nước con mất nhiều nhất kèm nước hay hơn (mũi tên đỏ / xanh), và "Hỏi Cú về ván này".
+  - Cờ vây (`go-ai.js`): cấp 1-2 theo quy tắc đơn giản, cấp 3-8 Monte Carlo (MCTS + RAVE). Bàn 7×7, 9×9, 13×13; vây đất (komi 6.5 từ 9×9)
+    hoặc thi ăn 5 quân. Hai bên bỏ lượt thì Cú đếm điểm (luật đếm diện tích, quân chết đoán bằng 400 ván ngẫu nhiên), hiện đất từng bên.
+- **Hai người** trên một máy (cờ tướng xoay quân đen cho bạn ngồi đối diện).
+- Gửi tiến độ về hub như các game khác (`label` "Học x/15 bài · thắng máy cấp y", `next`, `weak` = bài làm chưa chắc).
+  Dữ liệu ở `localStorage` `coTuongNhi.v1`, `coVayNhi.v1`.
+- **Cần làm thêm để Cú AI biết hai game mới**: triển khai lại Edge Function `cu-sensei` (lời nhắc trong `prompt.ts` đã thêm Sudoku, Cờ tướng, Cờ vây).
 
 ## Bản 0.6.0: Guitar AI Tutor (bản 0.1.0) trong "Ba mẹ chơi"
 
