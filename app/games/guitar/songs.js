@@ -51,7 +51,7 @@ const Songs = (() => {
   function open(id) {
     cur = find(id); if (!cur) return;
     $("songList").hidden = true; $("songView").hidden = false; window.scrollTo(0, 0);
-    $("sTitle").value = cur.title; $("sKind").value = cur.kind; $("sStatus").value = cur.status; $("sNotes").value = cur.notes; $("sSheet").value = cur.sheet;
+    $("sTitle").value = cur.title; $("sKind").value = cur.kind; $("sStatus").value = cur.status; $("sNotes").value = cur.notes; $("sSheet").value = cur.sheet; $("sBpm").value = cur.bpm || "";
     $("sSheet").hidden = !!cur.sheet; $("editSheet").textContent = cur.sheet ? "✎ Sửa" : "✓ Xong";
     drawStyles(); drawLinks(); drawSheet(); drawPlan(); Yt.close();
   }
@@ -92,6 +92,7 @@ const Songs = (() => {
       if (st.id === "rhythm") act.append(btn("🎯 Luyện", () => Practice.openLevel(st.area, st.n)));
       if (st.id === "sheet" && !st.done) act.append(btn("✎ Dán lời", () => { $("sSheet").hidden = false; $("editSheet").textContent = "✓ Xong"; $("sSheet").focus(); }));
       if (st.id === "changes") act.append(btn("🥁 Metronome 60", () => { Object.assign(DB.set.metro, { bpm: 60, sub: 1, style: "" }); save(); Metro.fill(); Tabs.show("metro"); }));
+      if (st.id === "full" && sp.style) act.append(btn(cur.perf ? "🎤 Biểu diễn lại (" + "⭐".repeat(cur.perf.stars) + " " + cur.perf.best + "%)" : "🎤 Biểu diễn 8 ô nhịp", perform));
       if (st.id === "slow") { const yt = cur.links.map(GSongbook.youtubeId).find(Boolean); if (yt) act.append(btn("▶ Mở video, chọn 0.75×", () => Yt.open(yt))); }
       if (act.children.length) t.append(act);
       r.append(tick, t); box.append(r);
@@ -101,6 +102,21 @@ const Songs = (() => {
       sp.related.forEach(i => { const b = el("button", "chip", i.title); b.onclick = () => open(i.id); rel.append(b); });
       box.append(rel);
     }
+  }
+  /* Biểu diễn: the song's style pattern for 8 bars at the song's tempo, scored; 2 stars = the song is played through */
+  async function perform() {
+    const st = GCoach.songStyle(cur); if (!st) return;
+    const n = DB.prog.dir === "finger" ? 2 : 4, ex = Object.assign(GCoach.exercise(DB.prog, st.id, n), { bars: 8 });
+    const bpm = cur.bpm || ex.bpm, item = cur;
+    toast("Đếm vào 1 ô nhịp, rồi đệm " + st.name + " 8 ô nhịp ở " + bpm + " BPM.");
+    const out = await Runner.run(ex, bpm); if (!out) return;
+    const r = out.res;
+    item.perf = { best: Math.max(r.score, (item.perf || {}).best || 0), stars: Math.max(r.stars, (item.perf || {}).stars || 0), at: Date.now() };
+    GCoach.addTime(DB.prog, out.seconds);
+    if (r.stars >= 2) { item.plan = Object.assign({}, item.plan, { full: true, at: Date.now() }); if (item.status === "want" || item.status === "can") item.status = "ok"; }
+    save(); if (cur === item) { $("sStatus").value = item.status; drawPlan(); }
+    toast("⭐".repeat(r.stars) + " " + r.score + "% · " + GCoach.comment(r, ex));
+    return r;
   }
   const btn = (t, f) => { const b = el("button", "btn small", t); b.onclick = f; return b; };
   function drawStyles() {
@@ -158,12 +174,21 @@ const Songs = (() => {
   $("capoDown").onclick = bump("capo", -1, 0, 9); $("capoUp").onclick = bump("capo", 1, 0, 9);
   $("fontDown").onclick = () => { fontPx = Math.max(13, fontPx - 2); drawSheet(); };
   $("fontUp").onclick = () => { fontPx = Math.min(34, fontPx + 2); drawSheet(); };
-  function stopScroll() { clearInterval(scrollT); scrollT = 0; $("scroll").value = 0; }
-  $("scroll").oninput = e => { clearInterval(scrollT); const v = +e.target.value; scrollT = v ? setInterval(() => window.scrollBy(0, 1), 140 / v) : 0; };
+  function stopScroll() { clearInterval(scrollT); scrollT = 0; $("scroll").value = 0; $("beatScroll").checked = false; }
+  $("scroll").oninput = e => { clearInterval(scrollT); const v = +e.target.value; $("beatScroll").checked = false; scrollT = v ? setInterval(() => window.scrollBy(0, 1), 140 / v) : 0; };
+  /* scroll with the music: one line of the sheet every 2 bars at the song's tempo */
+  $("beatScroll").onchange = e => {
+    clearInterval(scrollT); scrollT = 0; $("scroll").value = 0;
+    if (!e.target.checked || !cur) return;
+    const st = GCoach.songStyle(cur), bpm = cur.bpm || (st ? st.bpm : 80), meter = st ? st.meter : 4;
+    const line = ($("sheet").querySelector(".ln") || {}).offsetHeight || 60, secs = 2 * meter * 60 / bpm;
+    scrollT = setInterval(() => window.scrollBy(0, 1), Math.max(8, secs * 1000 / line));
+  };
+  $("sBpm").onchange = e => { if (!cur) return; const v = Math.round(+e.target.value); cur.bpm = v >= 40 && v <= 220 ? v : undefined; if (!cur.bpm) e.target.value = ""; save(); };
 
   Tabs.on("songs", () => { if (!cur) drawList(); });
   drawList();
-  return { drawList, open, back, importXlsx, get cur() { return cur; }, drawSheet, drawPlan };
+  return { drawList, open, back, importXlsx, get cur() { return cur; }, drawSheet, drawPlan, perform };
 })();
 
 /* YouTube inside the page: speed and an A-B loop for the hard bar. Needs the network (the player comes from YouTube). */

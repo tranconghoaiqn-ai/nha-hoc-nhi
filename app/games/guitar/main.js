@@ -1,7 +1,7 @@
 "use strict";
 /* Shared bits of the page: storage, tabs, toast. Inside Nhà Học Nhí (an iframe) the page leaves room for the hub's
    house button at the bottom left. */
-const VERSION = "0.2.0";
+const VERSION = "0.2.1";
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
 const KEY = "guitarAiTutor.v1";
@@ -66,5 +66,7 @@ const Mic = (() => {
   function off() { GAudio.stop(); fns.forEach(f => f(false)); }
   const latKey = () => GAudio.deviceId || DB.set.input || "default";
   const latency = () => { const l = DB.set.lat[latKey()]; return l ? l.ms : null; };
-  return { ensure, off, onChange: f => fns.push(f), latKey, latency };
+  /* a USB sound card / pickup cable does not hear the speaker; the built-in microphone does */
+  const inputIsMic = () => !/usb|line|interface|irig|focusrite|behringer|scarlett|guitar|instrument/i.test(GAudio.trackLabel());
+  return { ensure, off, onChange: f => fns.push(f), latKey, latency, inputIsMic };
 })();

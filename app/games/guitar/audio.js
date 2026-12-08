@@ -53,6 +53,25 @@ const GAudio = (() => {
     o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + 0.06);
   }
 
+  /* a plucked string for the demo: a bright wave through a closing low-pass, fading out */
+  function pluck(t, midi, vol = 0.5, dur = 0.9) {
+    const c = context(), o = c.createOscillator(), f = c.createBiquadFilter(), g = c.createGain();
+    o.type = "sawtooth"; o.frequency.value = 440 * Math.pow(2, (midi - 69) / 12);
+    f.type = "lowpass"; f.frequency.setValueAtTime(4000, t); f.frequency.exponentialRampToValueAtTime(600, t + 0.3);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol * 0.35, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0005, t + dur);
+    o.connect(f); f.connect(g); g.connect(c.destination); o.start(t); o.stop(t + dur + 0.05);
+  }
+  /* a muted hit (chặn, slap): a short burst of noise */
+  let noiseBuf = null;
+  function thump(t, vol = 0.6, dur = 0.06) {
+    const c = context();
+    if (!noiseBuf) { noiseBuf = c.createBuffer(1, c.sampleRate * 0.2, c.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+    const n = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+    n.buffer = noiseBuf; f.type = "bandpass"; f.frequency.value = 900;
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    n.connect(f); f.connect(g); g.connect(c.destination); n.start(t); n.stop(t + dur + 0.02);
+  }
+
   /* metronome: get = () => current settings {bpm, meter, sub, accent, vol}; onBar(bar) may return a new bpm */
   function metronome(get, { onBar } = {}) {
     let timer = 0, next = 0, step = 0, bar = 0, bpm = 0;
@@ -75,5 +94,5 @@ const GAudio = (() => {
       clicks, now: () => context().currentTime
     };
   }
-  return { context, start, stop, running, samples, onFrames, inputs, trackLabel, click, metronome, get worklet() { return !!worklet; }, get sampleRate() { return ctx ? ctx.sampleRate : 48000; }, get deviceId() { return deviceId; } };
+  return { context, start, stop, running, samples, onFrames, inputs, trackLabel, click, pluck, thump, metronome, get worklet() { return !!worklet; }, get sampleRate() { return ctx ? ctx.sampleRate : 48000; }, get deviceId() { return deviceId; } };
 })();

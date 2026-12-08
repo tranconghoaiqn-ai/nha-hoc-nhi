@@ -66,6 +66,7 @@
     <div id="pRun">
       <div class="row">
         <button id="pMinus" class="btn round">−5</button><b class="pill"><span id="pBpm">72</span> BPM</b><button id="pPlus" class="btn round">+5</button>
+        <button id="pListen" class="btn">🔊 Nghe mẫu</button>
         <button id="pGo" class="btn primary big">▶ Bắt đầu</button>
       </div>
       <p id="pResult" class="result" aria-live="polite"></p>
@@ -73,6 +74,12 @@
     </div>
     <div id="pEditRow" class="row"><label class="field">Mẫu của anh/chị <input id="pPattern" aria-label="Mẫu"></label><button id="pReset" class="btn small">Mẫu gốc</button></div>
     <p class="small muted">Đạt 85% ở đúng tốc độ là qua cấp; qua thêm một lần vào hôm khác là vững ★. Ô xanh: đúng lúc (±60 ms), vàng: lệch, đỏ: sót.</p>
+  </div>
+  <div class="card">
+    <h3>⏱ Một phút đổi thế</h3>
+    <p class="small muted">Gảy xuống một cái mỗi lần đổi hợp âm, đổi qua lại trong 60 giây. App đếm số cú gảy. Mốc tốt: 30 lần một phút.</p>
+    <div id="chPairs" class="chips"></div>
+    <div class="row"><button id="chGo" class="btn primary">▶ 60 giây</button><span id="chInfo" class="small"></span></div>
   </div>
 </section>
 
@@ -105,12 +112,12 @@
       <div class="bpm"><b id="bpm">72</b><span>BPM</span></div>
       <button class="btn round" data-bpm="1">+1</button><button class="btn round" data-bpm="5">+5</button>
     </div>
-    <input id="bpmRange" type="range" min="30" max="240" aria-label="Tốc độ">
+    <input id="bpmRange" type="range" min="40" max="200" aria-label="Tốc độ">
     <div id="dots" class="dots"></div>
     <div class="row center"><button id="metroBtn" class="btn primary big">▶ Chạy</button><button id="tapBtn" class="btn big">👆 Gõ tempo</button></div>
     <div id="styles" class="chips"></div>
     <div class="row">
-      <label class="field">Nhịp <select id="meter"><option value="2">2/4</option><option value="3">3/4</option><option value="4">4/4</option><option value="6">6/8</option></select></label>
+      <label class="field">Nhịp <select id="meter"><option value="2">2/4</option><option value="3">3/4</option><option value="4">4/4</option><option value="6">6/8</option><option value="12">12/8</option></select></label>
       <label class="field">Chia phách <select id="sub"><option value="1">Nốt đen</option><option value="2">Móc đơn</option><option value="3">Chùm ba</option><option value="4">Móc kép</option></select></label>
       <label class="check"><input id="accent" type="checkbox"> Nhấn phách 1</label>
       <label class="field">Âm lượng <input id="vol" type="range" min="0" max="1" step="0.05"></label>
@@ -203,6 +210,8 @@
         <span class="small">Capo</span><button id="capoDown" class="btn small">−</button><b id="capoName" class="pill">0</b><button id="capoUp" class="btn small">+</button>
         <span id="shapeInfo" class="small muted"></span>
         <span class="small">Chữ</span><button id="fontDown" class="btn small">A−</button><button id="fontUp" class="btn small">A+</button>
+        <label class="field">Tempo <input id="sBpm" type="number" min="40" max="220" inputmode="numeric" placeholder="BPM"></label>
+        <label class="check"><input id="beatScroll" type="checkbox"> Cuộn theo nhịp</label>
         <span class="small">Tự cuộn</span><input id="scroll" type="range" min="0" max="10" value="0" aria-label="Tốc độ cuộn">
       </div>
       <div id="sheet" class="sheet"></div>

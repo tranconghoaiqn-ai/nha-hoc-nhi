@@ -77,3 +77,25 @@ test("comments name the problem", () => {
   assert.match(C.comment(r), /quạt lên/);
   assert.equal(C.streak({ days: { [C.dayKey()]: 60, [C.dayKey(Date.now() - 864e5)]: 30 } }), 2);
 });
+
+test("0.9.1: techniques, clicks heard through the speaker, one minute of changes, fading skills", async () => {
+  for (const t of P.TECH) if (!t.melodic) assert.equal(P.check(t.text, t.meter, t.sub), null, t.id);
+  const prog = C.newProg();
+  assert.deepEqual(C.levelsOf("tech"), [1, 2, 3, 4, 5, 6]);
+  assert.equal(C.state(prog, "tech", 6), "open");
+  assert.equal(C.exercise(prog, "tech", 6).melodic, true);
+  assert.equal(C.exercise(prog, "tech", 1).kind, "change");
+  C.changes(prog, ["C", "F"], 15);
+  assert.equal(prog.skills.change.v, 50); assert.equal(prog.changes["C-F"].best, 15);
+  const now = Date.now();
+  C.skill(prog, "strum", 90, now - 30 * 864e5);
+  assert.equal(C.skillV(prog, "strum", now), 70);
+  C.skill(prog, "barre", 85, now - 60 * 864e5);
+  assert.equal(C.skillV(prog, "barre", now), 85, "self-assessed skills do not fade");
+  C.tuned(prog, 45); assert.equal(prog.skills.tune.v, 100);
+  /* Runner.dropClicks lives in the page; the rule: a hit on a click with no stroke due there is the click */
+  const plan = P.takePlan({ slots: P.parse("X - - - X - - -"), meter: 4, sub: 2, bpm: 60, bars: 1 });
+  const onClick = plan.clicks.filter(c => !c.count).map(c => c.t);
+  const kept = onClick.filter(h => { const c = plan.clicks.find(k => Math.abs(k.t - h) < 0.025); return !c || plan.expected.some(e => Math.abs(e.t - c.t) < 0.03); });
+  assert.equal(kept.length, 2, "beats 1 and 3 have strokes; beats 2 and 4 are only clicks");
+});

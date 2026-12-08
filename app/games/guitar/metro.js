@@ -19,7 +19,7 @@ const Metro = (() => {
   }
   function fill() {
     drawBpm(); drawDots();
-    $("meter").value = M().meter; $("sub").value = M().sub; $("accent").checked = M().accent; $("vol").value = M().vol;
+    $("meter").value = M().meter === 4 && M().sub === 3 ? "12" : M().meter; $("sub").value = M().sub; $("accent").checked = M().accent; $("vol").value = M().vol;
     $("trOn").checked = TR().on; $("trStart").value = TR().start; $("trTarget").value = TR().target; $("trStep").value = TR().step; $("trBars").value = TR().bars;
     const box = $("styles"); box.textContent = "";
     for (const s of GRhythm.STYLES) {
@@ -52,7 +52,7 @@ const Metro = (() => {
   document.querySelectorAll("[data-bpm]").forEach(b => b.onclick = () => setBpm(M().bpm + +b.dataset.bpm));
   $("bpmRange").oninput = e => setBpm(+e.target.value);
   $("tapBtn").onclick = () => { taps.push(performance.now()); const b = GRhythm.tapTempo(taps); if (b) setBpm(b); };
-  $("meter").onchange = e => { M().meter = +e.target.value; M().style = ""; save(); fill(); if (met.on) restart(); };
+  $("meter").onchange = e => { const v = +e.target.value; if (v === 12) Object.assign(M(), { meter: 4, sub: 3 }); else M().meter = v; M().style = ""; save(); fill(); if (met.on) restart(); };
   $("sub").onchange = e => { M().sub = +e.target.value; M().style = ""; save(); fill(); };
   $("accent").onchange = e => { M().accent = e.target.checked; save(); drawDots(); };
   $("vol").oninput = e => { M().vol = +e.target.value; save(); };

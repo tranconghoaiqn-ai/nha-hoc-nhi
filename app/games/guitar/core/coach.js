@@ -14,8 +14,8 @@ const GCoach = (() => {
   const dayKey = (t = Date.now()) => { const d = new Date(t); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
   const SKILLS = [
     { id: "tune", name: "Lên dây" }, { id: "time", name: "Giữ nhịp" }, { id: "strum", name: "Quạt" }, { id: "pick", name: "Rải" },
-    { id: "scale", name: "Âm giai" }, { id: "barre", name: "Hợp âm chặn", self: true }, { id: "change", name: "Đổi hợp âm", self: true },
-    { id: "bass", name: "Đi bass", self: true }, { id: "intro", name: "Intro", self: true }, { id: "solo", name: "Solo", self: true }
+    { id: "scale", name: "Âm giai" }, { id: "barre", name: "Hợp âm chặn", self: true }, { id: "change", name: "Đổi hợp âm" },
+    { id: "bass", name: "Đi bass" }, { id: "intro", name: "Intro", self: true }, { id: "solo", name: "Solo", self: true }
   ];
   /* the questions of the placement test for what the app cannot hear yet */
   const QUESTIONS = [
@@ -31,12 +31,13 @@ const GCoach = (() => {
   const newProg = () => ({ placed: null, self: {}, skills: {}, levels: {}, custom: {}, days: {}, dir: null });
 
   /* ---------- levels ---------- */
-  const AREAS = () => P.STYLES.map(s => s.id).concat("scale");
+  const AREAS = () => P.STYLES.map(s => s.id).concat("scale", "tech");
   const key = (area, n) => area + ":" + n;
   const rec = (prog, area, n) => prog.levels[key(area, n)] || null;
   const passed = (prog, area, n) => { const r = rec(prog, area, n); return !!(r && r.passes && r.passes.length); };
   const solid = (prog, area, n) => { const r = rec(prog, area, n); return !!(r && r.passes && new Set(r.passes).size >= 2); };
   function needs(area, n) {
+    if (area === "tech") return [];
     if (area === "scale") return n > 1 ? [n - 1] : [];
     return { 1: [], 2: [1], 3: [], 4: [3], 5: [2, 4] }[n] || [];
   }
@@ -47,6 +48,11 @@ const GCoach = (() => {
   }
   /* what one level asks for: pattern (or notes), tempo, meter */
   function exercise(prog, area, n) {
+    if (area === "tech") {
+      const t = P.TECH[n - 1]; if (!t) return null;
+      if (t.melodic) return { area, n, melodic: true, name: t.name, notes: t.notes, bpm: t.bpm, meter: 4, sub: 1, kind: "bass" };
+      return { area, n, melodic: false, name: t.name, kind: t.id === "rai-quat" || t.id === "rumba-xen" ? "change" : "strum", text: t.text, slots: P.parse(t.text), meter: t.meter, sub: t.sub, bpm: t.bpm, bars: 4 };
+    }
     if (area === "scale") {
       const s = P.SCALES[n - 1]; if (!s) return null;
       return { area, n, melodic: true, name: s.name, notes: s.notes, bpm: s.bpm, meter: 4, sub: 1, kind: "scale" };
@@ -57,21 +63,27 @@ const GCoach = (() => {
     return { area, n, melodic: false, name: st.name + " · " + L.name, style: st, kind: L.kind === "adv" ? "strum" : L.kind,
       text, slots: P.parse(text), meter: st.meter, sub: st.sub, bpm: Math.round(st.bpm * L.speed), bars: 4 };
   }
-  const levelName = (area, n) => area === "scale" ? (P.SCALES[n - 1] || {}).name : (P.LEVELS[n - 1] || {}).name;
+  const levelName = (area, n) => area === "scale" ? (P.SCALES[n - 1] || {}).name : area === "tech" ? (P.TECH[n - 1] || {}).name : (P.LEVELS[n - 1] || {}).name;
+  const levelsOf = area => area === "tech" ? P.TECH.map((t, i) => i + 1) : [1, 2, 3, 4, 5];
 
   /* ---------- skills ---------- */
   function skill(prog, id, value, now = Date.now()) {
     const s = prog.skills[id];
     prog.skills[id] = s ? { v: Math.round(0.7 * s.v + 0.3 * value), at: now, n: s.n + 1 } : { v: Math.round(value), at: now, n: 1 };
   }
-  const skillV = (prog, id) => prog.skills[id] ? prog.skills[id].v : null;
+  /* a measured skill fades 1 point a day after 10 days without practice (never below 60% of what it was) */
+  function skillV(prog, id, now = Date.now()) {
+    const s = prog.skills[id]; if (!s) return null;
+    const k = SKILLS.find(x => x.id === id), idle = (now - s.at) / DAY - 10;
+    return k && !k.self && idle > 0 ? Math.max(Math.round(s.v * 0.6), Math.round(s.v - idle)) : s.v;
+  }
   /* a measured skill not practised for 10 days shows "cần ôn" */
   const stale = (prog, id, now = Date.now()) => { const s = prog.skills[id]; return !!(s && !SKILLS.find(k => k.id === id).self && now - s.at > 10 * DAY); };
 
   /* one take. counted = played at the level's tempo (a slowed-down take is practice and opens nothing) */
   function record(prog, area, n, res, { counted = true, now = Date.now(), seconds = 0 } = {}) {
     const k = key(area, n), r = prog.levels[k] || (prog.levels[k] = { best: 0, tries: 0, passes: [], at: 0 });
-    const before = AREAS().flatMap(a => [1, 2, 3, 4, 5].map(m => state(prog, a, m) === "lock" ? key(a, m) : null)).filter(Boolean);
+    const before = AREAS().flatMap(a => levelsOf(a).map(m => state(prog, a, m) === "lock" ? key(a, m) : null)).filter(Boolean);
     const wasPassed = r.passes.length > 0;
     r.tries++; r.at = now; if (counted) r.best = Math.max(r.best, res.score);
     let newDay = false;
@@ -96,8 +108,9 @@ const GCoach = (() => {
   /* ---------- placement ---------- */
   function place(prog, scores, answers, now = Date.now()) {
     prog.placed = now; prog.self = Object.assign({}, answers);
-    for (const [id, v] of Object.entries(scores)) if (v != null) prog.skills[id] = { v: Math.round(v), at: now, n: 1 };
     for (const q of QUESTIONS) if (answers[q.id] != null) prog.skills[q.id] = { v: SELF[answers[q.id]], at: now, n: 1 };
+    /* measured beats self-assessed */
+    for (const [id, v] of Object.entries(scores)) if (v != null) prog.skills[id] = { v: Math.round(v), at: now, n: 1 };
     const give = (area, n) => { const r = prog.levels[key(area, n)] || (prog.levels[key(area, n)] = { best: 0, tries: 0, passes: [], at: now }); if (!r.passes.includes(dayKey(now))) r.passes.push(dayKey(now)); r.placed = true; };
     if ((scores.strum || 0) >= 85) { give("ballad", 3); give("ballad", 4); }
     if ((scores.pick || 0) >= 85) { give("ballad", 1); give("ballad", 2); give("slowrock", 1); give("slowrock", 2); }
@@ -176,7 +189,7 @@ const GCoach = (() => {
     if (missed.length) {
       const byTok = {}; missed.forEach(r => byTok[r.tok] = (byTok[r.tok] || 0) + 1);
       const [tok, c] = Object.entries(byTok).sort((a, b) => b[1] - a[1])[0];
-      const what = tok === "L" ? "cú quạt lên (L), quạt lên thường nhẹ quá nên micro không nghe" : tok === "B" ? "tiếng bass (B)" : /^[1-6]+$/.test(tok) ? "nốt dây " + tok.split("").join("+") : tok === "Đ" ? "tiếng chặn (Đ)" : tok === "X" ? "cú quạt xuống (X)" : "nốt " + tok;
+      const what = tok === "L" ? "cú quạt lên (L), quạt lên thường nhẹ quá nên micro không nghe" : tok === "B" ? "tiếng bass (B)" : /^[1-6]+$/.test(tok) ? "nốt dây " + tok.split("").join("+") : tok === "Đ" ? "tiếng chặn (Đ)" : tok === "S" ? "cú slap (S)" : tok === "P" ? "cú palm mute (P), palm nhỏ tiếng nên gảy dứt khoát hơn" : tok === "X" ? "cú quạt xuống (X)" : "nốt " + tok;
       lines.push("Sót " + missed.length + " tiếng, nhiều nhất là " + what + (c > 1 ? " (" + c + " lần)" : "") + ".");
     }
     if (res.extra) lines.push("Thừa " + res.extra + " tiếng ngoài mẫu: giữ tay đúng ô, ô \"-\" là nghỉ.");
@@ -186,7 +199,17 @@ const GCoach = (() => {
     }
     return lines.join(" ");
   }
-  const api = { SKILLS, QUESTIONS, SELF, DIRS, dayKey, newProg, key, state, passed, solid, exercise, levelName, skill, skillV, stale, record, addTime, streak, place, chordPairs, songStyle, songPlan, todayPlan, comment };
+  /* one minute of chord changes: one strum per change, counted from the onsets; 30 a minute = 100 */
+  function changes(prog, pair, count, now = Date.now()) {
+    prog.changes = prog.changes || {};
+    const k = pair.join("-"), r = prog.changes[k] || (prog.changes[k] = { best: 0, at: 0 });
+    r.best = Math.max(r.best, count); r.at = now;
+    skill(prog, "change", Math.min(100, Math.round(count / 30 * 100)), now);
+    return r;
+  }
+  /* tuning: 6 strings in tune; quicker = better (under a minute = 100) */
+  function tuned(prog, seconds, now = Date.now()) { skill(prog, "tune", Math.max(40, Math.min(100, Math.round(100 - Math.max(0, seconds - 60) / 3))), now); }
+  const api = { SKILLS, levelsOf, changes, tuned, QUESTIONS, SELF, DIRS, dayKey, newProg, key, state, passed, solid, exercise, levelName, skill, skillV, stale, record, addTime, streak, place, chordPairs, songStyle, songPlan, todayPlan, comment };
   if (typeof module !== "undefined") module.exports = api;
   return api;
 })();

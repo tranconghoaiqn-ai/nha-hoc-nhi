@@ -11,6 +11,15 @@ https://<tài-khoản>.github.io/vuong-quoc-co-nhi/    Cờ Nhí (từ 1.4.2)
 https://<tài-khoản>.github.io/kana-nhi/             Kana Nhí (từ 0.2.1)
 ```
 
+## Bản 0.9.1: Guitar AI Tutor 0.2.1, đủ phần còn thiếu của bản 0.2
+
+- **Kỹ thuật** trong thẻ Luyện (mở sẵn): rải sang quạt kiểu Lạ lùng, Rumba rải quạt xen kẽ, palm + slap Ballad, gõ thùng Bolero, đổi bass Slow rock, đi bass Bolero Dm → G → A (chấm cả nốt bass). Ký hiệu thêm S = slap.
+- **🔊 Nghe mẫu**: app tự đánh mẫu điệu trên hợp âm Am (bass, dây, quạt xuống/lên, chặn) kèm click trước khi chơi theo.
+- **Một phút đổi thế**: đếm số lần đổi cho từng cặp hợp âm, mốc 30 lần một phút; nuôi kỹ năng "Đổi hợp âm".
+- Kiểm tra trình độ đủ bước như kế hoạch: lên dây, 4 bài chấm, một phút đổi C ↔ F, đánh dấu các bài đã đệm được.
+- **Biểu diễn** trong lộ trình bài: đệm 8 ô nhịp điệu của bài ở tempo của bài; 2 sao trở lên thì bài chuyển "Tạm ổn". Mỗi bài có ô Tempo và **Cuộn theo nhịp** (một dòng mỗi 2 ô nhịp).
+- Tiếng click lọt vào micro được bỏ qua ở những phách không có cú gảy. Kỹ năng đo bằng micro giảm dần nếu quá 10 ngày không tập. Lên đủ 6 dây được tính vào kỹ năng "Lên dây". Metronome có 12/8. Mở khoá tay dùng PIN phụ huynh của Nhà Học Nhí.
+
 ## Bản 0.9.0: Guitar AI Tutor 0.2.0, Cú lập lộ trình tập đàn
 
 - Thẻ mới **🦉 Hôm nay**: Cú gợi ý 2–3 việc cho buổi tập (ôn cấp đã qua một lần, cấp mới theo kỹ năng yếu nhất và hướng đi, bước tiếp theo của một bài hát), thanh kỹ năng, chuỗi ngày tập và số phút.

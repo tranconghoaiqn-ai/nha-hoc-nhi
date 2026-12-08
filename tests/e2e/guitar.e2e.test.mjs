@@ -118,15 +118,25 @@ test("0.2.0: the learner's songs are there already; Cú plans today; a graded ta
   await page.eval(G(`Runner.inject = plan => ({ hits: plan.expected.map(e => e.t + 0.012), readings: plan.expected.flatMap(e => e.midi ? [{ t: e.t + 0.1, midi: e.midi }, { t: e.t + 0.15, midi: e.midi }] : []) }); Place.open(); 1`));
   await page.eval(G("[...document.querySelectorAll('#placeBody .chip')].find(b => b.textContent === 'Đệm hát').click(); [...document.querySelectorAll('#placeBody .q-row')].forEach(r => r.querySelectorAll('.chip')[1].click()); 1"));
   await snap("gt9-placement");
+  await page.eval(G("Changes.inject = () => 24; [...document.querySelectorAll('#placeBody .btn')].pop().click(); 1"));
+  /* tuning: skipped here (the tuner test covers it) */
+  assert.match(await page.eval(G("document.getElementById('placeBody').textContent")), /Lên dây đủ 6 dây/);
   await page.eval(G("[...document.querySelectorAll('#placeBody .btn')].pop().click(); 1"));
   for (let k = 0; k < 4; k++) {
     await page.eval(G("document.querySelector('#placeBody .btn.primary').click(); 1"));
     await until(G("/%/.test(document.querySelector('#placeBody p.small:last-child').textContent)"));
     await page.eval(G("[...document.querySelectorAll('#placeBody .btn')].pop().click(); 1"));
   }
+  /* one minute of C-F changes (counted through the hook), then the songs already played */
+  await page.eval(G("document.querySelector('#placeBody .btn.primary').click(); 1"));
+  await until(G("/24 lần/.test(document.getElementById('placeBody').textContent)"));
+  await page.eval(G("[...document.querySelectorAll('#placeBody .btn')].pop().click(); 1"));
+  const chip = await page.eval(G("(() => { const b = document.querySelector('#placeBody .chip'); b.click(); return b.textContent; })()"));
+  assert.equal(await page.eval(G(`DB.items.find(i => i.title === ${JSON.stringify("")} + document.querySelector('#placeBody .chip').textContent).status`)), "ok", chip);
+  await page.eval(G("[...document.querySelectorAll('#placeBody .btn')].pop().click(); 1"));
   await until(G("!!DB.prog.placed"));
   assert.equal(await page.eval(G("GCoach.state(DB.prog, 'ballad', 4)")), "pass");
-  assert.equal(await page.eval(G("DB.prog.skills.change.v")), 55);
+  assert.equal(await page.eval(G("DB.prog.skills.change.v")), 80, "measured 24/min beats the self answer");
   assert.equal(await page.eval(G("DB.prog.dir")), "dem");
   await page.eval(G("Place.close(); Today.draw(); 1"));
   assert.doesNotMatch(await page.eval(G("document.getElementById('tPlan').textContent")), /Kiểm tra trình độ/);
@@ -142,14 +152,25 @@ test("0.2.0: the learner's songs are there already; Cú plans today; a graded ta
   assert.equal(await page.eval(G("GCoach.state(DB.prog, 'bolero', 4)")), "open");
   assert.match(await page.eval(G("document.getElementById('pComment').textContent")), /Mở: Bolero cấp 4/);
   await snap("gt10-practice");
+  /* Kỹ thuật: all open; listening to the pattern plays without errors */
+  await page.eval(G("Practice.openLevel('tech', 3); document.getElementById('pListen').click(); 1"));
+  assert.match(await page.eval(G("document.getElementById('pName').textContent")), /Palm \+ slap/);
+  assert.equal(await page.eval(G("GCoach.state(DB.prog, 'tech', 6)")), "open");
+  await page.eval(G("Changes.inject = () => 31; Changes.pair = Changes.PAIRS[1]; document.getElementById('chGo').click(); 1"));
+  await until(G("/31 lần đổi/.test(document.getElementById('chInfo').textContent)"));
+  assert.equal(await page.eval(G("DB.prog.changes['C-G'].best")), 31);
+  await snap("gt12-tech");
   /* a song's path: style known, the rhythm step points at Luyện, ticking "full" moves the song to Tạm ổn */
   const id = await page.eval(G("DB.items.find(i => i.title === 'Vài lần đón đưa').id"));
   await page.eval(G(`Tabs.show('songs'); Songs.open(${JSON.stringify(id)}); 1`));
   assert.match(await page.eval(G("document.getElementById('sPlanHead').textContent")), /Lộ trình của Cú · \d\/6/);
   assert.match(await page.eval(G("document.getElementById('sPlan').textContent")), /Luyện điệu Bossa nova/);
   await snap("gt11-song-path");
-  await page.eval(G("[...document.querySelectorAll('#sPlan .step')].pop().querySelector('.tick').click(); 1"));
-  assert.equal(await page.eval(G("Songs.cur.status")), "ok");
+  /* Biểu diễn: 8 bars of the song's style at its tempo; 2 stars or more = played through, the song moves to Tạm ổn */
+  await page.eval(G("document.getElementById('sBpm').value = 110; document.getElementById('sBpm').dispatchEvent(new Event('change')); Runner.inject = plan => plan.expected.map(e => e.t + 0.015); 1"));
+  const perf = JSON.parse(await page.eval(G("Songs.perform().then(r => JSON.stringify({ stars: r.stars, n: r.n }))")));
+  assert.equal(perf.stars, 3); assert.ok(perf.n > 20);
+  assert.equal(await page.eval(G("Songs.cur.status + ',' + Songs.cur.bpm + ',' + !!Songs.cur.plan.full")), "ok,110,true");
   await page.eval(G("Runner.inject = null; Songs.back(); 1"));
   /* a real take from the fake microphone (one pluck a second): clicks scheduled, onsets heard and matched */
   const real = JSON.parse(await page.eval(G(`Runner.run({ melodic: false, slots: ["X","X","X","X"], meter: 4, sub: 1, bars: 2 }, 120).then(o => JSON.stringify({ n: o.res.n, hit: o.res.hit, extra: o.res.extra }))`)));

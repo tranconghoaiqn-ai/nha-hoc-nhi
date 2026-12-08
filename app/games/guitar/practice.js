@@ -41,13 +41,44 @@ const Runner = (() => {
     });
     off(); busy = false; onTick(-1);
     if (stopFlag) return null;
-    const hits = GRhythm.onsets(frames, { floor: 0.015 }).map(t => t - t0 - lat);
+    const hits = dropClicks(GRhythm.onsets(frames, { floor: 0.015 }).map(t => t - t0 - lat), plan, Mic.inputIsMic());
     return { plan, res: P.grade(plan, hits, { readings: ex.melodic ? P.steady(raw) : null }), seconds: plan.end };
   };
+  /* a click heard through the speaker lands right on its own time (delay already taken off); where no stroke is due
+     at that moment it can only be the click, so it is dropped instead of counted as an extra stroke */
+  function dropClicks(hits, plan, mic) {
+    if (!mic) return hits;
+    return hits.filter(h => { const c = plan.clicks.find(k => Math.abs(k.t - h) < 0.025); return !c || plan.expected.some(e => Math.abs(e.t - c.t) < 0.03); });
+  }
+  api.dropClicks = dropClicks;
   api.stop = () => { stopFlag = true; };
   api.planOf = planOf;
   Object.defineProperty(api, "busy", { get: () => busy });
   return api;
+})();
+
+/* "Nghe mẫu": the app plays the pattern on an A minor chord (or the notes of a scale / bass walk) with the clicks */
+const Demo = (() => {
+  const AM = { 6: null, 5: 45, 4: 52, 3: 57, 2: 60, 1: 64 };
+  function play(ex, plan) {
+    const c = GAudio.context(), t0 = c.currentTime + 0.3, vol = DB.set.metro.vol;
+    for (const k of plan.clicks) GAudio.click(t0 + k.t, k.accent ? 2 : 1, vol * 0.5);
+    for (const e of plan.expected) {
+      const t = t0 + e.t, tok = e.tok;
+      if (e.midi != null) { GAudio.pluck(t, e.midi, vol); continue; }
+      if (/^[ĐS]/.test(tok)) { GAudio.thump(t, vol); continue; }
+      if (tok[0] === "B") GAudio.pluck(t, 45, vol);
+      const strings = (tok.match(/[1-6]/g) || []).map(Number);
+      strings.forEach(sn => AM[sn] && GAudio.pluck(t, AM[sn], vol * 0.8));
+      if (/^[XLP]/.test(tok)) {
+        const order = tok[0] === "L" ? [1, 2, 3, 4] : [5, 4, 3, 2, 1];
+        const short = tok[0] === "P" ? 0.15 : 0.7;
+        order.forEach((sn, i) => GAudio.pluck(t + i * 0.012, AM[sn], vol * (tok[0] === "L" ? 0.5 : 0.7), short));
+      }
+    }
+    return plan.end;
+  }
+  return { play };
 })();
 
 /* the pattern as a row of slots; while playing, the current slot lights; afterwards each slot is coloured by its worst take */
@@ -72,20 +103,20 @@ function lightSlot(box, ex, plan, t) {
 const Practice = (() => {
   let area = "ballad", level = 1, ex = null, bpm = 0, last = null;
   const ICON = { lock: "🔒", open: "○", pass: "✓", solid: "★" };
-  const areas = () => P.STYLES.map(s => ({ id: s.id, name: s.name })).concat({ id: "scale", name: "Âm giai" });
+  const areas = () => P.STYLES.map(s => ({ id: s.id, name: s.name })).concat({ id: "scale", name: "Âm giai" }, { id: "tech", name: "Kỹ thuật" });
   function drawAreas() {
     const box = $("pAreas"); box.textContent = "";
     for (const a of areas()) {
-      const n = [1, 2, 3, 4, 5].filter(m => C.passed(prog(), a.id, m)).length;
-      const b = el("button", "chip" + (a.id === area ? " on" : ""), a.name + (n ? " · " + n + "/5" : ""));
+      const L = C.levelsOf(a.id), n = L.filter(m => C.passed(prog(), a.id, m)).length;
+      const b = el("button", "chip" + (a.id === area ? " on" : ""), a.name + (n ? " · " + n + "/" + L.length : ""));
       b.onclick = () => { area = a.id; level = firstOpen(a.id); drawAreas(); drawLevels(); pick(level); };
       box.append(b);
     }
   }
-  const firstOpen = a => [1, 2, 3, 4, 5].find(m => C.state(prog(), a, m) === "open") || [1, 2, 3, 4, 5].find(m => C.state(prog(), a, m) !== "lock") || 1;
+  const firstOpen = a => C.levelsOf(a).find(m => C.state(prog(), a, m) === "open") || C.levelsOf(a).find(m => C.state(prog(), a, m) !== "lock") || 1;
   function drawLevels() {
     const box = $("pLevels"); box.textContent = "";
-    for (const m of [1, 2, 3, 4, 5]) {
+    for (const m of C.levelsOf(area)) {
       const st = C.state(prog(), area, m), r = prog().levels[C.key(area, m)];
       const b = el("button", "lv " + st + (m === level ? " on" : ""));
       b.append(el("b", null, ICON[st] + " " + m), el("span", null, C.levelName(area, m)), el("small", "muted", r && r.best ? "tốt nhất " + r.best + "%" : st === "lock" ? lockWhy(m) : ""));
@@ -101,10 +132,10 @@ const Practice = (() => {
     $("pName").textContent = ex.name;
     $("pLock").hidden = st !== "lock";
     $("pRun").hidden = st === "lock";
-    $("pEditRow").hidden = ex.melodic;
+    $("pEditRow").hidden = ex.melodic || area === "tech";
     $("pPattern").value = ex.melodic ? "" : ex.text;
     $("pHow").textContent = ex.melodic ? "Mỗi click một nốt, dây:ngăn (6·5 = dây 6 ngăn 5). Chấm cả đúng lúc và đúng nốt." :
-      "B bass · 1–6 dây · X quạt xuống · L quạt lên · Đ chặn · P palm · - nghỉ. " + ex.meter + " phách, mỗi phách " + ex.sub + " ô.";
+      "B bass · 1–6 dây · X quạt xuống · L quạt lên · Đ chặn · P palm · S slap · - nghỉ. " + ex.meter + " phách, mỗi phách " + ex.sub + " ô.";
     $("pResult").textContent = ""; $("pComment").textContent = "";
     drawSlots($("pSlots"), ex, null); drawBpm();
   }
@@ -121,8 +152,10 @@ const Practice = (() => {
     c[L.kind] = P.parse(e.target.value).join(" "); save(); pick(level); toast("Đã lưu mẫu của anh/chị cho " + ex.name + ".");
   };
   $("pReset").onclick = () => { const c = prog().custom[area]; if (c) delete c[P.LEVELS[level - 1].kind]; save(); pick(level); };
-  $("pUnlock").onclick = () => {
+  $("pUnlock").onclick = async () => {
     const b = $("pUnlock");
+    let hubPin = null; try { hubPin = inFrame && window.parent.Pin && window.parent.Pin.ask; } catch (e) {}
+    if (hubPin) { if (!(await window.parent.Pin.ask("Mở khoá cấp luyện đàn"))) return; b.dataset.sure = "1"; }
     if (b.dataset.sure !== "1") { b.dataset.sure = "1"; b.textContent = "Chạm lần nữa để mở"; setTimeout(() => { b.dataset.sure = ""; b.textContent = "🔓 Mở khoá tay (phụ huynh)"; }, 3000); return; }
     b.dataset.sure = ""; b.textContent = "🔓 Mở khoá tay (phụ huynh)";
     for (const m of (area === "scale" ? [level - 1] : { 2: [1], 4: [3], 5: [2, 4] }[level] || [])) {
@@ -152,18 +185,71 @@ const Practice = (() => {
     drawAreas(); drawLevels(); Today.draw();
   }
   $("pGo").onclick = go;
+  $("pListen").onclick = () => { const plan = planCache(); Demo.play(ex, plan); };
   function openLevel(a, m) { area = a; Tabs.show("luyen"); drawAreas(); pick(m); }
   Tabs.on("luyen", () => { drawAreas(); if (!ex) pick(firstOpen(area)); else drawLevels(); });
   return { openLevel, go, get last() { return last; }, get ex() { return ex; }, pick };
 })();
 
+/* "Một phút đổi thế": one strum on each chord, switching back and forth; the strums are counted for 60 s */
+const Changes = (() => {
+  const PAIRS = [["Em", "Am"], ["C", "G"], ["G", "D"], ["Am", "F"], ["C", "F"], ["Am", "Dm"], ["D", "A"], ["Bm", "G"]];
+  const api = { inject: null, PAIRS, pair: PAIRS[0], busy: false };
+  let stopFlag = false;
+  api.run = async (pair, secs = 60, onTick = () => {}) => {
+    if (api.busy) { stopFlag = true; return null; }
+    if (api.inject) { const n = api.inject(pair); const r = C.changes(prog(), pair, n); save(); return { count: n, best: r.best }; }
+    if (!(await Mic.ensure())) return null;
+    if (!GAudio.worklet) { toast("Trình duyệt này không đếm được (thiếu AudioWorklet)."); return null; }
+    api.busy = true; stopFlag = false;
+    const c = GAudio.context(), t0 = c.currentTime + 3, frames = [], off = GAudio.onFrames(f => frames.push(...f));
+    [0, 1, 2].forEach(i => GAudio.click(c.currentTime + i, i === 2 ? 2 : 1, DB.set.metro.vol));
+    let count = 0;
+    await new Promise(done => {
+      const tick = () => {
+        const now = c.currentTime - t0;
+        if (stopFlag || now >= secs) return done();
+        count = GRhythm.onsets(frames.filter(f => f.t >= t0), { refractory: 0.35 }).length;
+        onTick(now, count);
+        setTimeout(tick, 200);
+      };
+      tick();
+    });
+    off(); api.busy = false;
+    if (stopFlag) { onTick(-1, 0); return null; }
+    count = GRhythm.onsets(frames.filter(f => f.t >= t0 && f.t <= t0 + secs), { refractory: 0.35 }).length;
+    C.changes(prog(), pair, count); C.addTime(prog(), secs); save();
+    onTick(-1, count);
+    return { count, best: prog().changes[pair.join("-")].best };
+  };
+  function draw() {
+    const box = $("chPairs"); box.textContent = "";
+    for (const p of PAIRS) {
+      const r = (prog().changes || {})[p.join("-")];
+      const b = el("button", "chip" + (p === api.pair ? " on" : ""), p.join(" ↔ ") + (r ? " · " + r.best : ""));
+      b.onclick = () => { api.pair = p; draw(); }; box.append(b);
+    }
+  }
+  $("chGo").onclick = async () => {
+    $("chGo").textContent = "⏹ Dừng";
+    const out = await api.run(api.pair, 60, (t, n) => { $("chInfo").textContent = t < 0 ? "" : t < 0.01 ? "Chuẩn bị..." : Math.ceil(60 - t) + " giây · " + n + " lần đổi"; });
+    $("chGo").textContent = "▶ 60 giây";
+    if (out) { $("chInfo").textContent = "🦉 " + out.count + " lần đổi trong 1 phút" + (out.count >= 30 ? ": đạt mốc 30, rất tốt!" : " (mốc là 30). Đổi thế trong đầu trước, ngón nhấc lên cùng lúc.") + " Kỷ lục cặp này: " + out.best + "."; draw(); Today.draw(); }
+  };
+  Tabs.on("luyen", draw);
+  return api;
+})();
+
 /* placement: the learner's direction and 5 questions, then 4 short graded takes (each can be skipped) */
 const Place = (() => {
   const TASKS = [
+    { id: "tune", name: "Lên dây đủ 6 dây", special: "tune" },
     { id: "time", name: "Giữ nhịp: quạt xuống mỗi click", ex: () => ({ melodic: false, name: "Giữ nhịp 80", slots: P.parse("X X X X"), meter: 4, sub: 1, bpm: 80, bars: 4, text: "X X X X" }) },
     { id: "strum", name: "Quạt Ballad (72 BPM)", ex: () => C.exercise(prog(), "ballad", 4) },
     { id: "pick", name: "Rải Slow rock (60 BPM)", ex: () => C.exercise(prog(), "slowrock", 2) },
-    { id: "scale", name: "Pentatonic La thứ (70 BPM)", ex: () => C.exercise(prog(), "scale", 2) }
+    { id: "scale", name: "Pentatonic La thứ (70 BPM)", ex: () => C.exercise(prog(), "scale", 2) },
+    { id: "change", name: "Một phút đổi thế C ↔ F (có hợp âm chặn)", special: "change" },
+    { id: "songs", name: "Bài nào anh/chị đã đệm được?", special: "songs" }
   ];
   let step = 0, answers = {}, scores = {}, dir = null;
   function open() { step = 0; answers = {}; scores = {}; dir = prog().dir; $("placeBox").hidden = false; draw(); $("placeBox").scrollIntoView({ block: "start" }); }
@@ -182,8 +268,40 @@ const Place = (() => {
         ["Chưa", "Tạm được", "Vững"].forEach((t, i) => { const b = el("button", "chip" + (answers[q.id] === i ? " on" : ""), t); b.onclick = () => { answers[q.id] = i; draw(); }; ch2.append(b); });
         row.append(ch2); box.append(row);
       }
-      const nx = el("button", "btn primary", "Tiếp: 4 bài chấm ▶"); nx.disabled = !dir; nx.onclick = () => { step = 1; draw(); };
+      const nx = el("button", "btn primary", "Tiếp ▶"); nx.disabled = !dir; nx.onclick = () => { step = 1; draw(); };
       box.append(nx);
+      return;
+    }
+    if (step <= TASKS.length && TASKS[step - 1].special) {
+      const T = TASKS[step - 1], row = el("div", "row"), info = el("p", "small");
+      box.append(el("h3", null, T.name));
+      const next = el("button", "btn", "Tiếp ▶"); next.onclick = () => { step++; draw(); };
+      if (T.special === "tune") {
+        box.append(el("p", "small muted", "Mở thẻ Lên dây, bật micro, gảy từng dây tới khi đủ 6 dấu ✓. Xong quay lại thẻ Hôm nay, bài kiểm tra vẫn ở đây."));
+        const go = el("button", "btn primary", "🎚 Mở Lên dây"); go.onclick = () => Tabs.show("tuner");
+        const v = C.skillV(prog(), "tune"); if (v != null) { info.textContent = "Đã ghi: lên dây " + v + "/100."; scores.tune = v; }
+        row.append(go, next);
+      } else if (T.special === "change") {
+        box.append(el("p", "small muted", "Mỗi lần đổi gảy xuống một cái: C, F, C, F... trong 60 giây. Mốc tốt là 30 lần."));
+        const go = el("button", "btn primary", "▶ 60 giây");
+        go.onclick = async () => {
+          go.disabled = true;
+          const out = await Changes.run(["C", "F"], 60, (t, n) => { if (t >= 0) info.textContent = Math.ceil(60 - t) + " giây · " + n + " lần"; });
+          go.disabled = false;
+          if (out) { scores.change = Math.min(100, Math.round(out.count / 30 * 100)); info.textContent = out.count + " lần đổi/phút."; go.textContent = "↻ Làm lại"; }
+        };
+        row.append(go, next);
+      } else {
+        box.append(el("p", "small muted", "Chạm các bài đã đệm trọn được, Cú chuyển sang \"Tạm ổn\" và không xếp vào bài mới nữa."));
+        const list = el("div", "chips");
+        DB.items.filter(i => i.kind === "song" && (i.status === "want" || i.status === "can")).forEach(i => {
+          const b = el("button", "chip", i.title), was = i.status;
+          b.onclick = () => { i.status = b.classList.toggle("on") ? "ok" : was; save(); };
+          list.append(b);
+        });
+        box.append(list); row.append(next);
+      }
+      box.append(row, info);
       return;
     }
     if (step <= TASKS.length) {

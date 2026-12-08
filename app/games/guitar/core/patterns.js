@@ -37,6 +37,17 @@ const GPatterns = (() => {
     { id: "a-minor", name: "Âm giai La thứ (ngăn 5)", bpm: 90, notes: (() => { const u = up("6:5 6:7 6:8 5:5 5:7 5:8 4:5 4:7"); return u.concat(u.slice().reverse()); })() }
   ];
   const scale = id => SCALES.find(s => s.id === id) || null;
+  /* techniques from the learner's sheet. Rhythm ones are scored on time (S = slap, P = palm mute, "|" changes the
+     pattern from one bar to the next); bass walks are melodic, so the bass NOTE is checked too. All open from the start. */
+  const TECH = [
+    { id: "rai-quat", name: "Rải sang quạt (Ballad, như Lạ lùng)", meter: 4, sub: 2, bpm: 72, text: "B 3 2 3 1 3 2 3 B 3 2 3 1 3 2 3 X - X L - L X L X - X L - L X L" },
+    { id: "rumba-xen", name: "Rumba rải quạt xen kẽ", meter: 4, sub: 2, bpm: 96, text: "B 3 2 B 3 2 B 3 X - L X - L X L" },
+    { id: "palm-slap", name: "Palm + slap Ballad 4/4", meter: 4, sub: 2, bpm: 72, text: "P X L S X L P L" },
+    { id: "go-thung", name: "Gõ thùng Bolero", meter: 4, sub: 2, bpm: 66, text: "B - S L B - S L" },
+    { id: "bass-slow", name: "Đổi bass Slow rock (C)", melodic: true, bpm: 60, notes: up("5:3 4:2 5:3 6:3 5:3 4:2 5:3 6:3") },
+    { id: "bass-bolero", name: "Đi bass Bolero Dm → G → A", melodic: true, bpm: 66, notes: up("4:0 5:3 5:2 5:0 6:3 6:2 6:0 5:0") }
+  ];
+  const tech = id => TECH.find(t => t.id === id) || null;
   const midiOf = sf => { const [s, f] = sf.split(":").map(Number); return OPEN[s] + f; };
 
   /* "B 3 2 - X" -> ["B","3","2","-","X"] */
@@ -46,7 +57,7 @@ const GPatterns = (() => {
     const s = parse(text), per = meter * sub;
     if (!s.length) return "Mẫu đang trống.";
     if (s.length % per) return "Cần " + per + " ô cho một ô nhịp (" + meter + " phách × " + sub + "), hiện có " + s.length + ".";
-    if (s.some(t => !/^(-|[BXLĐDPxlđp]|[1-6]{1,3}|[BXLĐP][1-6]*)$/.test(t))) return "Chỉ dùng B, 1-6, X, L, Đ, P và - (nghỉ).";
+    if (s.some(t => !/^(-|[BXLĐDPSxlđps]|[1-6]{1,3}|[BXLĐPS][1-6]*)$/.test(t))) return "Chỉ dùng B, 1-6, X, L, Đ, P, S và - (nghỉ).";
     if (s.every(t => t === "-")) return "Cần ít nhất một tiếng gảy.";
     return null;
   }
@@ -108,7 +119,7 @@ const GPatterns = (() => {
     for (let i = 1; i < raw.length; i++) if (raw[i].midi != null && raw[i].midi === raw[i - 1].midi) out.push(raw[i]);
     return out;
   }
-  const api = { STYLES, style, byName, LEVELS, SCALES, scale, midiOf, parse, check, takePlan, melodyPlan, grade, steady };
+  const api = { STYLES, style, byName, LEVELS, SCALES, scale, TECH, tech, midiOf, parse, check, takePlan, melodyPlan, grade, steady };
   if (typeof module !== "undefined") module.exports = api;
   return api;
 })();

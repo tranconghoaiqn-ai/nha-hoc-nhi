@@ -3,7 +3,7 @@
    to turn. A string held within 5 cents for 1 second is ticked. */
 const Tuner = (() => {
   const smooth = GPitch.smoother(5);
-  let lock = -1, raf = 0, last = 0, holdFrom = 0, holdIdx = -1, done = new Set(), reading = null;
+  let startAt = Date.now(), lock = -1, raf = 0, last = 0, holdFrom = 0, holdIdx = -1, done = new Set(), reading = null;
   const tun = () => GPitch.tuning(DB.set.tuning);
   function drawStrings() {
     const box = $("strings"); box.textContent = "";
@@ -40,7 +40,7 @@ const Tuner = (() => {
     document.querySelectorAll("#strings .str").forEach(b => b.classList.toggle("on", +b.dataset.i === s.index));
     /* held in tune for one second -> ticked */
     const now = performance.now();
-    if (ok && holdIdx === s.index) { if (now - holdFrom > 1000 && !done.has(s.index)) { done.add(s.index); drawStrings(); if (done.size === t.midi.length) { DB.stats.tuned++; save(); toast("Đã lên đủ 6 dây 👍"); } } }
+    if (ok && holdIdx === s.index) { if (now - holdFrom > 1000 && !done.has(s.index)) { done.add(s.index); drawStrings(); if (done.size === t.midi.length) { DB.stats.tuned++; GCoach.tuned(DB.prog, (Date.now() - startAt) / 1000); save(); toast("Đã lên đủ 6 dây 👍"); } } }
     else { holdIdx = ok ? s.index : -1; holdFrom = now; }
   }
   function loop(ts) {
@@ -56,6 +56,7 @@ const Tuner = (() => {
   async function toggle() {
     if (raf) { cancelAnimationFrame(raf); raf = 0; if (!Grade.active()) Mic.off(); $("micBtn").textContent = "🎙 Bật micro"; return; }
     if (!(await Mic.ensure())) return;
+    startAt = Date.now(); done.clear(); drawStrings();
     $("micBtn").textContent = "⏹ Tắt micro";
     $("tnHint").textContent = "Gảy một dây...";
     raf = requestAnimationFrame(loop);
