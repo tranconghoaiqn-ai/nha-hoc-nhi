@@ -14,14 +14,29 @@ export const isProvider = (p: unknown): p is Provider => p === "anthropic" || p 
 
 export class ProviderError extends Error { constructor(public code: "bad-key" | "rate" | "upstream", msg: string) { super(msg); } }
 
+/* Fast mode: the same model with up to 2.5x higher output speed, at twice the price ($8 / $40 per MTok on Claude Opus 5.5).
+   On by default for the models that have it; CU_SENSEI_SPEED=standard turns it off. If fast capacity is used up (429) or
+   overloaded (529), the same request is sent once more at standard speed, so a reply never fails because of fast mode.
+   A refused fast request falls back server-side ("default") at fast speed where that model has it, else at standard speed. */
+const FAST_MODELS = new Set(["claude-opus-5-5", "claude-fable-5-2", "claude-mythos-5-2"]);
+export const fastFor = (model: string): boolean => (Deno.env.get("CU_SENSEI_SPEED") || "fast").toLowerCase() === "fast" && FAST_MODELS.has(model);
+
 async function claude(key: string, model: string, system: string, messages: Turn[]): Promise<Answer> {
-  const client = new Anthropic({ apiKey: key, maxRetries: 1 });
+  const fast = fastFor(model);
+  const params = {
+    model, max_tokens: 2000, output_config: { effort: "low" as const },
+    betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const,
+    system, messages,
+  };
   try {
-    const res = await client.beta.messages.create({
-      model, max_tokens: 2000, output_config: { effort: "low" },
-      betas: ["server-side-fallback-2026-07-01"], fallbacks: "default",
-      system, messages,
-    });
+    let res;
+    if (fast) {
+      try { res = await new Anthropic({ apiKey: key, maxRetries: 0 }).beta.messages.create({ ...params, speed: "fast" }); }
+      catch (e) {
+        if (!(e instanceof Anthropic.RateLimitError || (e instanceof Anthropic.APIError && (e.status === 529 || e.status === 503)))) throw e;
+        res = await new Anthropic({ apiKey: key, maxRetries: 1 }).beta.messages.create(params);
+      }
+    } else res = await new Anthropic({ apiKey: key, maxRetries: 1 }).beta.messages.create(params);
     if (res.stop_reason === "refusal") return { text: "", model: res.model, refused: true };
     const text = res.content.filter(b => b.type === "text").map(b => (b as { text: string }).text).join("\n");
     return { text, model: res.model, refused: false };

@@ -49,7 +49,22 @@ Dựa đúng vào dữ liệu tiến độ được gửi, viết bằng tiếng
 1) Bé đang tiến bộ ở đâu (con số cụ thể). 2) Chỗ còn yếu hoặc dấu hiệu đáng chú ý (ví dụ chơi nhiều nhưng tiến độ chậm, lâu không chơi, dữ liệu cũ).
 3) Hai việc cụ thể cho tuần tới, mỗi việc gắn với một trò chơi và thời lượng hợp với tuổi. Không bịa số liệu; thiếu dữ liệu thì nói rõ.`;
 
-export function system(mode: Mode): string { return mode === "parent" ? PARENT : KID; }
+/* Kana Nhí sends its own compact brief as "detail" (app "kana-nhi"): then Cú teaches Japanese letters, from that data only */
+const KANA = `
+Bé đang ở trong Kana Nhí (tập đọc, viết chữ Nhật hiragana và katakana). Dữ liệu chi tiết là JSON của Kana Nhí: goal (mục tiêu), station (trạm đang học), today (review: ôn, practice: viết lại, newLetters: chữ mới, weeklyCheck: kiểm tra tuần), lastSession, weak (chữ hay sai), mixUps (cặp chữ hay nhầm, như ツ/シ), notes (sổ tay của Cú), week (tuần này).
+- Viết chữ Nhật đúng ký tự (あ, シ) và kèm cách đọc bằng chữ Latin trong ngoặc, trừ khi bé dưới 6 tuổi (khi đó chỉ nói "đọc là ..." bằng lời).
+- Chỉ nhắc đến chữ có trong dữ liệu; đừng dạy chữ bé chưa học, trừ chữ trong newLetters.
+- Mẹo viết: đặt bút ở chấm số, đi theo mũi tên, ngang từ trái sang phải, dọc từ trên xuống, đúng thứ tự nét. Mẹo nhớ: một hình ảnh quen thuộc với trẻ Việt Nam gắn với hình chữ và âm đọc.
+- Nếu dữ liệu có "asked" và "builtIn": bé vừa bấm câu hỏi đó và đã nghe câu "builtIn"; đừng lặp lại, hãy nói thêm một điều mới, tối đa 2 câu.
+- Không chấm điểm, không đổi lộ trình: việc đó app tự làm.`;
+const KANA_PARENT = `
+Dữ liệu là của Kana Nhí (tập viết chữ Nhật). Nếu có "weekNote" thì đó là nhận xét tuần app tự viết từ số liệu: viết lại cho ấm áp và tự nhiên hơn, giữ đúng số liệu, thêm một gợi ý bố mẹ làm cùng bé ở nhà (ví dụ viết chữ lên giấy, tìm chữ trên bao bì đồ Nhật).`;
+const isKana = (c?: Ctx): boolean => !!c && /"app":"kana-nhi"/.test(c.detail);
+const forParent = (c?: Ctx): boolean => !!c && /"forParent":true/.test(c.detail);
+export function system(mode: Mode, c?: Ctx): string {
+  if (isKana(c)) return mode === "parent" || forParent(c) ? PARENT + KANA_PARENT : KID + KANA;
+  return mode === "parent" ? PARENT : KID;
+}
 
 /* the data block: stable shape, no names */
 export function contextText(c: Ctx): string {

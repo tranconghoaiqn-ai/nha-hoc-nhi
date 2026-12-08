@@ -53,6 +53,11 @@ test("edge function prompt: data block first, turns alternate, question last; ki
   assert.equal(m[m.length - 1].role, "user"); assert.match(m[m.length - 1].content, /Con nên học gì\?$/);
   assert.doesNotMatch(JSON.stringify(m), /Bin/);
   assert.notEqual(P.system("kid"), P.system("parent")); assert.match(P.system("kid"), /không hỏi tên/);
+  const kana = P.clean({ question: "Hôm nay con học gì?", context: { detail: JSON.stringify({ app: "kana-nhi", age: 6, today: { newLetters: ["さ"] } }) } }).context;
+  assert.match(P.system("kid", kana), /Kana Nhí \(tập đọc, viết chữ Nhật/); assert.match(P.system("kid", kana), /không hỏi tên/);
+  const par = P.clean({ question: "Viết lời nhắn", context: { detail: JSON.stringify({ app: "kana-nhi", forParent: true, weekNote: "Tuần này bé học 3/5 ngày." }) } }).context;
+  assert.match(P.system("kid", par), /weekNote/); assert.doesNotMatch(P.system("kid", par), /nói chuyện trực tiếp với một bé/);
+  assert.equal(P.system("kid", { age: null, hour: 9, minutesLeft: null, games: [], detail: "" }), P.system("kid"));
   assert.equal(P.tidy("**Chào** con", "kid"), "Chào con");
 });
 

@@ -88,7 +88,7 @@ Deno.serve(async (req) => {
   if (used === -1) return json(429, { error: "daily-limit" }, h);
 
   try {
-    const a = await ask(use.provider, use.key, MODEL[use.provider], system(input.mode), messages(input));
+    const a = await ask(use.provider, use.key, MODEL[use.provider], system(input.mode, input.context), messages(input));
     if (a.refused) return json(200, { reply: "", refused: true, model: a.model }, h);
     return json(200, { reply: tidy(a.text, input.mode), model: a.model, provider: use.provider, keyOwner: use.owner }, h);
   } catch (e) {

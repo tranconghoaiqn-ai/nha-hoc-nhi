@@ -20,7 +20,7 @@ async function until(expr, ms = 8000) {
   while (Date.now() - t < ms) { if (await page.eval(expr)) return true; await sleep(80); }
   throw new Error("timed out waiting for: " + expr);
 }
-async function snap(name) { mkdirSync(OUT, { recursive: true }); writeFileSync(OUT + name + ".png", await page.shot()); }
+async function snap(name) { await sleep(500); /* let enter animations settle */ mkdirSync(OUT, { recursive: true }); writeFileSync(OUT + name + ".png", await page.shot()); }
 const game = expr => page.eval(`$("gameFrame").contentWindow.eval(${JSON.stringify(expr)})`);
 async function center(id) { return page.eval(`(() => { const r = $("${id}").getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()`); }
 async function press(id, ms) {

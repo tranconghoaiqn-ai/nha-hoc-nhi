@@ -11,6 +11,18 @@ https://<tài-khoản>.github.io/vuong-quoc-co-nhi/    Cờ Nhí (từ 1.4.2)
 https://<tài-khoản>.github.io/kana-nhi/             Kana Nhí (từ 0.2.1)
 ```
 
+## Bản 0.8.0: giao diện có hệ thống (design tokens, nút "đồ chơi", chuyển động chuẩn)
+
+Chỉ đổi giao diện của vỏ Nhà Học Nhí (`app/css/app.css`), không đổi chức năng hay dữ liệu. Nguyên tắc lấy từ ba bộ skill thiết kế: Emil Kowalski (design engineering), Impeccable và Taste Skill.
+
+- Một bộ token duy nhất ở đầu `app.css`: màu theo vai trò, cỡ chữ, khoảng cách 4 điểm, bo góc, đổ bóng, thời lượng và đường cong chuyển động. Thêm style mới thì dùng token, không gõ số lẻ.
+- Mọi thứ bấm được có cùng một công thức: viền đáy đặc như đồ chơi, ấn xuống thì lún 2px và co 2% trong 140 ms.
+- Ô trò chơi: màu riêng của game ở viền, nền biểu tượng, vòng tiến độ và nút "Chơi ▶" rõ cho bé 4 tuổi.
+- Màn "Ai đang học": thẻ bé to hơn, ảnh đại diện trong vòng tròn; nút Góc phụ huynh và Ba mẹ chơi nhạt đi để bé thấy thẻ của mình trước.
+- Góc phụ huynh: thẻ tab kiểu segmented, bảng tổng quan thoáng hơn.
+- Cú Sensei (Edge Function `cu-sensei`): thêm chế độ Kana Nhí (luật cô giáo chữ Nhật, và nhận xét tuần cho bố mẹ) và Opus 5.5 chế độ nhanh (`CU_SENSEI_SPEED=standard` để tắt; gặp 429/529 thì tự thử lại ở tốc độ thường). Cần deploy lại function.
+- Chuyển động: chỉ transform và opacity, ease-out mạnh, dưới 300 ms (hộp thoại 320 ms), không bao giờ từ scale(0); hover chỉ trên chuột; tôn trọng "giảm chuyển động" của máy.
+
 ## Bản 0.7.0: Cờ tướng Nhí và Cờ vây Nhí, lộ trình học do Cú Sensei dẫn
 
 Hai trò chơi mới nằm ngay trong app (`app/games/co-tuong/`, `app/games/co-vay/`), tự bật một lần cho mọi bé (bố mẹ tắt được ở thẻ Các bé).
