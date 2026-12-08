@@ -183,6 +183,21 @@ const Parent = (() => {
   const leave = () => Screens.openWho();
   $("parentClose").onclick = leave; $("lockBtn").onclick = leave;
   $("parentBtn").onclick = open;
-  $("grownBtn").onclick = async () => { if (await Pin.ask("Ba mẹ chơi Sudoku")) Play.openParent(); };
+  /* Ba mẹ chơi: PIN, then pick a grown-up app */
+  function grownPick() {
+    const box = $("grownList"); box.textContent = "";
+    for (const g of CATALOG.GROWN) {
+      const b = document.createElement("button"); b.className = "grown-app"; b.dataset.grown = g.id;
+      const i = document.createElement("span"); i.className = "gi"; i.textContent = g.icon;
+      const t = document.createElement("span"); const n = document.createElement("b"); n.textContent = g.name;
+      const a = document.createElement("small"); a.textContent = g.about; t.append(n, a);
+      b.append(i, t);
+      b.onclick = () => { $("grownPick").classList.remove("on"); Play.openParent(g.path); };
+      box.append(b);
+    }
+    $("grownPick").classList.add("on");
+  }
+  $("grownClose").onclick = () => $("grownPick").classList.remove("on");
+  $("grownBtn").onclick = async () => { if (await Pin.ask("Ba mẹ chơi")) grownPick(); };
   return { open, setTab, drawOverview };
 })();

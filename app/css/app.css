@@ -153,3 +153,8 @@ input:not([type]), input[inputmode], select { width: 100%; font-size: 19px; padd
 .doc-table th, .doc-table td { border: 1px solid var(--line); padding: 8px 10px; text-align: left; vertical-align: top; }
 .doc-table th { background: var(--paper2); }
 #welcome .check a, #tab-settings .card a { color: #1f5fbf; }
+
+/* Ba mẹ chơi: pick a grown-up app */
+.grown-list { display: flex; flex-direction: column; gap: 10px; min-width: min(420px, 80vw); }
+.grown-app { display: flex; align-items: center; gap: 14px; text-align: left; border: 2px solid var(--line); background: #fff; border-radius: 16px; padding: 10px 14px; cursor: pointer; }
+.grown-app .gi { font-size: 40px; } .grown-app b { display: block; font-size: 20px; } .grown-app small { color: var(--muted); font-size: 14px; }

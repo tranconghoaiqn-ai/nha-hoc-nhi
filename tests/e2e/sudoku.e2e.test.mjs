@@ -93,6 +93,8 @@ test("Ba mẹ chơi: behind the PIN, grown-up Sudoku with no clock and nothing c
   const used = await page.eval("JSON.stringify(FAM.usage)");
   await page.eval("$('grownBtn').click(); 1"); await until("$('pinPad').classList.contains('on')");
   for (const d of "1357") await page.eval(`Pin.press("${d}")`);
+  await until("$('grownPick').classList.contains('on') && document.querySelectorAll('#grownList [data-grown]').length === 2");
+  await page.eval("document.querySelector('[data-grown=sudoku-pro]').click(); 1");
   await until("on('play') && Play.grownUp && $('gameFrame').src.endsWith('games/sudoku/pro.html')");
   assert.equal(await page.eval("$('playClock').hidden"), true);
   await until(G("typeof SudokuPro !== 'undefined' && document.querySelectorAll('#levels .lv').length === 5"));

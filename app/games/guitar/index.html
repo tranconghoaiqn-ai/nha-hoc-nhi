@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f2a44">
+<title>Guitar AI Tutor</title>
+<link rel="icon" href="../../icons/favicon-32.png" sizes="32x32">
+<link rel="stylesheet" href="../../fonts/fonts.css">
+<link rel="stylesheet" href="guitar.css">
+</head>
+<body>
+<!-- Guitar AI Tutor 0.1.0: tuner, metronome with the beat checker, delay calibration, the song book (from the learner's
+     own Excel file), chord tools. Nhà Học Nhí opens it from "Ba mẹ chơi". Everything stays in this browser
+     (localStorage guitarAiTutor.v1); sound from the microphone is analysed here and never sent anywhere. -->
+<header class="top">
+  <h1>🎸 Guitar AI Tutor</h1>
+  <nav id="tabs" class="tabs">
+    <button data-tab="tuner" class="on">🎯 Lên dây</button>
+    <button data-tab="metro">🥁 Nhịp</button>
+    <button data-tab="songs">📒 Sổ bài</button>
+    <button data-tab="chords">🎼 Hợp âm</button>
+    <button data-tab="setup">⚙️ Cài đặt</button>
+  </nav>
+</header>
+
+<section id="tuner" class="screen on">
+  <div class="card tuner">
+    <div class="row between">
+      <select id="tuning" aria-label="Kiểu lên dây"></select>
+      <button id="micBtn" class="btn primary">🎙 Bật micro</button>
+    </div>
+    <div class="tn-main">
+      <div id="tnNote" class="tn-note">–</div>
+      <div class="tn-sub"><span id="tnSolfa"></span> <span id="tnHz" class="muted"></span></div>
+      <div class="meter" aria-hidden="true">
+        <div class="scale"><i style="left:0">-50</i><i style="left:25%">-25</i><i style="left:50%">0</i><i style="left:75%">+25</i><i style="left:100%">+50</i></div>
+        <div class="zone"></div><div id="tnNeedle" class="needle"></div>
+      </div>
+      <div id="tnHint" class="tn-hint" aria-live="polite">Bật micro rồi gảy một dây</div>
+    </div>
+    <div id="strings" class="strings"></div>
+    <p class="small muted center">Tự nhận dây đang gảy. Chạm một dây để chỉ chỉnh dây đó; chạm lại để bỏ chọn. Dây giữ đúng 1 giây thì được đánh dấu ✓.</p>
+    <div class="lvl"><i id="lvl"></i></div>
+  </div>
+</section>
+
+<section id="metro" class="screen">
+  <div class="metro-grid">
+  <div class="card">
+    <div class="bpm-row">
+      <button class="btn round" data-bpm="-5">−5</button><button class="btn round" data-bpm="-1">−1</button>
+      <div class="bpm"><b id="bpm">72</b><span>BPM</span></div>
+      <button class="btn round" data-bpm="1">+1</button><button class="btn round" data-bpm="5">+5</button>
+    </div>
+    <input id="bpmRange" type="range" min="30" max="240" aria-label="Tốc độ">
+    <div id="dots" class="dots"></div>
+    <div class="row center"><button id="metroBtn" class="btn primary big">▶ Chạy</button><button id="tapBtn" class="btn big">👆 Gõ tempo</button></div>
+    <div id="styles" class="chips"></div>
+    <div class="row">
+      <label class="field">Nhịp <select id="meter"><option value="2">2/4</option><option value="3">3/4</option><option value="4">4/4</option><option value="6">6/8</option></select></label>
+      <label class="field">Chia phách <select id="sub"><option value="1">Nốt đen</option><option value="2">Móc đơn</option><option value="3">Chùm ba</option><option value="4">Móc kép</option></select></label>
+      <label class="check"><input id="accent" type="checkbox"> Nhấn phách 1</label>
+      <label class="field">Âm lượng <input id="vol" type="range" min="0" max="1" step="0.05"></label>
+    </div>
+  </div>
+  <div class="card">
+    <h3>📈 Tập tăng tốc</h3>
+    <label class="check"><input id="trOn" type="checkbox"> Bật: bắt đầu chậm, tự tăng dần</label>
+    <div class="row">
+      <label class="field">Từ <input id="trStart" type="number" min="30" max="240" inputmode="numeric"></label>
+      <label class="field">Đến <input id="trTarget" type="number" min="30" max="240" inputmode="numeric"></label>
+      <label class="field">Mỗi lần + <input id="trStep" type="number" min="1" max="20" inputmode="numeric"></label>
+      <label class="field">Sau mỗi (ô nhịp) <input id="trBars" type="number" min="1" max="32" inputmode="numeric"></label>
+    </div>
+    <p id="trInfo" class="small muted"></p>
+    <h3>🎯 Chấm nhịp tay</h3>
+    <label class="check"><input id="gradeOn" type="checkbox"> Nghe và chấm từng cú gảy so với click</label>
+    <div id="hits" class="hits" aria-hidden="true"><i class="mid"></i></div>
+    <p id="gradeInfo" class="small muted">Bật rồi chạy metronome, gảy dây theo click.</p>
+  </div>
+  <div class="card">
+    <h3>⏱ Hiệu chỉnh độ trễ</h3>
+    <p class="small muted">Loa và micro mỗi máy trễ khác nhau. Đo một lần cho mỗi đường vào (micro, dây cắm), app tự trừ khi chấm nhịp.</p>
+    <label class="check"><input type="radio" name="calMode" value="auto" checked> Tự động: để máy yên, app tự nghe tiếng click qua loa (không dùng tai nghe)</label>
+    <label class="check"><input type="radio" name="calMode" value="play"> Gảy theo: chặn dây, gảy đúng mỗi click (khi cắm dây pickup hoặc dùng tai nghe)</label>
+    <div class="row"><button id="calBtn" class="btn">▶ Đo 16 click</button><span id="calState" class="small muted"></span></div>
+    <p id="calInfo" class="small"></p>
+  </div>
+  </div>
+</section>
+
+<section id="songs" class="screen">
+  <div id="songList">
+    <div class="row">
+      <input id="q" type="search" placeholder="Tìm bài, điệu, ghi chú..." aria-label="Tìm">
+      <button id="addBtn" class="btn">＋ Thêm</button>
+      <label class="btn">📥 Nhập Excel<input id="xlsxFile" type="file" accept=".xlsx" hidden></label>
+    </div>
+    <div class="row filters">
+      <select id="fKind" aria-label="Loại"><option value="">Bài hát + bài học</option><option value="song">Bài hát</option><option value="lesson">Bài học</option></select>
+      <select id="fStyle" aria-label="Điệu"></select>
+      <select id="fStatus" aria-label="Trạng thái"></select>
+      <span id="count" class="small muted"></span>
+    </div>
+    <div id="list" class="list"></div>
+    <div id="empty" class="card center" hidden>
+      <p><b>Sổ bài đang trống.</b></p>
+      <p class="small muted">Nhập file Excel bài hát và link bài học của anh/chị (mỗi sheet một điệu: Ballad, Slow rock, Bolero...; cột "Tạm ổn", "Có thể học"), hoặc thêm từng bài.</p>
+    </div>
+  </div>
+  <div id="songView" hidden>
+    <div class="row between">
+      <button id="backBtn" class="btn small">← Sổ bài</button>
+      <button id="delBtn" class="btn small danger">🗑 Xoá</button>
+    </div>
+    <input id="sTitle" class="title-input" aria-label="Tên bài">
+    <div class="row">
+      <select id="sKind" aria-label="Loại"><option value="song">Bài hát</option><option value="lesson">Bài học</option></select>
+      <select id="sStatus" aria-label="Trạng thái"></select>
+    </div>
+    <div id="sStyles" class="chips"></div>
+    <div class="card">
+      <h3>🔗 Link</h3>
+      <div id="sLinks" class="links"></div>
+      <div class="row"><input id="newLink" placeholder="Dán link YouTube, Facebook, hợp âm..." inputmode="url"><button id="addLink" class="btn small">Thêm</button></div>
+      <div id="yt" class="yt" hidden>
+        <div id="ytBox" class="yt-box"></div>
+        <div class="row">
+          <span class="small">Tốc độ</span>
+          <button class="btn small" data-rate="0.5">0.5×</button><button class="btn small" data-rate="0.75">0.75×</button><button class="btn small on" data-rate="1">1×</button>
+          <button id="ptA" class="btn small">A</button><button id="ptB" class="btn small">B</button>
+          <label class="check"><input id="loopOn" type="checkbox"> Lặp A–B</label>
+          <span id="abInfo" class="small muted"></span>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <h3>📝 Ghi chú</h3>
+      <textarea id="sNotes" rows="3" placeholder="Kiểu rải, kiểu quạt, tone, capo..."></textarea>
+    </div>
+    <div class="card">
+      <div class="row between"><h3>🎵 Lời và hợp âm</h3><button id="editSheet" class="btn small">✎ Sửa</button></div>
+      <textarea id="sSheet" rows="10" hidden placeholder="Dán lời có hợp âm trong ngoặc vuông, ví dụ:&#10;[Dm] Gượng cười lên đi lấp [C] che bao niềm [Dm] đau"></textarea>
+      <div class="row sheet-tools">
+        <span class="small">Tone</span><button id="keyDown" class="btn small">−½</button><b id="keyName" class="pill">–</b><button id="keyUp" class="btn small">+½</button>
+        <span class="small">Capo</span><button id="capoDown" class="btn small">−</button><b id="capoName" class="pill">0</b><button id="capoUp" class="btn small">+</button>
+        <span id="shapeInfo" class="small muted"></span>
+        <span class="small">Chữ</span><button id="fontDown" class="btn small">A−</button><button id="fontUp" class="btn small">A+</button>
+        <span class="small">Tự cuộn</span><input id="scroll" type="range" min="0" max="10" value="0" aria-label="Tốc độ cuộn">
+      </div>
+      <div id="sheet" class="sheet"></div>
+    </div>
+  </div>
+</section>
+
+<section id="chords" class="screen">
+  <div class="card">
+    <div class="row">
+      <label class="field">Giọng <select id="kRoot"></select></label>
+      <label class="field">Kiểu <select id="kMode"><option value="0">Trưởng</option><option value="1">Thứ</option></select></label>
+    </div>
+    <h3>Hợp âm trong giọng</h3>
+    <div id="kChart" class="kchart"></div>
+    <h3>Vòng hợp âm hay gặp</h3>
+    <div id="kProg" class="kprog"></div>
+    <h3>Capo: bài ở giọng này, bấm thế nào?</h3>
+    <div id="kCapo" class="kcapo"></div>
+    <p class="small muted">Ô có viền xanh là thế bấm mở quen tay (C, G, D, A, E, Am, Em, Dm).</p>
+  </div>
+</section>
+
+<section id="setup" class="screen">
+  <div class="card">
+    <h3>🎙 Đường vào âm thanh</h3>
+    <select id="inputSel" aria-label="Đường vào"></select>
+    <p class="small muted">Đàn có pickup (như Takamine): cắm dây 6.35 qua sound card USB-C vào máy rồi chọn nó ở đây. Tiếng sạch hơn micro, không lẫn tiếng click.</p>
+    <p id="inputNow" class="small"></p>
+    <label class="field">Nốt La chuẩn (A4) <input id="a4" type="number" min="415" max="466" step="1" inputmode="numeric"> Hz</label>
+  </div>
+  <div class="card">
+    <h3>⏱ Độ trễ đã đo</h3>
+    <div id="latList" class="small"></div>
+  </div>
+  <div class="card">
+    <h3>💾 Sao lưu</h3>
+    <div class="row">
+      <button id="exportBtn" class="btn">⬇ Tải bản sao lưu</button>
+      <label class="btn">⬆ Khôi phục<input id="importFile" type="file" accept=".json,application/json" hidden></label>
+      <button id="wipeBtn" class="btn danger">Xoá hết dữ liệu</button>
+    </div>
+    <p class="small muted">Dữ liệu chỉ nằm trên máy này. Âm thanh từ micro được phân tích ngay trên máy, không gửi đi đâu.</p>
+    <p id="ver" class="small muted"></p>
+  </div>
+</section>
+
+<div id="toast" class="toast" hidden></div>
+
+<script src="core/pitch.js"></script>
+<script src="core/music.js"></script>
+<script src="core/rhythm.js"></script>
+<script src="core/xlsx.js"></script>
+<script src="core/songbook.js"></script>
+<script src="audio.js"></script>
+<script src="main.js"></script>
+<script src="tuner.js"></script>
+<script src="metro.js"></script>
+<script src="songs.js"></script>
+<script src="chords.js"></script>
+<script src="setup.js"></script>
+</body>
+</html>

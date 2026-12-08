@@ -1,0 +1,151 @@
+// Guitar AI Tutor inside the real hub, with a fake microphone that plays an A string (110 Hz) plucked every second:
+// Ba mẹ chơi → PIN → pick Guitar; the tuner names the A string; the metronome clicks and the beat checker hears
+// strums; a measured delay is kept per input; the song book imports an Excel file; a sheet changes key and capo.
+import { test, before, after } from "node:test";
+import assert from "node:assert/strict";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { launch, findBrowser } from "./cdp.mjs";
+import { serve } from "../../tools/serve.mjs";
+import { sampleBook } from "../guitar-fixture.mjs";
+
+const OUT = fileURLToPath(new URL("./out/", import.meta.url));
+const FAKE = fileURLToPath(new URL("./fake-game/", import.meta.url));
+const skip = !findBrowser() && "no Chrome/Edge found";
+let srv, br, page;
+const errors = [];
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+async function until(expr, ms = 15000) {
+  const t = Date.now();
+  while (Date.now() - t < ms) { try { if (await page.eval(expr)) return true; } catch (e) {} await sleep(100); }
+  throw new Error("timed out waiting for: " + expr);
+}
+const G = expr => `(() => { try { return $("gameFrame").contentWindow.eval(${JSON.stringify(expr)}); } catch (e) { return null; } })()`;
+async function snap(name) { mkdirSync(OUT, { recursive: true }); writeFileSync(OUT + name + ".png", await page.shot()); }
+
+/* 4 s of mono 48 kHz WAV: an A2 pluck (harmonics fading) at the start of every second */
+function pluckWav(file) {
+  const sr = 48000, n = sr * 4, data = Buffer.alloc(n * 2);
+  for (let i = 0; i < n; i++) {
+    const t = (i % sr) / sr; let v = 0;
+    for (let h = 1; h <= 5; h++) v += Math.sin(2 * Math.PI * 110 * h * t + h) * (0.5 / h) * Math.exp(-t * (1.5 + h));
+    data.writeInt16LE(Math.round(Math.max(-1, Math.min(1, v * 0.6)) * 32000), i * 2);
+  }
+  const h = Buffer.alloc(44);
+  h.write("RIFF", 0); h.writeUInt32LE(36 + data.length, 4); h.write("WAVE", 8); h.write("fmt ", 12); h.writeUInt32LE(16, 16); h.writeUInt16LE(1, 20); h.writeUInt16LE(1, 22);
+  h.writeUInt32LE(sr, 24); h.writeUInt32LE(sr * 2, 28); h.writeUInt16LE(2, 32); h.writeUInt16LE(16, 34); h.write("data", 36); h.writeUInt32LE(data.length, 40);
+  writeFileSync(file, Buffer.concat([h, data]));
+}
+
+before(async () => {
+  if (skip) return;
+  mkdirSync(OUT, { recursive: true });
+  const wav = OUT + "a-string.wav"; pluckWav(wav);
+  srv = await serve(0, { "/kana-nhi/": FAKE, "/vuong-quoc-co-nhi/": FAKE });
+  br = await launch(["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", "--use-file-for-fake-audio-capture=" + wav]);
+  page = br.page;
+  page.on(m => { if (m.method === "Runtime.exceptionThrown") errors.push(m.params.exceptionDetails.exception ? m.params.exceptionDetails.exception.description : m.params.exceptionDetails.text); });
+  await page.size(1280, 800);
+  await Promise.race([page.goto("http://localhost:" + srv.address().port + "/nha-hoc-nhi/"), sleep(5000)]);
+  await until("typeof Parent !== 'undefined' && document.readyState === 'complete'");
+  await page.eval(`(async () => { localStorage.setItem("nhaHocNhi.v1", JSON.stringify({ v: 1, children: [{ id: "cBin", name: "Bin", av: "🦊", games: ["conhi"], limit: 30 }], pin: null }));
+    await Family.setPin(FAM, "1357"); location.reload(); return 1; })()`).catch(() => {});
+  await sleep(1500);
+  await until("typeof Parent !== 'undefined' && document.readyState === 'complete' && FAM.children.length === 1");
+});
+after(async () => { if (br) await br.close(); if (srv) srv.close(); });
+
+test("Ba mẹ chơi → PIN → pick Guitar AI Tutor: it opens with no clock, microphone allowed in the frame", { skip }, async () => {
+  await page.eval("(async () => { await Family.setPin(FAM, '1357'); FAM.cur = null; save(); Screens.openWho(); return 1; })()");
+  await until("on('who')");
+  await page.eval("$('grownBtn').click(); 1"); await until("$('pinPad').classList.contains('on')");
+  for (const d of "1357") await page.eval(`Pin.press("${d}")`);
+  await until("$('grownPick').classList.contains('on')");
+  await snap("gt0-grown-pick");
+  await page.eval("document.querySelector('[data-grown=guitar]').click(); 1");
+  await until("on('play') && Play.grownUp && $('gameFrame').src.endsWith('games/guitar/')");
+  assert.match(await page.eval("$('gameFrame').getAttribute('allow')"), /microphone/);
+  assert.equal(await page.eval("$('playClock').hidden"), true);
+  await until(G("typeof Tuner !== 'undefined' && document.documentElement.classList.contains('in-hub')"));
+});
+
+test("tuner: the fake microphone's A string is named A2, string 5, within a few cents", { skip, timeout: 30000 }, async () => {
+  await page.eval(G("document.getElementById('micBtn').click(); 1"));
+  await until(G("!!(Tuner.reading && Tuner.reading.note.name === 'A')"), 15000);
+  const r = await page.eval(G("JSON.stringify(Tuner.reading)")), rd = JSON.parse(r);
+  assert.equal(rd.note.octave, 2); assert.equal(rd.string.index, 1);
+  assert.ok(Math.abs(rd.string.cents) < 4, "cents " + rd.string.cents);
+  assert.match(await page.eval(G("document.getElementById('tnHint').textContent")), /dây 5 \(A2\)/);
+  await sleep(600);
+  await snap("gt1-tuner");
+});
+
+test("metronome: clicks on the audio clock, beat dots; the beat checker hears strums; trainer climbs", { skip, timeout: 30000 }, async () => {
+  await page.eval(G("Tabs.show('metro'); document.querySelector('[data-style=ballad]').click(); 1"));
+  assert.equal(await page.eval(G("M().bpm")), 72);
+  await page.eval(G("document.getElementById('gradeOn').click(); 1"));
+  await until(G("Grade.active()"));
+  await page.eval(G("document.getElementById('metroBtn').click(); 1"));
+  await until(G("Metro.met.clicks.length > 6"));
+  await until(G("Grade.devs.length >= 2"), 12000);
+  assert.match(await page.eval(G("document.getElementById('gradeInfo').textContent")), /cú · lệch trung bình \d+ ms/);
+  await snap("gt2-metronome");
+  await page.eval(G("document.getElementById('metroBtn').click(); 1"));
+  /* speed trainer: from 60, +5 every bar, to 70 */
+  await page.eval(G("Object.assign(TR(), { on: true, start: 60, target: 70, step: 5, bars: 1 }); M().bpm = 200; Metro.met.stop(); document.getElementById('metroBtn').click(); 1"));
+  assert.equal(await page.eval(G("M().bpm")), 60);
+  await until(G("M().bpm === 70"), 12000);
+  await page.eval(G("document.getElementById('metroBtn').click(); TR().on = false; save(); 1"));
+});
+
+test("a measured delay is kept for this input and listed in Settings", { skip }, async () => {
+  await page.eval(G("Calib.show({ ok: true, n: 16, latency: 134, spread: 6.5 }, 'auto'); 1"));
+  assert.match(await page.eval(G("document.getElementById('calInfo').textContent")), /134 ms .* ✓ Đủ chính xác/);
+  assert.equal(await page.eval(G("Mic.latency()")), 134);
+  await page.eval(G("Tabs.show('setup'); 1"));
+  await until(G("/134 ms ± 6.5 ms/.test(document.getElementById('latList').textContent)"));
+  await snap("gt3-setup");
+});
+
+test("song book: Excel import, a song's sheet in another key and with a capo, chords tab", { skip, timeout: 30000 }, async () => {
+  const b64 = Buffer.from(sampleBook()).toString("base64");
+  await page.eval(G("Tabs.show('songs'); 1"));
+  assert.equal(await page.eval(G("document.getElementById('empty').hidden")), false);
+  assert.equal(await page.eval(G(`Songs.importXlsx(Uint8Array.from(atob("${b64}"), c => c.charCodeAt(0))).then(r => r.added)`)), await page.eval(G("DB.items.length")));
+  assert.ok(await page.eval(G("DB.items.length")) >= 8);
+  assert.match(await page.eval(G("document.getElementById('count').textContent")), /bài hát, \d+ bài học/);
+  await snap("gt4-songbook");
+  /* a second import adds nothing */
+  assert.equal(await page.eval(G(`Songs.importXlsx(Uint8Array.from(atob("${b64}"), c => c.charCodeAt(0))).then(r => r.added)`)), 0);
+  /* filter by accent-free search, open, paste a sheet */
+  await page.eval(G("document.getElementById('q').value = 'la lung'; document.getElementById('q').dispatchEvent(new Event('input')); 1"));
+  assert.equal(await page.eval(G("document.querySelectorAll('#list .item').length")), 1);
+  await page.eval(G("document.querySelector('#list .item').click(); 1"));
+  await until(G("!document.getElementById('songView').hidden"));
+  assert.match(await page.eval(G("document.getElementById('sLinks').textContent")), /YouTube/);
+  await page.eval(G(`(() => { const t = document.getElementById('sSheet'); t.value = "[Am] Vì sao thế [F] em à\\n[C] Em đâu biết [G] hôm nay"; t.dispatchEvent(new Event('input')); document.getElementById('editSheet').click(); return 1; })()`));
+  const chords = () => page.eval(G("[...document.querySelectorAll('#sheet .ch')].map(e => e.textContent.trim()).filter(Boolean).join(' ')"));
+  assert.equal(await chords(), "Am F C G");
+  assert.equal(await page.eval(G("document.getElementById('keyName').textContent")), "Am");
+  await page.eval(G("document.getElementById('keyUp').click(); document.getElementById('keyUp').click(); 1"));
+  assert.equal(await chords(), "Bm G D A");
+  await page.eval(G("document.getElementById('capoUp').click(); document.getElementById('capoUp').click(); 1"));
+  assert.equal(await chords(), "Am F C G", "Bm with capo 2 = Am shapes");
+  assert.match(await page.eval(G("document.getElementById('shapeInfo').textContent")), /bấm thế Am/);
+  assert.equal(await page.eval(G("Songs.cur.shift + ',' + Songs.cur.capo")), "2,2");
+  await snap("gt5-sheet");
+  await page.eval(G("Tabs.show('chords'); 1"));
+  assert.equal(await page.eval(G("[...document.querySelectorAll('#kChart b')].map(e => e.textContent).join(' ')")), "Am Bdim C Dm Em F G E7");
+  await snap("gt6-chords");
+});
+
+test("phone size, then home: the hub's house button brings back the who screen; no page errors", { skip }, async () => {
+  await page.size(412, 915, true);
+  await page.eval(G("Tabs.show('tuner'); 1"));
+  await sleep(400);
+  await snap("gt7-phone-tuner");
+  await page.size(1280, 800);
+  await page.eval("Play.leave(); 1");
+  await until("on('who') && !Play.grownUp");
+  assert.deepEqual(errors, []);
+});

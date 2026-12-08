@@ -21,11 +21,10 @@ const Play = (() => {
     if (Family.remaining(FAM, c.id) <= 0) timeUp();
   }
   /* Ba mẹ chơi: behind the parent PIN, grown-up games with no clock, nothing counted on a child */
-  const GROWN_UP = "games/sudoku/pro.html";
-  function openParent() {
+  function openParent(path = CATALOG.GROWN[0].path) {
     game = null; child = null; paused = false; grownUp = true;
     $("timeUp").classList.remove("on"); $("playClock").hidden = true;
-    frame.src = new URL(GROWN_UP, location.href).href;
+    frame.src = new URL(path, location.href).href;
     show("play");
   }
   frame.addEventListener("load", () => { if (game && frame.src !== "about:blank") helloT = setTimeout(hello, 300); });

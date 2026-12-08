@@ -8,3 +8,10 @@ export const Family = require(APP + "js/core/family.js");
 export const Faces = require(APP + "js/core/faces.js");
 globalThis.Family = Family;
 export const Sensei = require(APP + "js/core/sensei.js");
+/* Guitar AI Tutor's cores (app/games/guitar/core) */
+const GUITAR = APP + "games/guitar/core/";
+export const GPitch = require(GUITAR + "pitch.js");
+export const GMusic = require(GUITAR + "music.js");
+export const GRhythm = require(GUITAR + "rhythm.js");
+export const GXlsx = require(GUITAR + "xlsx.js");
+export const GSongbook = require(GUITAR + "songbook.js");

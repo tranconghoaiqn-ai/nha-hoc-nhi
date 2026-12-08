@@ -11,6 +11,26 @@ https://<tài-khoản>.github.io/vuong-quoc-co-nhi/    Cờ Nhí (từ 1.4.2)
 https://<tài-khoản>.github.io/kana-nhi/             Kana Nhí (từ 0.2.1)
 ```
 
+## Bản 0.6.0: Guitar AI Tutor (bản 0.1.0) trong "Ba mẹ chơi"
+
+- Nút **👪 Ba mẹ chơi** → PIN → chọn **Sudoku** hoặc **🎸 Guitar AI Tutor** (`app/games/guitar/`, danh sách ở `CATALOG.GROWN`).
+  Khung chơi cho phép micro (`allow="... microphone"`).
+- **Lên dây**: tự nhận dây đang gảy (YIN, `core/pitch.js`), kim lệch cent, báo căng/chùng, chạm một dây để khoá; chuẩn, Drop D,
+  hạ nửa cung, hạ một cung, Open G; đổi A4. Dây giữ đúng 1 giây được đánh dấu ✓.
+- **Nhịp**: metronome hẹn giờ trên đồng hồ âm thanh, 8 điệu mẫu (Ballad, Slow rock, Bolero, Valse, Bossa nova, Rumba, Fox, Pop),
+  2/4 3/4 4/4 6/8, chia phách, gõ tempo, tập tăng tốc (+N BPM sau mỗi M ô nhịp). **Chấm nhịp tay**: nghe từng cú gảy
+  (`worklet.js` đo độ to mỗi ~3 ms, `GRhythm.onsets`), so với click gần nhất sau khi trừ độ trễ, báo lệch trung bình, % trong 60 ms, hay sớm/trễ.
+- **Hiệu chỉnh độ trễ**: 16 click; tự động (máy tự nghe loa) hoặc gảy theo (khi cắm dây pickup / dùng tai nghe). Lưu riêng cho từng đường vào.
+  Đạt khi các lần đo lệch nhau dưới 30 ms.
+- **Sổ bài**: nhập file Excel .xlsx ngay trên máy (`core/xlsx.js` tự giải nén, không thư viện): mỗi sheet một điệu, cột "Tạm ổn"/"Có thể học"
+  thành trạng thái, link YouTube/Facebook/hợp âm gom theo tên bài; nhập lại không ghi đè. Lời có `[hợp âm]`, đổi tone, capo (hiện thế bấm),
+  cỡ chữ, tự cuộn. Video YouTube xem trong app, 0.5×/0.75×, lặp đoạn A–B (cần mạng).
+- **Hợp âm**: hợp âm theo giọng (thứ có thêm V7 hòa âm), vòng hay gặp, bảng capo.
+- **Cài đặt**: chọn đường vào (micro hoặc sound card USB-C), độ trễ đã đo, sao lưu / khôi phục JSON.
+- Dữ liệu ở `localStorage` `guitarAiTutor.v1`; âm thanh chỉ phân tích trên máy, không gửi đi. File Excel của gia đình không nằm trong repo.
+- Kiểm thử: `tests/guitar*.test.mjs` (cao độ từng dây trong 1 cent, hợp âm, nhịp, đọc xlsx) và `tests/e2e/guitar.e2e.test.mjs`
+  (Chrome với micro giả phát dây La). Đặt `GUITAR_XLSX=<đường dẫn>` để kiểm thêm file Excel thật.
+
 ## Bản 0.5.0: Ba mẹ chơi (Sudoku người lớn)
 
 - Nút **🧩 Ba mẹ chơi** ở màn "Ai đang học": nhập PIN bố mẹ, không có đồng hồ, không tính giờ hay tiến độ vào hồ sơ bé.
