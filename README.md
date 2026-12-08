@@ -11,6 +11,15 @@ https://<tài-khoản>.github.io/vuong-quoc-co-nhi/    Cờ Nhí (từ 1.4.2)
 https://<tài-khoản>.github.io/kana-nhi/             Kana Nhí (từ 0.2.1)
 ```
 
+## Bản 0.9.2: Guitar AI Tutor 0.3.0, tab, âm giai, hoà âm, luyện tai
+
+- **Hợp âm sạch** (thẻ Luyện): 10 thế (Em, Am, C, G, D, E, Dm, A, F, Bm) có sơ đồ; gảy từng dây theo click, app nghe dây nào rè hoặc tắt và chỉ ra đúng dây.
+- **Tab trong trang bài**: dán tab 6 dòng (intro, solo), chọn tempo và số nốt mỗi phách; nghe mẫu; chơi và chấm từng nốt (đúng lúc, đúng nốt). Kỹ năng "Intro / tab" hoặc "Solo" (bài có điệu Solo).
+- **Âm giai**: thêm 5 thế CAGED của Đô trưởng, nối tiếp 5 bài cũ.
+- Thẻ mới **🎧 Tai**: 4 loại câu đố, mỗi lượt 10 câu (hợp âm thuộc giọng nào, bậc trong giọng, nhận âm giai theo khoảng cách, nghe bậc hợp âm I IV V vi). Kết quả nuôi kỹ năng "Hoà âm" và "Luyện tai".
+- Thẻ **Hợp âm**: sơ đồ thế bấm của các hợp âm trong giọng (chạm để nghe), hợp âm màu (maj7, m7, 7, add9, sus4), **dò tone theo giọng hát** (hát nốt chủ, app gợi ý giọng và capo).
+- Hồ sơ kỹ năng có thêm Hợp âm sạch, Hoà âm, Luyện tai; Intro và Solo nay đo bằng tab thay vì tự đánh giá.
+
 ## Bản 0.9.1: Guitar AI Tutor 0.2.1, đủ phần còn thiếu của bản 0.2
 
 - **Kỹ thuật** trong thẻ Luyện (mở sẵn): rải sang quạt kiểu Lạ lùng, Rumba rải quạt xen kẽ, palm + slap Ballad, gõ thùng Bolero, đổi bass Slow rock, đi bass Bolero Dm → G → A (chấm cả nốt bass). Ký hiệu thêm S = slap.

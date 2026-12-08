@@ -53,7 +53,7 @@ const Songs = (() => {
     $("songList").hidden = true; $("songView").hidden = false; window.scrollTo(0, 0);
     $("sTitle").value = cur.title; $("sKind").value = cur.kind; $("sStatus").value = cur.status; $("sNotes").value = cur.notes; $("sSheet").value = cur.sheet; $("sBpm").value = cur.bpm || "";
     $("sSheet").hidden = !!cur.sheet; $("editSheet").textContent = cur.sheet ? "✎ Sửa" : "✓ Xong";
-    drawStyles(); drawLinks(); drawSheet(); drawPlan(); Yt.close();
+    drawStyles(); drawLinks(); drawSheet(); drawPlan(); Yt.close(); if (typeof TabUi !== "undefined") TabUi.open();
   }
   function back() { stopScroll(); Yt.close(); cur = null; $("songView").hidden = true; $("songList").hidden = false; drawList(); }
   $("backBtn").onclick = back;

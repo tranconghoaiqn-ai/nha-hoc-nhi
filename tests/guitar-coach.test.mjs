@@ -99,3 +99,31 @@ test("0.9.1: techniques, clicks heard through the speaker, one minute of changes
   const kept = onClick.filter(h => { const c = plan.clicks.find(k => Math.abs(k.t - h) < 0.025); return !c || plan.expected.some(e => Math.abs(e.t - c.t) < 0.03); });
   assert.equal(kept.length, 2, "beats 1 and 3 have strokes; beats 2 and 4 are only clicks");
 });
+
+test("0.3.0: chord shapes, tabs, CAGED boxes, quizzes, clean-chord comments", async () => {
+  const { GTheory: T } = await import("./helpers.mjs");
+  assert.deepEqual(T.shapeTab("Am"), ["5:0", "4:2", "3:2", "2:1", "1:0"]);
+  assert.equal(T.shapeNotes("F").length, 6);
+  const cols = T.parseTab("e|-----0-----|\nB|---1---1---|\nG|-0-------0-|\nD|-----------|\nA|3----------|\nE|-----------|");
+  assert.deepEqual(T.tabNotes(cols), ["5:3", "3:0", "2:1", "1:0", "2:1", "3:0"]);
+  const two = T.parseTab("e|--12--|\nB|------|\nG|------|\nD|------|\nA|------|\nE|------|");
+  assert.deepEqual(T.tabNotes(two), ["1:12"], "two-digit frets");
+  assert.equal(T.CAGED.length, 5);
+  assert.ok(P.SCALES.length >= 10 && P.SCALES.some(s => /CAGED|thế/.test(s.name)));
+  const plan = P.melodyPlan({ notes: ["5:3", "3:0", "2:1", "1:0"], bpm: 60, sub: 2 });
+  assert.equal(plan.expected[1].t - plan.expected[0].t, 0.5);
+  let seed = 1; const rng = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (const k of Object.keys(T.QUIZ)) for (let i = 0; i < 30; i++) {
+    const q = T.QUIZ[k](rng);
+    assert.ok(q.choices.includes(q.answer), k); assert.equal(new Set(q.choices).size, q.choices.length, k + " " + q.choices);
+  }
+  const prog = C.newProg();
+  assert.deepEqual(C.levelsOf("chord").length, C.CHORDS.length);
+  const ex = C.exercise(prog, "chord", 9);
+  assert.equal(ex.chord, "F"); assert.equal(ex.notes.length, 6);
+  const mp = P.melodyPlan({ notes: ex.notes, bpm: 50 });
+  const readings = mp.expected.flatMap((e, i) => [0.1, 0.15].map(d => ({ t: e.t + d, midi: i === 4 ? e.midi - 1 : e.midi })));
+  const r = P.grade(mp, mp.expected.map(e => e.t), { readings });
+  assert.match(C.comment(r, ex), /Dây 2 chưa vang/);
+  C.quiz(prog, "ear", 7, 10); assert.equal(prog.skills.ear.v, 70);
+});

@@ -1,0 +1,142 @@
+"use strict";
+/* Chord diagrams (and their sound), the song's tab with grading, the quizzes of "Tai", colour chords, singing the key. */
+const Diagram = (() => {
+  /* a small SVG of one shape: 6 strings, 5 frets from the lowest fretted one */
+  function svg(name) {
+    const sh = GTheory.shape(name); if (!sh) return null;
+    const fr = sh.filter(f => f), lo = fr.length && Math.max(...fr) > 4 ? Math.min(...fr) : 1;
+    const NS = "http://www.w3.org/2000/svg", s = document.createElementNS(NS, "svg"), W = 96, H = 112, x = i => 14 + i * 14, y = f => 22 + (f - lo + 0.5) * 18;
+    s.setAttribute("viewBox", "0 0 " + W + " " + H); s.setAttribute("class", "diagram");
+    const add = (tag, at) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); s.append(e); return e; };
+    for (let i = 0; i < 6; i++) add("line", { x1: x(i), y1: 22, x2: x(i), y2: 22 + 5 * 18, class: "st" });
+    for (let f = 0; f <= 5; f++) add("line", { x1: x(0), y1: 22 + f * 18, x2: x(5), y2: 22 + f * 18, class: f === 0 && lo === 1 ? "nut" : "fr" });
+    if (lo > 1) add("text", { x: 2, y: 22 + 13, class: "lo" }).textContent = lo;
+    sh.forEach((f, i) => {
+      if (f == null) add("text", { x: x(i) - 4, y: 16, class: "mute" }).textContent = "×";
+      else if (f === 0) add("circle", { cx: x(i), cy: 12, r: 4, class: "open" });
+      else add("circle", { cx: x(i), cy: y(f), r: 6, class: "dot" });
+    });
+    return s;
+  }
+  function draw(box, name) {
+    box.textContent = "";
+    const s = svg(name); const b = el("button", "shape");
+    b.append(el("b", null, name)); if (s) b.append(s); else b.append(el("small", "muted", "chưa có thế"));
+    b.onclick = () => strum(name); box.append(b); return b;
+  }
+  function strum(name) {
+    const c = GAudio.context(), t = c.currentTime + 0.05, v = DB.set.metro.vol;
+    GTheory.shapeNotes(name).forEach((n, i) => GAudio.pluck(t + i * 0.03, n.midi, v * 0.7, 1.6));
+  }
+  function chord(midis, t, v) { midis.forEach((m, i) => GAudio.pluck(t + i * 0.02, m, v * 0.6, 1.2)); }
+  return { svg, draw, strum, chord };
+})();
+
+/* the song's tab: parsed as it is typed, played back, graded note by note (Intro / tab, or Solo for solo songs) */
+const TabUi = (() => {
+  const cur = () => Songs.cur;
+  const ex = () => {
+    const cols = GTheory.parseTab($("sTab").value); if (!cols.length) return null;
+    return { melodic: true, notes: GTheory.tabNotes(cols), bpm: +$("tabBpm").value || 70, sub: +$("tabSub").value || 2, meter: 4, name: "Tab", kind: "tab" };
+  };
+  const plan = e => GPatterns.melodyPlan({ notes: e.notes, bpm: e.bpm, sub: e.sub });
+  function refresh() {
+    const e = ex();
+    $("tabInfo").textContent = e ? e.notes.length + " nốt" + (cur() && cur().tabBest ? " · tốt nhất " + cur().tabBest + "%" : "") : "";
+    if (e) drawSlots($("tabSlots"), e, null); else $("tabSlots").textContent = "";
+  }
+  $("sTab").addEventListener("input", () => { if (!cur()) return; cur().tab = $("sTab").value; save(); refresh(); });
+  ["tabBpm", "tabSub"].forEach(id => $(id).addEventListener("change", () => { if (!cur()) return; cur().tabBpm = +$("tabBpm").value; cur().tabSub = +$("tabSub").value; save(); refresh(); }));
+  $("tabListen").onclick = () => { const e = ex(); if (e) Demo.play(e, plan(e)); else toast("Dán tab 6 dòng trước."); };
+  $("tabGo").onclick = async () => {
+    const e = ex(); if (!e) { toast("Dán tab 6 dòng trước."); return; }
+    if (Runner.busy) { Runner.stop(); return; }
+    const p = plan(e), item = cur();
+    $("tabGo").textContent = "⏹ Dừng";
+    const out = await Runner.run(e, e.bpm, t => lightSlot($("tabSlots"), e, p, t));
+    $("tabGo").textContent = "🎯 Chơi và chấm";
+    if (!out) return;
+    const r = out.res;
+    drawSlots($("tabSlots"), e, r.rows);
+    const solo = (item.styles || []).includes("Solo") || /solo/i.test(item.title);
+    GCoach.skill(DB.prog, solo ? "solo" : "intro", r.score); GCoach.addTime(DB.prog, out.seconds);
+    item.tabBest = Math.max(item.tabBest || 0, r.score); save();
+    $("tabResult").textContent = "⭐".repeat(r.stars) + " " + r.score + "% · " + GCoach.comment(r, e);
+    refresh();
+    return r;
+  };
+  function open() { const i = cur(); if (!i) return; $("sTab").value = i.tab || ""; $("tabBpm").value = i.tabBpm || 70; $("tabSub").value = i.tabSub || 2; $("tabResult").textContent = ""; refresh(); }
+  return { open, ex, refresh };
+})();
+
+/* Tai & hoà âm: rounds of 10 questions; the result feeds Hoà âm (key, degree, scale) or Luyện tai (ear) */
+const Quiz = (() => {
+  const KINDS = [["key", "Hợp âm thuộc giọng"], ["degree", "Bậc trong giọng"], ["scale", "Nhận âm giai"], ["ear", "Nghe bậc hợp âm"]];
+  let kind = "key", q = null, right = 0, n = 0, answered = false;
+  const api = { rng: Math.random };
+  function kinds() {
+    const box = $("qKinds"); box.textContent = "";
+    for (const [k, name] of KINDS) { const b = el("button", "chip" + (k === kind ? " on" : ""), name); b.onclick = () => { kind = k; right = n = 0; kinds(); next(); }; box.append(b); }
+  }
+  function play() { if (!q || !q.play) return; const c = GAudio.context(), t = c.currentTime + 0.05, v = DB.set.metro.vol; q.play.forEach((ch, i) => Diagram.chord(ch, t + i * 1.3, v)); }
+  function next() {
+    q = GTheory.QUIZ[kind](api.rng); answered = false;
+    $("qText").textContent = "Câu " + (n + 1) + "/10. " + q.q; $("qPlay").hidden = !q.play; $("qInfo").textContent = right + " đúng";
+    const box = $("qChoices"); box.textContent = "";
+    for (const c of q.choices) { const b = el("button", "btn big", c); b.onclick = () => answer(c, b); box.append(b); }
+    if (q.play) play();
+  }
+  function answer(c, b) {
+    if (answered) return; answered = true; n++;
+    const ok = c === q.answer; if (ok) right++;
+    b.classList.add(ok ? "good" : "bad");
+    if (!ok) [...$("qChoices").children].find(x => x.textContent === q.answer).classList.add("good");
+    if (n >= 10) {
+      GCoach.quiz(DB.prog, kind, right, n); save(); Today.draw();
+      $("qInfo").textContent = "🦉 Xong lượt: " + right + "/10 đúng. " + (right >= 8 ? "Rất vững!" : right >= 5 ? "Khá rồi, làm thêm lượt nữa nhé." : "Xem lại bảng hợp âm theo giọng ở thẻ Hợp âm rồi thử lại.");
+      right = n = 0; setTimeout(next, 2500);
+    } else { $("qInfo").textContent = right + " đúng"; setTimeout(next, ok ? 700 : 1600); }
+  }
+  $("qPlay").onclick = play;
+  Tabs.on("ear", () => { kinds(); if (!q) next(); });
+  api.answer = c => answer(c, [...$("qChoices").children].find(x => x.textContent === c)); api.next = next;
+  Object.defineProperties(api, { q: { get: () => q }, right: { get: () => right }, n: { get: () => n } });
+  return api;
+})();
+
+/* Hợp âm tab additions: shapes of the key's chords, colour chords, singing the home note */
+const ChordsPlus = (() => {
+  const COLOR_MAJ = [[0, "maj7"], [2, "m7"], [4, "m7"], [5, "maj7"], [7, "7"], [9, "m7"], [0, "add9"], [7, "sus4"]];
+  const COLOR_MIN = [[0, "m7"], [3, "maj7"], [5, "m7"], [7, "7"], [8, "maj7"], [10, "7"], [7, "sus4"]];
+  function draw() {
+    const root = +$("kRoot").value, minor = $("kMode").value === "1", f = GMusic.flatsFor(root, minor);
+    const sh = $("kShapes"); sh.textContent = "";
+    for (const r of GMusic.keyChart(root, minor)) { const d = el("div"); Diagram.draw(d, r.chord); sh.append(d.firstChild); }
+    const col = $("kColor"); col.textContent = "";
+    for (const [iv, q] of minor ? COLOR_MIN : COLOR_MAJ) {
+      const name = GMusic.spell(root + iv, f) + q, b = el("button", "kc");
+      b.append(el("b", null, name), el("small", null, GTheory.SHAPES[name] ? "chạm để nghe" : "")); b.onclick = () => Diagram.strum(name); col.append(b);
+    }
+  }
+  $("kRoot").addEventListener("change", draw); $("kMode").addEventListener("change", draw);
+  async function sing(fake) {
+    let midis = fake || null;
+    if (!midis) {
+      if (!(await Mic.ensure())) return null;
+      $("singInfo").textContent = "Đang nghe... hát và giữ nốt"; midis = [];
+      const end = performance.now() + 2500;
+      await new Promise(done => { const tick = () => { const b = GAudio.samples(), r = b && GPitch.detect(b, GAudio.sampleRate); if (r && r.clarity > 0.85) midis.push(GPitch.midiOf(r.freq, DB.set.a4)); performance.now() > end ? done() : requestAnimationFrame(tick); }; tick(); });
+    }
+    if (midis.length < 5) { $("singInfo").textContent = "Chưa nghe rõ. Hát to hơn, gần máy hơn."; return null; }
+    const m = midis.slice().sort((a, b) => a - b)[midis.length >> 1];
+    const maj = GTheory.keyFromMidi(m, false), min = GTheory.keyFromMidi(m, true), pc = GMusic.mod(Math.round(m));
+    const capoMaj = GMusic.capoTable({ root: pc, minor: false }).find(c => c.easy && c.capo), capoMin = GMusic.capoTable({ root: pc, minor: true }).find(c => c.easy && c.capo);
+    const easy = n => ["C", "G", "D", "A", "E", "Am", "Em", "Dm"].includes(n);
+    $("singInfo").textContent = "Nốt " + GPitch.label(Math.round(m)) + " → giọng " + maj + (easy(maj) ? "" : capoMaj ? " (capo " + capoMaj.capo + ", bấm thế " + capoMaj.shapeKey + ")" : "") +
+      " hoặc " + min + (easy(min) ? "" : capoMin ? " (capo " + capoMin.capo + ", thế " + capoMin.shapeKey + ")" : "");
+    return { maj, min };
+  }
+  $("singBtn").onclick = () => sing();
+  draw();
+  return { draw, sing };
+})();

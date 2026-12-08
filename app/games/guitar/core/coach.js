@@ -10,12 +10,16 @@
 const GCoach = (() => {
   const P = (typeof GPatterns !== "undefined") ? GPatterns : require("./patterns.js");
   const M = (typeof GMusic !== "undefined") ? GMusic : require("./music.js");
+  const T = (typeof GTheory !== "undefined") ? GTheory : require("./theory.js");
+  /* clean chords: pluck each string of the shape, the app hears which one buzzes or is muted */
+  const CHORDS = ["Em", "Am", "C", "G", "D", "E", "Dm", "A", "F", "Bm"];
   const DAY = 864e5;
   const dayKey = (t = Date.now()) => { const d = new Date(t); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
   const SKILLS = [
     { id: "tune", name: "Lên dây" }, { id: "time", name: "Giữ nhịp" }, { id: "strum", name: "Quạt" }, { id: "pick", name: "Rải" },
     { id: "scale", name: "Âm giai" }, { id: "barre", name: "Hợp âm chặn", self: true }, { id: "change", name: "Đổi hợp âm" },
-    { id: "bass", name: "Đi bass" }, { id: "intro", name: "Intro", self: true }, { id: "solo", name: "Solo", self: true }
+    { id: "bass", name: "Đi bass" }, { id: "clean", name: "Hợp âm sạch" }, { id: "intro", name: "Intro / tab" }, { id: "solo", name: "Solo" },
+    { id: "harm", name: "Hoà âm" }, { id: "ear", name: "Luyện tai" }
   ];
   /* the questions of the placement test for what the app cannot hear yet */
   const QUESTIONS = [
@@ -31,13 +35,13 @@ const GCoach = (() => {
   const newProg = () => ({ placed: null, self: {}, skills: {}, levels: {}, custom: {}, days: {}, dir: null });
 
   /* ---------- levels ---------- */
-  const AREAS = () => P.STYLES.map(s => s.id).concat("scale", "tech");
+  const AREAS = () => P.STYLES.map(s => s.id).concat("scale", "tech", "chord");
   const key = (area, n) => area + ":" + n;
   const rec = (prog, area, n) => prog.levels[key(area, n)] || null;
   const passed = (prog, area, n) => { const r = rec(prog, area, n); return !!(r && r.passes && r.passes.length); };
   const solid = (prog, area, n) => { const r = rec(prog, area, n); return !!(r && r.passes && new Set(r.passes).size >= 2); };
   function needs(area, n) {
-    if (area === "tech") return [];
+    if (area === "tech" || area === "chord") return [];
     if (area === "scale") return n > 1 ? [n - 1] : [];
     return { 1: [], 2: [1], 3: [], 4: [3], 5: [2, 4] }[n] || [];
   }
@@ -48,6 +52,10 @@ const GCoach = (() => {
   }
   /* what one level asks for: pattern (or notes), tempo, meter */
   function exercise(prog, area, n) {
+    if (area === "chord") {
+      const c = CHORDS[n - 1]; if (!c) return null;
+      return { area, n, melodic: true, name: "Hợp âm " + c + " (gảy từng dây)", chord: c, notes: T.shapeTab(c), bpm: 50, meter: 4, sub: 1, kind: "clean" };
+    }
     if (area === "tech") {
       const t = P.TECH[n - 1]; if (!t) return null;
       if (t.melodic) return { area, n, melodic: true, name: t.name, notes: t.notes, bpm: t.bpm, meter: 4, sub: 1, kind: "bass" };
@@ -63,8 +71,9 @@ const GCoach = (() => {
     return { area, n, melodic: false, name: st.name + " · " + L.name, style: st, kind: L.kind === "adv" ? "strum" : L.kind,
       text, slots: P.parse(text), meter: st.meter, sub: st.sub, bpm: Math.round(st.bpm * L.speed), bars: 4 };
   }
-  const levelName = (area, n) => area === "scale" ? (P.SCALES[n - 1] || {}).name : area === "tech" ? (P.TECH[n - 1] || {}).name : (P.LEVELS[n - 1] || {}).name;
-  const levelsOf = area => area === "tech" ? P.TECH.map((t, i) => i + 1) : [1, 2, 3, 4, 5];
+  const levelName = (area, n) => area === "scale" ? (P.SCALES[n - 1] || {}).name : area === "tech" ? (P.TECH[n - 1] || {}).name : area === "chord" ? CHORDS[n - 1] : (P.LEVELS[n - 1] || {}).name;
+  const range = n => Array.from({ length: n }, (_, i) => i + 1);
+  const levelsOf = area => area === "tech" ? range(P.TECH.length) : area === "scale" ? range(P.SCALES.length) : area === "chord" ? range(CHORDS.length) : [1, 2, 3, 4, 5];
 
   /* ---------- skills ---------- */
   function skill(prog, id, value, now = Date.now()) {
@@ -193,6 +202,10 @@ const GCoach = (() => {
       lines.push("Sót " + missed.length + " tiếng, nhiều nhất là " + what + (c > 1 ? " (" + c + " lần)" : "") + ".");
     }
     if (res.extra) lines.push("Thừa " + res.extra + " tiếng ngoài mẫu: giữ tay đúng ô, ô \"-\" là nghỉ.");
+    if (ex && ex.kind === "clean") {
+      const bad = res.rows.filter(r => !r.hit || r.note === false).map(r => r.tok.split(":")[0]);
+      return (bad.length ? "Dây " + bad.join(", ") + " chưa vang đúng: ngón đè chưa sát phím, hoặc chạm vào dây bên cạnh. Bấm lại, gảy chậm từng dây." : "Hợp âm vang sạch cả " + res.n + " dây! ") + (res.pass ? "" : " Đạt " + res.score + "%.");
+    }
     if (ex && ex.melodic && res.wrongNotes) {
       const w = res.rows.find(r => r.hit && r.note === false);
       lines.push("Sai " + res.wrongNotes + " nốt" + (w ? ", ví dụ ô " + (w.i + 1) + " (" + w.tok.replace(":", " ngăn ") .replace(/^(\d)/, "dây $1") + ")" : "") + ".");
@@ -209,7 +222,9 @@ const GCoach = (() => {
   }
   /* tuning: 6 strings in tune; quicker = better (under a minute = 100) */
   function tuned(prog, seconds, now = Date.now()) { skill(prog, "tune", Math.max(40, Math.min(100, Math.round(100 - Math.max(0, seconds - 60) / 3))), now); }
-  const api = { SKILLS, levelsOf, changes, tuned, QUESTIONS, SELF, DIRS, dayKey, newProg, key, state, passed, solid, exercise, levelName, skill, skillV, stale, record, addTime, streak, place, chordPairs, songStyle, songPlan, todayPlan, comment };
+  /* a quiz round: 10 questions -> % right feeds Hoà âm or Luyện tai */
+  function quiz(prog, kind, right, total, now = Date.now()) { if (total) skill(prog, kind === "ear" ? "ear" : "harm", Math.round(100 * right / total), now); }
+  const api = { CHORDS, quiz, SKILLS, levelsOf, changes, tuned, QUESTIONS, SELF, DIRS, dayKey, newProg, key, state, passed, solid, exercise, levelName, skill, skillV, stale, record, addTime, streak, place, chordPairs, songStyle, songPlan, todayPlan, comment };
   if (typeof module !== "undefined") module.exports = api;
   return api;
 })();

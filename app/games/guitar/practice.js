@@ -103,7 +103,7 @@ function lightSlot(box, ex, plan, t) {
 const Practice = (() => {
   let area = "ballad", level = 1, ex = null, bpm = 0, last = null;
   const ICON = { lock: "🔒", open: "○", pass: "✓", solid: "★" };
-  const areas = () => P.STYLES.map(s => ({ id: s.id, name: s.name })).concat({ id: "scale", name: "Âm giai" }, { id: "tech", name: "Kỹ thuật" });
+  const areas = () => P.STYLES.map(s => ({ id: s.id, name: s.name })).concat({ id: "scale", name: "Âm giai" }, { id: "tech", name: "Kỹ thuật" }, { id: "chord", name: "Hợp âm sạch" });
   function drawAreas() {
     const box = $("pAreas"); box.textContent = "";
     for (const a of areas()) {
@@ -133,8 +133,9 @@ const Practice = (() => {
     $("pLock").hidden = st !== "lock";
     $("pRun").hidden = st === "lock";
     $("pEditRow").hidden = ex.melodic || area === "tech";
+    $("pShape").hidden = area !== "chord"; if (area === "chord") Diagram.draw($("pShape"), ex.chord);
     $("pPattern").value = ex.melodic ? "" : ex.text;
-    $("pHow").textContent = ex.melodic ? "Mỗi click một nốt, dây:ngăn (6·5 = dây 6 ngăn 5). Chấm cả đúng lúc và đúng nốt." :
+    $("pHow").textContent = area === "chord" ? "Bấm thế, gảy từng dây từ dây trầm nhất lên, mỗi click một dây. App nghe dây nào rè hoặc tắt." : ex.melodic ? "Mỗi click một nốt, dây:ngăn (6·5 = dây 6 ngăn 5). Chấm cả đúng lúc và đúng nốt." :
       "B bass · 1–6 dây · X quạt xuống · L quạt lên · Đ chặn · P palm · S slap · - nghỉ. " + ex.meter + " phách, mỗi phách " + ex.sub + " ô.";
     $("pResult").textContent = ""; $("pComment").textContent = "";
     drawSlots($("pSlots"), ex, null); drawBpm();

@@ -142,3 +142,17 @@ textarea { width: 100%; resize: vertical; }
 .step.done .step-main b { color: var(--muted); }
 .step-main .row { margin: 4px 0 0; }
 @media (max-width: 820px) { .today-grid { grid-template-columns: 1fr; } .levels { grid-template-columns: repeat(3, 1fr); } }
+
+/* 0.3.0: chord shapes, tab, quiz */
+.shapes, .shape-box { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.shape { border: 2px solid var(--line); background: #fff; border-radius: 14px; padding: 4px 6px; cursor: pointer; display: flex; flex-direction: column; align-items: center; }
+.shape b { font-size: 16px; }
+.diagram { width: 96px; height: 112px; }
+.diagram .st, .diagram .fr { stroke: #9a8f7c; stroke-width: 1.5; } .diagram .nut { stroke: var(--ink); stroke-width: 4; }
+.diagram .dot { fill: var(--navy); } .diagram .open { fill: none; stroke: var(--navy); stroke-width: 1.5; }
+.diagram .mute, .diagram .lo { font: 700 12px var(--ui); fill: var(--muted); }
+textarea.mono { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 15px; white-space: pre; }
+.q-text { font-size: 22px; font-weight: 700; min-height: 60px; }
+.choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+.choices .btn.good { background: #dff3e7; border-color: var(--green); } .choices .btn.bad { background: #fde2e4; border-color: var(--red); }
+button.kc { cursor: pointer; font: inherit; }

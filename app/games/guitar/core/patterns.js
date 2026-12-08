@@ -36,6 +36,9 @@ const GPatterns = (() => {
     { id: "penta-am-fast", name: "Pentatonic La thứ nhanh", bpm: 100, notes: (() => { const u = up("6:5 6:8 5:5 5:7 4:5 4:7 3:5 3:7 2:5 2:8 1:5 1:8"); return u.concat(u.slice().reverse()); })() },
     { id: "a-minor", name: "Âm giai La thứ (ngăn 5)", bpm: 90, notes: (() => { const u = up("6:5 6:7 6:8 5:5 5:7 5:8 4:5 4:7"); return u.concat(u.slice().reverse()); })() }
   ];
+  /* CAGED: the five boxes of C major (filled in by GTheory when it is loaded) */
+  const T = (typeof GTheory !== "undefined") ? GTheory : (typeof require !== "undefined" ? require("./theory.js") : null);
+  if (T) T.CAGED.forEach((c, i) => SCALES.push({ id: "caged-" + i, name: c.name, bpm: 70, notes: c.notes.concat(c.notes.slice(0, -1).reverse()) }));
   const scale = id => SCALES.find(s => s.id === id) || null;
   /* techniques from the learner's sheet. Rhythm ones are scored on time (S = slap, P = palm mute, "|" changes the
      pattern from one bar to the next); bass walks are melodic, so the bass NOTE is checked too. All open from the start. */
@@ -74,12 +77,12 @@ const GPatterns = (() => {
     return { slot, bar, clicks, expected, end: (countIn + bars) * bar };
   }
   /* a melodic take: one note per beat (sub 1) */
-  function melodyPlan({ notes, bpm, countIn = 1, meter = 4 }) {
-    const beat = 60 / bpm, clicks = [], expected = [];
-    const bars = Math.ceil(notes.length / meter);
+  function melodyPlan({ notes, bpm, countIn = 1, meter = 4, sub = 1 }) {
+    const beat = 60 / bpm, step = beat / sub, clicks = [], expected = [];
+    const bars = Math.ceil(notes.length / (meter * sub));
     for (let b = 0; b < countIn + bars; b++) for (let k = 0; k < meter; k++) clicks.push({ t: (b * meter + k) * beat, accent: k === 0, count: b < countIn });
-    notes.forEach((sf, i) => expected.push({ t: (countIn * meter + i) * beat, tok: sf, midi: midiOf(sf), i, slot: i }));
-    return { slot: beat, bar: beat * meter, clicks, expected, end: (countIn + bars) * meter * beat };
+    notes.forEach((sf, i) => expected.push({ t: countIn * meter * beat + i * step, tok: sf, midi: midiOf(sf), i, slot: i }));
+    return { slot: step, bar: beat * meter, clicks, expected, end: (countIn + bars) * meter * beat };
   }
 
   /* score: hits = onset times (same clock as `expected`, latency already taken away). readings = [{t, midi}] from the

@@ -177,6 +177,37 @@ test("0.2.0: the learner's songs are there already; Cú plans today; a graded ta
   assert.equal(real.n, 8); assert.ok(real.hit + real.extra >= 3, "plucks heard: " + JSON.stringify(real));
 });
 
+test("0.3.0: clean chords, a song's tab graded, quizzes, chord shapes and colour chords, singing the key", { skip, timeout: 30000 }, async () => {
+  /* clean chords: F with string 2 heard a semitone low */
+  await page.eval(G("Practice.openLevel('chord', 9); 1"));
+  assert.ok(await page.eval(G("!!document.querySelector('#pShape svg.diagram')")));
+  await page.eval(G("Runner.inject = plan => ({ hits: plan.expected.map(e => e.t), readings: plan.expected.flatMap((e, i) => [{ t: e.t + 0.1, midi: i === 4 ? e.midi - 1 : e.midi }, { t: e.t + 0.15, midi: i === 4 ? e.midi - 1 : e.midi }]) }); document.getElementById('pGo').click(); 1"));
+  await until(G("/Dây 2 chưa vang/.test(document.getElementById('pComment').textContent)"));
+  await snap("gt13-clean-chord");
+  /* a song's tab */
+  const id = await page.eval(G("DB.items.find(i => i.title === 'Nỗi đau muộn màng').id"));
+  const TAB = "e|-----0-----|\nB|---1---1---|\nG|-0-------0-|\nD|-----------|\nA|3----------|\nE|-----------|";
+  await page.eval(G(`Tabs.show('songs'); Songs.open(${JSON.stringify(id)}); const t = document.getElementById('sTab'); t.value = ${JSON.stringify(TAB)}; t.dispatchEvent(new Event('input')); 1`));
+  assert.match(await page.eval(G("document.getElementById('tabInfo').textContent")), /6 nốt/);
+  await page.eval(G("Runner.inject = plan => ({ hits: plan.expected.map(e => e.t + 0.01), readings: plan.expected.flatMap(e => [{ t: e.t + 0.1, midi: e.midi }, { t: e.t + 0.15, midi: e.midi }]) }); document.getElementById('tabGo').click(); 1"));
+  await until(G("/100%/.test(document.getElementById('tabResult').textContent)"));
+  assert.equal(await page.eval(G("Songs.cur.tabBest + ',' + (DB.prog.skills.intro.v > 0)")), "100,true");
+  await snap("gt14-tab");
+  await page.eval(G("Runner.inject = null; Songs.back(); 1"));
+  /* quizzes: answer 10 right */
+  await page.eval(G("Tabs.show('ear'); 1"));
+  for (let k = 0; k < 10; k++) { await until(G("Quiz.q && Quiz.n === " + k)); await page.eval(G("Quiz.answer(Quiz.q.answer); 1")); await sleep(50); if (k < 9) await page.eval(G("Quiz.next(); 1")); }
+  await until(G("DB.prog.skills.harm && DB.prog.skills.harm.v === 100"));
+  await snap("gt15-quiz");
+  /* chord tab: shapes and colour chords; sing an A -> A / Am */
+  await page.eval(G("Tabs.show('chords'); 1"));
+  assert.ok(await page.eval(G("document.querySelectorAll('#kShapes svg.diagram').length")) >= 6);
+  assert.match(await page.eval(G("document.getElementById('kColor').textContent")), /maj7/);
+  await page.eval(G("ChordsPlus.sing(Array(20).fill(57)); 1"));
+  assert.match(await page.eval(G("document.getElementById('singInfo').textContent")), /giọng A .*Am/);
+  await snap("gt16-chords-plus");
+});
+
 test("song book: Excel import, a song's sheet in another key and with a capo, chords tab", { skip, timeout: 30000 }, async () => {
   const b64 = Buffer.from(sampleBook()).toString("base64");
   await page.eval(G("DB.items = []; save(); Tabs.show('songs'); Songs.drawList(); 1"));

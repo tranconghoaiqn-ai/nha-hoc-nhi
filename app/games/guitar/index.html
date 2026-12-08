@@ -24,6 +24,7 @@
     <button data-tab="metro">🥁 Nhịp</button>
     <button data-tab="songs">📒 Sổ bài</button>
     <button data-tab="chords">🎼 Hợp âm</button>
+    <button data-tab="ear">🎧 Tai</button>
     <button data-tab="setup">⚙️ Cài đặt</button>
   </nav>
 </header>
@@ -60,6 +61,7 @@
   <div id="pLevels" class="levels"></div>
   <div class="card">
     <div class="row between"><h3 id="pName"></h3><span class="small muted" id="pSlow"></span></div>
+    <div id="pShape" class="shape-box" hidden></div>
     <div id="pSlots" class="slots"></div>
     <p id="pHow" class="small muted"></p>
     <div id="pLock" class="row" hidden><span>🔒 Cấp này mở khi qua các cấp trước.</span><button id="pUnlock" class="btn small">🔓 Mở khoá tay (phụ huynh)</button></div>
@@ -199,6 +201,17 @@
       </div>
     </div>
     <div class="card">
+      <div class="row between"><h3>🎼 Tab (intro, solo)</h3><span id="tabInfo" class="small muted"></span></div>
+      <textarea id="sTab" rows="7" class="mono" placeholder="Dán tab 6 dòng, ví dụ:&#10;e|-----0-----|&#10;B|---1---1---|&#10;G|-0-------0-|&#10;D|-----------|&#10;A|3----------|&#10;E|-----------|"></textarea>
+      <div class="row">
+        <label class="field">Tempo <input id="tabBpm" type="number" min="30" max="200" value="70" inputmode="numeric"></label>
+        <label class="field">Nốt mỗi phách <select id="tabSub"><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option><option value="4">4</option></select></label>
+        <button id="tabListen" class="btn small">🔊 Nghe</button><button id="tabGo" class="btn small primary">🎯 Chơi và chấm</button>
+      </div>
+      <div id="tabSlots" class="slots"></div>
+      <p id="tabResult" class="small"></p>
+    </div>
+    <div class="card">
       <h3>📝 Ghi chú</h3>
       <textarea id="sNotes" rows="3" placeholder="Kiểu rải, kiểu quạt, tone, capo..."></textarea>
     </div>
@@ -227,11 +240,30 @@
     </div>
     <h3>Hợp âm trong giọng</h3>
     <div id="kChart" class="kchart"></div>
+    <h3>Thế bấm (chạm để nghe)</h3>
+    <div id="kShapes" class="shapes"></div>
+    <h3>Hợp âm màu trong giọng</h3>
+    <div id="kColor" class="kchart"></div>
     <h3>Vòng hợp âm hay gặp</h3>
     <div id="kProg" class="kprog"></div>
     <h3>Capo: bài ở giọng này, bấm thế nào?</h3>
     <div id="kCapo" class="kcapo"></div>
     <p class="small muted">Ô có viền xanh là thế bấm mở quen tay (C, G, D, A, E, Am, Em, Dm).</p>
+  </div>
+  <div class="card">
+    <h3>🎤 Dò tone theo giọng hát</h3>
+    <p class="small muted">Hát và giữ nốt cuối của bài (thường là nốt chủ) khoảng 2 giây. App nghe ra nốt đó và gợi ý giọng hợp với anh/chị, kèm capo.</p>
+    <div class="row"><button id="singBtn" class="btn primary">🎤 Hát nốt chủ</button><span id="singInfo"></span></div>
+  </div>
+</section>
+
+<section id="ear" class="screen">
+  <div class="card quiz">
+    <div id="qKinds" class="chips"></div>
+    <p id="qText" class="q-text"></p>
+    <div class="row"><button id="qPlay" class="btn" hidden>🔊 Nghe lại</button></div>
+    <div id="qChoices" class="choices"></div>
+    <p id="qInfo" class="small"></p>
   </div>
 </section>
 
@@ -271,6 +303,7 @@
 <script src="core/rhythm.js"></script>
 <script src="core/xlsx.js"></script>
 <script src="core/songbook.js"></script>
+<script src="core/theory.js"></script>
 <script src="core/patterns.js"></script>
 <script src="core/coach.js"></script>
 <script src="seed.js"></script>
@@ -282,5 +315,6 @@
 <script src="chords.js"></script>
 <script src="setup.js"></script>
 <script src="practice.js"></script>
+<script src="theory-ui.js"></script>
 </body>
 </html>

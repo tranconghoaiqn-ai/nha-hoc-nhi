@@ -26,3 +26,4 @@ export const Course = require(APP + "games/kit/course.js");
 export const GPatterns = require(GUITAR + "patterns.js");
 globalThis.GPatterns = GPatterns; globalThis.GMusic = GMusic;
 export const GCoach = require(GUITAR + "coach.js");
+export const GTheory = require(GUITAR + "theory.js");
