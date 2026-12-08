@@ -56,5 +56,5 @@ html, body { user-select: none; }
 .review button { text-align: left; }
 html.in-hub #who { display: none; }
 html.grown .kidonly { display: none !important; }
-.shake { animation: shake .3s; }
+.shake { animation: ui-shake .3s; }
 @keyframes blink { 0% { opacity: .35; } 100% { opacity: 1; } }

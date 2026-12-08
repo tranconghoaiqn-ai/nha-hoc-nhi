@@ -22,7 +22,7 @@ html, body { user-select: none; }
 .cell.zone { background: #eef2ff; } .cell.given.zone { background: #ece6f5; }
 .cell.same { background: #ffe9a8 !important; }
 .cell.sel { background: #c9d4ff !important; }
-.cell.bad { color: var(--red); animation: shake .3s; }
+.cell.bad { color: var(--red); animation: ui-shake .3s; }
 .cell.hinted { color: var(--green); }
 .pad { display: flex; justify-content: center; gap: var(--s2); flex-wrap: wrap; max-width: 600px; margin: 0 auto; }
 .key { width: 64px; height: 64px; border-radius: var(--r-md); border: 2px solid var(--line); background: var(--card); font-size: 28px; font-weight: 800; color: var(--blue); cursor: pointer; box-shadow: var(--edge); }
