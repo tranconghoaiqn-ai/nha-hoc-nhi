@@ -72,7 +72,7 @@ const Screens = (() => {
       box.append(b);
     }
     $("whoEmpty").hidden = FAM.children.length > 0;
-    $("whoHint").textContent = FAM.login === "tap" ? "" : FAM.login === "face-strict" ? "Nhìn vào camera để vào học. Chạm ảnh thì cần mã riêng của con." : "Nhìn vào camera, hoặc chạm vào ảnh của con.";
+    $("whoHint").textContent = FAM.login === "tap" ? "" : FAM.login === "face-strict" ? "Chạm vào ảnh của con (cần mã riêng của con), hoặc bấm nút Cú để nhìn camera." : "Chạm vào ảnh của con, hoặc bấm nút Cú để nhìn camera.";
     FaceUI.startLogin();
   }
 

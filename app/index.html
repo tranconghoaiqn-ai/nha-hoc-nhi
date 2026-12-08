@@ -43,9 +43,13 @@
     <div class="logo"><span class="logo-h">🏡</span> Nhà Học Nhí</div>
     <p class="lead">Ai đang học hôm nay?</p>
     <div id="faceBox" class="face-box" hidden>
-      <div class="face-cam"><video id="faceVideo" muted playsinline></video><span class="face-owl">🦉</span></div>
-      <p id="faceSay" class="face-say">Con nhìn vào Cú Sensei nhé…</p>
-      <button id="faceRetry" class="btn small" hidden>📷 Thử lại</button>
+      <!-- the camera only opens when a child asks for it, so a parent opening the app is never scanned -->
+      <button id="faceStart" class="face-start" type="button"><span class="fs-owl">🦉</span><span><b>Cho Cú nhìn mặt con</b><small>Bấm vào đây rồi nhìn vào camera</small></span></button>
+      <div id="faceLive" class="face-live" hidden>
+        <div class="face-cam"><video id="faceVideo" muted playsinline></video><span class="face-owl">🦉</span></div>
+        <p id="faceSay" class="face-say">Con nhìn vào Cú Sensei nhé…</p>
+        <div class="row center"><button id="faceRetry" class="btn small" hidden>📷 Thử lại</button><button id="faceStop" class="btn small" type="button">Đóng camera</button></div>
+      </div>
     </div>
     <p id="whoHint" class="small muted"></p>
     <div id="whoList" class="who-list"></div>

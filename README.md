@@ -11,6 +11,11 @@ https://<tài-khoản>.github.io/vuong-quoc-co-nhi/    Cờ Nhí (từ 1.4.2)
 https://<tài-khoản>.github.io/kana-nhi/             Kana Nhí (từ 0.2.1)
 ```
 
+## Bản 0.8.3: camera chỉ mở khi bé bấm nút Cú
+
+- Màn "Ai đang học" không còn tự bật camera quét mặt. Bé bấm nút lớn "🦉 Cho Cú nhìn mặt con" thì camera mới mở; sau 25 giây không nhận ra thì camera tự tắt. Có nút "Đóng camera".
+- Bấm Góc phụ huynh hoặc Ba mẹ chơi thì camera tắt ngay, nên bố mẹ mở app không bị quét mặt.
+
 ## Bản 0.8.2: Kana Nhí dùng chung bộ giao diện; keyframes ui-* không đụng app khác
 
 ## Bản 0.8.1: các game trong nhà dùng chung một bộ giao diện

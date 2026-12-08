@@ -112,6 +112,12 @@ test("who is learning: the camera recognises Bin, opens Bin's page and logs it",
   await snap("f4-settings");
   await page.eval("$('parentClose').click(); 1");
   await until("on('who') && !$('faceBox').hidden");
+  /* a parent opening the app is not scanned: the camera waits for the owl button */
+  await sleep(600);
+  assert.equal(await page.eval("FaceCam.running()"), false, "no camera until a child presses the owl button");
+  assert.equal(await page.eval("!$('faceStart').hidden && $('faceLive').hidden"), true);
+  await snap("f4b-who-owl-button");
+  await page.eval("$('faceStart').click(); 1");
   await until("on('kid')", 90000);
   assert.equal(await page.eval("kid().name"), "Bin");
   assert.deepEqual(await page.eval("FAM.log.slice(-1).map(e => [Family.child(FAM, e.child).name, e.how])[0]"), ["Bin", "face"]);
@@ -162,7 +168,12 @@ test("a face the owl does not know gets no profile; strict mode asks for the chi
   const kids = await page.eval("FAM.children.length");
   await page.eval("$('parentClose').click(); 1");
   await until("on('who') && !$('faceBox').hidden");
+  await page.eval("$('faceStart').click(); 1");
   await until("/chưa biết bạn này/.test($('faceSay').textContent)", 90000);
+  /* the parent corner button closes the camera first */
+  await page.eval("$('parentBtn').click(); 1");
+  assert.equal(await page.eval("FaceCam.running() || !$('faceLive').hidden"), false);
+  await until("$('pinPad').classList.contains('on')"); await page.eval("$('padCancel').click(); 1");
   assert.equal(await page.eval("FAM.children.length"), kids, "no new child");
   assert.equal(await page.eval("on('who')"), true);
   await snap("f7-stranger");

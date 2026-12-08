@@ -1,7 +1,8 @@
 "use strict";
 /* Face sign-in for children.
-   Who-is-learning screen: when the parent turned it on and at least one child is enrolled, the camera opens and
-   Cú Sensei says hello by name once several frames agree. A face it does not know gets no profile: only parents add
+   Who-is-learning screen: when the parent turned it on and at least one child is enrolled, a big "Cho Cú nhìn mặt con"
+   button shows; the camera opens only when it is pressed (a parent opening the app is never scanned), and
+   Cú Sensei says hello by name once several frames agree. After 25 s without a match the camera closes again. A face it does not know gets no profile: only parents add
    children. If the owl is unsure the child taps their picture (and, in strict mode, types their own code or a parent does).
    Parent corner: enrol a child (5 shots, parent consent first), check the face is not already another child's, delete. */
 const FaceUI = (() => {
@@ -11,11 +12,17 @@ const FaceUI = (() => {
   const say = (t, cls) => { const s = $("faceSay"); s.textContent = t; s.className = "face-say " + (cls || ""); };
 
   /* ---------- sign-in on the who screen ---------- */
-  async function startLogin() {
+  /* who screen opens: offer the camera, do not start it */
+  function startLogin() {
     stopLogin();
     $("faceBox").hidden = !enabled();
+    $("faceStart").hidden = false; $("faceLive").hidden = true;
+  }
+  async function scan() {
+    stopLogin();
     if (!enabled()) return;
     const my = ++gen;
+    $("faceStart").hidden = true; $("faceLive").hidden = false; $("faceStop").hidden = false;
     $("faceRetry").hidden = true; say("Con nhìn vào Cú Sensei nhé…");
     try {
       enrolled = await FaceStore.all(FAM.children.map(c => c.id));
@@ -26,7 +33,7 @@ const FaceUI = (() => {
     } catch (e) {
       if (my !== gen) return;
       say(e && e.name === "NotAllowedError" ? "Chưa được dùng camera. Con chạm vào ảnh của mình nhé." : "Camera chưa sẵn sàng. Con chạm vào ảnh của mình nhé.", "warn");
-      $("faceRetry").hidden = false; return;
+      $("faceRetry").hidden = false; $("faceStop").hidden = false; return;
     }
     const vote = Faces.Vote(), t0 = Date.now();
     const step = async () => {
@@ -55,7 +62,11 @@ const FaceUI = (() => {
     FAM.cur = id; Family.logIn(FAM, id, "face"); save();
     setTimeout(() => { if (on("who")) Screens.openKid(); }, 700);
   }
-  $("faceRetry").onclick = () => startLogin();
+  $("faceStart").onclick = () => scan();
+  $("faceRetry").onclick = () => scan();
+  $("faceStop").onclick = () => startLogin();
+  /* a grown-up heading for the parent corner or "Ba mẹ chơi" closes the camera first */
+  for (const b of ["parentBtn", "grownBtn"]) $(b).addEventListener("click", () => { if (on("who")) startLogin(); }, true);
 
   /* a tap on a picture: straight in, or (strict mode with faces in use) the child's code or a parent's PIN */
   async function tap(c) {
@@ -153,5 +164,5 @@ const FaceUI = (() => {
     if (FAM.login !== "tap" && hiddenAt && away > 3 * 60000 && (on("kid") || on("play"))) { if (on("play")) Play.leave(); FAM.cur = null; save(); Screens.openWho(); }
     else if (on("who")) startLogin();
   });
-  return { startLogin, stopLogin, tap, openEnroll, closeEnroll, forget, forgetAll, enabled, welcome };
+  return { startLogin, scan, stopLogin, tap, openEnroll, closeEnroll, forget, forgetAll, enabled, welcome };
 })();
