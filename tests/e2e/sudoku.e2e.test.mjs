@@ -86,3 +86,37 @@ test("quiet refresh asks Sudoku Nhí for every child's summary too", { skip }, a
   assert.equal(res, 1);
   assert.deepEqual(errors, []);
 });
+
+test("Ba mẹ chơi: behind the PIN, grown-up Sudoku with no clock and nothing counted on a child", { skip }, async () => {
+  await page.eval("(async () => { Play.leave(); await Family.setPin(FAM, '1357'); FAM.cur = null; save(); Screens.openWho(); return 1; })()");
+  await until("on('who')");
+  const used = await page.eval("JSON.stringify(FAM.usage)");
+  await page.eval("$('grownBtn').click(); 1"); await until("$('pinPad').classList.contains('on')");
+  for (const d of "1357") await page.eval(`Pin.press("${d}")`);
+  await until("on('play') && Play.grownUp && $('gameFrame').src.endsWith('games/sudoku/pro.html')");
+  assert.equal(await page.eval("$('playClock').hidden"), true);
+  await until(G("typeof SudokuPro !== 'undefined' && document.querySelectorAll('#levels .lv').length === 5"));
+  await snap("g1-pro-home");
+  /* a hard puzzle: a wrong number is counted, notes, undo, then hints all the way */
+  await page.eval(G("document.querySelector('[data-level=kho]').click(); 1"));
+  await until(G("document.getElementById('play').classList.contains('on')"));
+  const i = await page.eval(G("DB.game.cur.findIndex(v => !v)")), right = await page.eval(G(`DB.game.solution[${i}]`));
+  await page.eval(G(`DB.game.sel = ${i}; draw(); input(${right % 9 + 1}); 1`));
+  assert.equal(await page.eval(G("DB.game.mistakes")), 1);
+  assert.ok(await page.eval(G(`document.getElementById('board').children[${i}].classList.contains('wrong')`)));
+  await page.eval(G("undo(); autoNotes(); 1"));
+  assert.equal(await page.eval(G(`DB.game.cur[${i}]`)), 0);
+  assert.ok(await page.eval(G("document.querySelectorAll('#board .notes').length > 20")));
+  await snap("g2-pro-notes");
+  await page.eval(G("for (let k = 0; k < 81 && !DB.game.done; k++) hint(); 1"));
+  await until(G("document.getElementById('doneOv').classList.contains('on')"));
+  const doneText = await page.eval(`(() => { try { return $("gameFrame").contentWindow.eval("document.getElementById('doneText').textContent"); } catch (e) { return "ERR " + e.message + " | " + $("gameFrame").src + " | " + document.querySelector(".screen.on").id; } })()`);
+  assert.match(doneText, /Khó · .* · 1 lỗi · \d+ gợi ý/);
+  assert.equal(await page.eval(G("DB.stats.levels.kho.won")), 1);
+  assert.equal(await page.eval(G("DB.stats.levels.kho.best")), 0, "a game with hints sets no record");
+  await snap("g3-pro-done");
+  await sleep(5500);
+  assert.equal(await page.eval("JSON.stringify(FAM.usage)"), used, "grown-up play is not a child's time");
+  await page.eval("Play.leave(); 1"); await until("on('who')");
+  assert.deepEqual(errors, []);
+});

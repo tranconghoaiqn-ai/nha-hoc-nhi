@@ -36,6 +36,17 @@ const Family = (() => {
     return out;
   }
 
+  /* a backup brought from another device: faces never travel, so none of the children has one here yet
+     and the face consent (given for that device) is asked again; this device's PIN stays if the file has none */
+  function fromBackup(d, pin) {
+    if (!d || !Array.isArray(d.children)) throw new Error("not a backup");
+    const f = repair(d);
+    for (const c of f.children) c.faceAt = 0;
+    f.faceConsent = null;
+    if (!f.pin) f.pin = pin || null;
+    return f;
+  }
+
   /* the parent's agreement to the privacy policy, for the policy version in force (chinh-sach.html) */
   const TERMS_V = "2026-12-07";
   function agree(f, now = Date.now()) { f.terms = { v: TERMS_V, at: now }; return f.terms; }
@@ -165,7 +176,7 @@ const Family = (() => {
 
   const api = { AVATARS, LIMITS, MAX_CHILDREN, newFamily, repair, dayKey, addChild, updateChild, removeChild, child, gamesOf, addUsage, usedSec, weekSec, grant, remaining,
     cleanSummary, putSummary, summary, percent, overview, byGame, validPin, setPin, checkPin, norm,
-    AGES, LOGINS, setKidPin, checkKidPin, logIn, fallbackFor, TERMS_V, agree, agreed };
+    AGES, LOGINS, setKidPin, checkKidPin, logIn, fallbackFor, TERMS_V, agree, agreed, fromBackup };
   if (typeof module !== "undefined") module.exports = api;
   return api;
 })();

@@ -3,7 +3,7 @@
    pauses the game when the day's time is used up, and keeps the summaries the game sends. Hold the house to leave. */
 const Play = (() => {
   const frame = $("gameFrame");
-  let game = null, child = null, paused = false, helloT = 0;
+  let game = null, child = null, paused = false, helloT = 0, grownUp = false;
   const TICK = 5;
   function hello() {
     if (!game || !child) return;
@@ -20,11 +20,20 @@ const Play = (() => {
     clearTimeout(helloT);
     if (Family.remaining(FAM, c.id) <= 0) timeUp();
   }
+  /* Ba mẹ chơi: behind the parent PIN, grown-up games with no clock, nothing counted on a child */
+  const GROWN_UP = "games/sudoku/pro.html";
+  function openParent() {
+    game = null; child = null; paused = false; grownUp = true;
+    $("timeUp").classList.remove("on"); $("playClock").hidden = true;
+    frame.src = new URL(GROWN_UP, location.href).href;
+    show("play");
+  }
   frame.addEventListener("load", () => { if (game && frame.src !== "about:blank") helloT = setTimeout(hello, 300); });
   function leave() {
+    if (grownUp) { grownUp = false; frame.src = "about:blank"; Screens.openWho(); return; }
     if (game) Link.send(frame.contentWindow, game, "summary", {});
     const g = game; game = null;
-    setTimeout(() => { if (!game) { Link.detach(frame.contentWindow); frame.src = "about:blank"; } }, 400);
+    setTimeout(() => { if (!game && !grownUp) { Link.detach(frame.contentWindow); frame.src = "about:blank"; } }, 400);
     $("timeUp").classList.remove("on");
     if (g) Screens.openKid();
   }
@@ -58,5 +67,5 @@ const Play = (() => {
     Family.grant(FAM, child.id, 15); save();
     paused = false; $("timeUp").classList.remove("on"); clock(); hello();
   };
-  return { open, leave, timeUp, get game() { return game; }, get child() { return child; }, get paused() { return paused; } };
+  return { open, openParent, leave, get grownUp() { return grownUp; }, timeUp, get game() { return game; }, get child() { return child; }, get paused() { return paused; } };
 })();

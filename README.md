@@ -11,6 +11,15 @@ https://<tài-khoản>.github.io/vuong-quoc-co-nhi/    Cờ Nhí (từ 1.4.2)
 https://<tài-khoản>.github.io/kana-nhi/             Kana Nhí (từ 0.2.1)
 ```
 
+## Bản 0.5.0: Ba mẹ chơi (Sudoku người lớn)
+
+- Nút **🧩 Ba mẹ chơi** ở màn "Ai đang học": nhập PIN bố mẹ, không có đồng hồ, không tính giờ hay tiến độ vào hồ sơ bé.
+- Sudoku 9×9 người lớn (`app/games/sudoku/pro.html`): 5 mức Dễ, Vừa, Khó, Chuyên gia, Ác mộng, chấm theo kỹ thuật cần dùng
+  (`pro-core.js`); kho 1.000 đề có đúng một lời giải (`pro-bank.js`, tạo bằng `node tools/make-sudoku-bank.mjs`), mỗi đề được
+  xáo số và hàng cột nên gần như không lặp. Đề hôm nay (thứ Hai dễ, cuối tuần khó), ghi chú, tự ghi chú, hoàn tác, gợi ý nêu tên kỹ thuật,
+  thua khi sai 3 lần (tắt được), tô số giống nhau, tạm dừng, lưu ván dở, kỷ lục từng mức, phím tắt trên máy tính.
+- Bản 0.4.x: trang chính sách quyền riêng tư, trang giấy phép, đồng ý của bố mẹ khi đặt PIN; khôi phục sang máy khác không mang khuôn mặt.
+
 ## Bản 0.3.0: Sudoku Nhí, khoá AI riêng cho từng gia đình
 
 - **Sudoku Nhí** (`app/games/sudoku/`, nằm ngay trong Nhà Học Nhí, không cần repo riêng): 10 cấp từ 4×4 bằng hình hoa quả đến 9×9 Siêu,

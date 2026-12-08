@@ -120,3 +120,11 @@ test("privacy agreement: recorded with the policy version; a missing or old one 
   f.terms.v = "2020-01-01"; assert.equal(Family.agreed(f), false);
   assert.equal(Family.repair({ terms: "yes" }).terms, null);
 });
+
+test("a backup from another device keeps the children but not their faces", () => {
+  const f = fam(); const a = Family.addChild(f, { name: "Bin" }, T); a.faceAt = T; f.faceConsent = { at: T }; f.login = "face"; Family.agree(f, T);
+  const g = Family.fromBackup(JSON.parse(JSON.stringify(f)), { salt: "s", hash: "h" });
+  assert.equal(g.children[0].id, a.id); assert.equal(g.children[0].faceAt, 0); assert.equal(g.faceConsent, null);
+  assert.equal(g.login, "face"); assert.equal(Family.agreed(g), true); assert.deepEqual(g.pin, { salt: "s", hash: "h" });
+  assert.throws(() => Family.fromBackup({ hello: 1 }));
+});

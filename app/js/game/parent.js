@@ -183,5 +183,6 @@ const Parent = (() => {
   const leave = () => Screens.openWho();
   $("parentClose").onclick = leave; $("lockBtn").onclick = leave;
   $("parentBtn").onclick = open;
+  $("grownBtn").onclick = async () => { if (await Pin.ask("Ba mẹ chơi Sudoku")) Play.openParent(); };
   return { open, setTab, drawOverview };
 })();

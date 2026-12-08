@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#1f2440">
+<title>Sudoku · Ba mẹ</title>
+<link rel="icon" href="../../icons/favicon-32.png" sizes="32x32">
+<link rel="stylesheet" href="../../fonts/fonts.css">
+<link rel="stylesheet" href="sudoku.css">
+<link rel="stylesheet" href="pro.css">
+</head>
+<body class="pro">
+<!-- Sudoku for grown-ups. Nhà Học Nhí opens it behind the parent PIN (Ba mẹ chơi), with no time limit and nothing
+     counted on a child's profile. Progress and records stay in this browser (localStorage sudokuPro.v1). -->
+<section id="home" class="screen">
+  <div class="head"><h1>🧩 Sudoku · Ba mẹ</h1><button id="optBtn" class="btn small" aria-label="Tuỳ chọn">⚙️ Tuỳ chọn</button></div>
+  <div id="resume" class="card wide" hidden>
+    <div><b>Ván đang dở</b><div id="resumeInfo" class="small muted"></div></div>
+    <button id="resumeBtn" class="btn primary">▶ Chơi tiếp</button>
+  </div>
+  <div id="dailyCard" class="card wide">
+    <div><b>📅 Đề hôm nay</b><div id="dailyInfo" class="small muted"></div></div>
+    <button id="dailyBtn" class="btn">Chơi</button>
+  </div>
+  <h3>Chọn mức độ</h3>
+  <div id="levels" class="levels"></div>
+  <p class="small muted">Mỗi đề có đúng một lời giải và được chấm độ khó theo kỹ thuật cần dùng: Dễ (chỉ cần tìm ô/số duy nhất), Vừa (khoá theo khối, hàng, cột), Khó (cặp và bộ ba), Chuyên gia (X-Wing, Swordfish, XY-Wing), Ác mộng (cần kỹ thuật cao hơn nữa).</p>
+</section>
+
+<section id="play" class="screen">
+  <div class="head">
+    <button id="back" class="btn small">←</button>
+    <h2 id="levelName"></h2>
+    <span id="mist" class="pill"></span>
+    <span id="clock" class="pill">0:00</span>
+    <button id="pauseBtn" class="btn small" aria-label="Tạm dừng">Ⅱ Dừng</button>
+  </div>
+  <div class="pro-layout">
+  <div class="board-wrap"><div id="board" class="board pro-board"></div></div>
+  <div class="side">
+  <p id="msg" class="msg small" aria-live="polite"></p>
+  <div id="pad" class="pad pro-pad"></div>
+  <div class="tools">
+    <button id="undo" class="tool"><span>↶</span>Hoàn tác</button>
+    <button id="erase" class="tool"><span>⌫</span>Xoá</button>
+    <button id="notesBtn" class="tool"><span>✎</span>Ghi chú <i id="notesState">tắt</i></button>
+    <button id="autoBtn" class="tool"><span>⋯</span>Tự ghi chú</button>
+    <button id="hintBtn" class="tool"><span>💡</span>Gợi ý</button>
+  </div>
+  </div>
+  </div>
+  <p class="small muted center keys-help">Bàn phím: 1–9 điền số · mũi tên di chuyển · N ghi chú · Backspace xoá · Ctrl+Z hoàn tác · Space tạm dừng</p>
+</section>
+
+<div id="pausedOv" class="overlay"><div class="card"><div class="stars">☕</div><h3>Đang tạm dừng</h3><button id="resumePlay" class="btn primary">Chơi tiếp</button></div></div>
+<div id="doneOv" class="overlay"><div class="card">
+  <div class="stars">🎉</div><h3 id="doneTitle">Hoàn thành!</h3><p id="doneText"></p>
+  <div class="row center"><button id="doneNew" class="btn primary">Ván mới cùng mức</button><button id="doneHome" class="btn">Trang chính</button></div>
+</div></div>
+<div id="lostOv" class="overlay"><div class="card">
+  <div class="stars">😵</div><h3>Đã sai 3 lần</h3><p class="small muted">Có thể chơi tiếp từ chỗ này (không tính kỷ lục), làm lại từ đầu, hoặc lấy đề mới.</p>
+  <div class="row center"><button id="lostGo" class="btn">Chơi tiếp</button><button id="lostRetry" class="btn">Làm lại đề này</button><button id="lostNew" class="btn primary">Đề mới</button></div>
+</div></div>
+<div id="optOv" class="overlay"><div class="card opts">
+  <h3>Tuỳ chọn</h3>
+  <label class="check"><input type="checkbox" data-opt="check"><span>Báo ngay khi điền sai</span></label>
+  <label class="check"><input type="checkbox" data-opt="limit"><span>Thua khi sai 3 lần</span></label>
+  <label class="check"><input type="checkbox" data-opt="same"><span>Tô các số giống ô đang chọn</span></label>
+  <label class="check"><input type="checkbox" data-opt="zone"><span>Tô hàng, cột và khối của ô đang chọn</span></label>
+  <label class="check"><input type="checkbox" data-opt="clean"><span>Tự xoá ghi chú khi điền số</span></label>
+  <label class="check"><input type="checkbox" data-opt="hideDone"><span>Làm mờ số đã điền đủ 9 lần</span></label>
+  <label class="check"><input type="checkbox" data-opt="clock"><span>Hiện đồng hồ</span></label>
+  <div class="row center"><button id="optClose" class="btn primary">Xong</button></div>
+  <p class="small muted">Kỷ lục chỉ tính ván không dùng gợi ý.</p>
+</div></div>
+<div id="toast" class="toast" hidden></div>
+
+<script src="pro-core.js"></script>
+<script src="pro-bank.js"></script>
+<script src="pro.js"></script>
+</body>
+</html>

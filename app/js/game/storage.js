@@ -11,7 +11,5 @@ function exportBackup() {
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
 async function importBackup(file) {
-  const d = JSON.parse(await file.text());
-  if (!d || !Array.isArray(d.children)) throw new Error("not a backup");
-  const pin = FAM.pin; FAM = Family.repair(d); if (!FAM.pin) FAM.pin = pin; save();
+  FAM = Family.fromBackup(JSON.parse(await file.text()), FAM.pin); save();
 }
