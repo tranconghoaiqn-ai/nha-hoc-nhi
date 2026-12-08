@@ -31,6 +31,8 @@ const Songs = (() => {
     const c = GSongbook.counts(DB.items);
     $("count").textContent = items.length + "/" + DB.items.length + " · " + c.songs + " bài hát, " + c.lessons + " bài học";
     $("empty").hidden = DB.items.length > 0;
+    const untagged = DB.items.filter(i => i.kind === "song" && !i.styles.length).length;
+    $("tagBtn").textContent = "🏷 Gán điệu nhanh" + (untagged ? " (" + untagged + ")" : ""); $("tagBtn").hidden = !untagged && $("tagBox").hidden;
   }
   async function importXlsx(bytes) {
     const book = await GXlsx.read(bytes);
@@ -44,6 +46,20 @@ const Songs = (() => {
     try { await importXlsx(new Uint8Array(await f.arrayBuffer())); } catch (x) { toast("Không đọc được file này. Cần file Excel .xlsx."); }
     e.target.value = "";
   };
+  /* tag many songs with their style at once */
+  function drawTags() {
+    const box = $("tagList"); box.textContent = "";
+    const todo = DB.items.filter(i => i.kind === "song" && !i.styles.length);
+    if (!todo.length) box.append(el("p", "small", "Mọi bài hát đều đã có điệu."));
+    for (const i of todo) {
+      const r = el("div", "q-row"); r.append(el("b", null, i.title));
+      const ch = el("div", "chips");
+      for (const n of GSongbook.STYLE_NAMES.slice(0, 7)) { const b = el("button", "chip", n); b.onclick = () => { i.styles = [n]; save(); r.remove(); $("tagBtn").textContent = "🏷 Gán điệu nhanh (" + DB.items.filter(x => x.kind === "song" && !x.styles.length).length + ")"; }; ch.append(b); }
+      r.append(ch); box.append(r);
+    }
+  }
+  $("tagBtn").onclick = () => { $("tagBox").hidden = false; drawTags(); };
+  $("tagClose").onclick = () => { $("tagBox").hidden = true; drawList(); };
   ["q", "fKind", "fStyle", "fStatus"].forEach(id => $(id).addEventListener("input", drawList));
   $("addBtn").onclick = () => { const i = GSongbook.item({ title: "Bài mới" }); DB.items.push(i); save(); open(i.id); $("sTitle").select(); };
 

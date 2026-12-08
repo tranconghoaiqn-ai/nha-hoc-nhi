@@ -1,7 +1,8 @@
 "use strict";
 /* The games Nhà Học Nhí can open. Each one lives in its own folder on the same site (GitHub Pages), so a game URL is
    relative to this app: ../<folder>/. Adding a game = one entry here + the shared bridge inside that game.
-   optIn = not switched on by itself for children (needs a guitar and a parent's choice: Góc phụ huynh → Các bé).
+   optIn = not switched on by itself for children (a parent ticks it in Góc phụ huynh → Các bé). Guitar AI Tutor is
+   grown-ups only for now (Ba mẹ chơi); its child mode (8 stages, ?child=) is built but not listed here yet.
    source = the name the game signs its postMessage with ({ source, type, data }); it is also its target name. */
 const CATALOG = (() => {
   const GAMES = [
@@ -14,14 +15,12 @@ const CATALOG = (() => {
     { id: "co-tuong", source: "co-tuong", name: "Cờ tướng Nhí", short: "Cờ tướng", path: "./games/co-tuong/", icon: "♟️", color: "#c8323c",
       about: "Học cờ tướng từng quân, chiếu hết, đòn chiến thuật, rồi đấu máy 8 cấp.", ages: "5-14 tuổi" },
     { id: "co-vay", source: "co-vay", name: "Cờ vây Nhí", short: "Cờ vây", path: "./games/co-vay/", icon: "⚫", color: "#3b3f4c",
-      about: "Học cờ vây từ khí, ăn quân đến sống chết, rồi đấu máy trên bàn 9×9.", ages: "5-14 tuổi" },
-    { id: "guitar", source: "guitar", name: "Guitar AI Tutor", short: "Guitar", path: "./games/guitar/", icon: "🎸", color: "#1f2a44", optIn: true,
-      about: "Tập đàn 8 chặng: lên dây, giữ nhịp, chạy nốt, hợp âm, quạt chả, đệm hát. App nghe qua micro và chấm.", ages: "6-14 tuổi" }
+      about: "Học cờ vây từ khí, ăn quân đến sống chết, rồi đấu máy trên bàn 9×9.", ages: "5-14 tuổi" }
   ];
   /* "Ba mẹ chơi": grown-up apps inside this hub, behind the parent PIN, no clock, nothing counted on a child */
   const GROWN = [
     { id: "sudoku-pro", name: "Sudoku", icon: "🧩", path: "games/sudoku/pro.html", about: "9×9 năm mức, đề hôm nay, ghi chú, gợi ý." },
-    { id: "guitar", name: "Guitar AI Tutor", icon: "🎸", path: "games/guitar/", about: "Lên dây, metronome, chấm nhịp, sổ bài và hợp âm." },
+    { id: "guitar", name: "Guitar AI Tutor", icon: "🎸", path: "games/guitar/", about: "Cú lập lộ trình: 7 điệu đệm, kỹ thuật, tab, âm giai, hoà âm; chấm qua micro hoặc dây pickup." },
     { id: "co-tuong-pro", name: "Cờ tướng", icon: "♟️", path: "games/co-tuong/?grown=1", about: "Đấu máy 8 cấp (cấp 8 nghĩ hơn 2 giây), xem lại ván." },
     { id: "co-vay-pro", name: "Cờ vây", icon: "⚫", path: "games/co-vay/?grown=1", about: "Bàn 7×7, 9×9, 13×13, máy 8 cấp, đếm điểm tự động." }
   ];

@@ -5,6 +5,22 @@
    each slot of the pattern is matched to the nearest strum (GPatterns.grade). Scales also check the note heard. */
 const P = GPatterns, C = GCoach, prog = () => DB.prog;
 
+/* "Nghe lại": the last take is recorded (in this browser only, never saved or sent) so the learner can hear it */
+const Takes = (() => {
+  let rec = null, chunks = [], url = null;
+  function start() {
+    try { const st = GAudio.stream; if (!st || !window.MediaRecorder) return; chunks = []; rec = new MediaRecorder(st); rec.ondataavailable = e => chunks.push(e.data); rec.start(); } catch (e) { rec = null; }
+  }
+  function stop() {
+    if (!rec) return; const r = rec; rec = null;
+    r.onstop = () => { if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(new Blob(chunks, { type: r.mimeType || "audio/webm" })); document.querySelectorAll(".take-play").forEach(b => b.hidden = false); };
+    try { r.stop(); } catch (e) {}
+  }
+  function play() { if (!url) return; const a = new Audio(url); a.play().catch(() => {}); }
+  document.addEventListener("click", e => { if (e.target.closest(".take-play")) play(); });
+  return { start, stop, play, get has() { return !!url; } };
+})();
+
 const Runner = (() => {
   let busy = false, stopFlag = false;
   const api = { inject: null };
@@ -25,6 +41,7 @@ const Runner = (() => {
     const c = GAudio.context(), t0 = c.currentTime + 0.6, vol = Math.min(DB.set.metro.vol, 0.45);
     for (const k of plan.clicks) GAudio.click(t0 + k.t, k.accent ? 2 : 1, k.count ? DB.set.metro.vol : vol);
     const frames = [], off = GAudio.onFrames(f => frames.push(...f)), raw = [];
+    Takes.start();
     const lat = (Mic.latency() || 0) / 1000;
     await new Promise(done => {
       const tick = () => {
@@ -39,7 +56,7 @@ const Runner = (() => {
       };
       tick();
     });
-    off(); busy = false; onTick(-1);
+    off(); busy = false; onTick(-1); Takes.stop();
     if (stopFlag) return null;
     const hits = dropClicks(GRhythm.onsets(frames, { floor: 0.015 }).map(t => t - t0 - lat), plan, Mic.inputIsMic());
     return { plan, res: P.grade(plan, hits, { readings: ex.melodic ? P.steady(raw) : null }), seconds: plan.end };
@@ -103,7 +120,7 @@ function lightSlot(box, ex, plan, t) {
 const Practice = (() => {
   let area = "ballad", level = 1, ex = null, bpm = 0, last = null;
   const ICON = { lock: "🔒", open: "○", pass: "✓", solid: "★" };
-  const areas = () => P.STYLES.map(s => ({ id: s.id, name: s.name })).concat({ id: "scale", name: "Âm giai" }, { id: "tech", name: "Kỹ thuật" }, { id: "chord", name: "Hợp âm sạch" }, { id: "nhi", name: "Người mới" });
+  const areas = () => P.STYLES.map(s => ({ id: s.id, name: s.name })).concat({ id: "scale", name: "Âm giai" }, { id: "tech", name: "Kỹ thuật" }, { id: "chord", name: "Hợp âm sạch" }).concat(DB.prog.kid ? [{ id: "nhi", name: "Người mới" }] : []);
   function drawAreas() {
     const box = $("pAreas"); box.textContent = "";
     for (const a of areas()) {
@@ -119,7 +136,7 @@ const Practice = (() => {
     for (const m of C.levelsOf(area)) {
       const st = C.state(prog(), area, m), r = prog().levels[C.key(area, m)];
       const b = el("button", "lv " + st + (m === level ? " on" : ""));
-      b.append(el("b", null, ICON[st] + " " + m), el("span", null, C.levelName(area, m)), el("small", "muted", r && r.best ? "tốt nhất " + r.best + "%" : st === "lock" ? lockWhy(m) : ""));
+      b.append(el("b", null, ICON[st] + " " + m), el("span", null, C.levelName(area, m)), el("small", "muted", r && r.best ? "tốt nhất " + r.best + "%" + (r.bpm ? " · " + r.bpm + " BPM" : "") : st === "lock" ? lockWhy(m) : ""));
       b.onclick = () => pick(m);
       box.append(b);
     }
@@ -142,10 +159,12 @@ const Practice = (() => {
   }
   function drawBpm() {
     $("pBpm").textContent = bpm;
-    $("pSlow").textContent = bpm < ex.bpm ? "Tập chậm (cấp cần " + ex.bpm + " BPM): không tính qua cấp" : "Đúng tốc độ của cấp";
+    const r = prog().levels[C.key(area, level)];
+    $("pSlow").textContent = (bpm < ex.bpm ? "Tập chậm (cấp cần " + ex.bpm + " BPM): không tính qua cấp" : bpm > ex.bpm ? "Vượt tốc độ cấp (" + ex.bpm + " BPM)" : "Đúng tốc độ của cấp") + (r && r.bpm ? " · nhanh nhất đã qua: " + r.bpm + " BPM" : "");
   }
   $("pMinus").onclick = () => { bpm = Math.max(30, bpm - 5); drawBpm(); };
-  $("pPlus").onclick = () => { bpm = Math.min(ex.bpm, bpm + 5); drawBpm(); };
+  /* above the level's tempo only once the level is passed: a speed ladder, the best tempo is kept */
+  $("pPlus").onclick = () => { const cap = C.passed(prog(), area, level) ? Math.round(ex.bpm * 1.6) : ex.bpm; bpm = Math.min(cap, bpm + 5); drawBpm(); };
   $("pPattern").onchange = e => {
     const L = P.LEVELS[level - 1], err = P.check(e.target.value, ex.meter, ex.sub);
     if (err) { toast(err); e.target.value = ex.text; return; }
@@ -175,7 +194,7 @@ const Practice = (() => {
   }
   const planCache = () => Runner.planOf(ex, bpm);
   function finish({ res, seconds }) {
-    last = res;
+    last = res; res.bpm = bpm;
     const counted = bpm >= ex.bpm;
     const r = C.record(prog(), area, level, res, { counted, seconds });
     save();
@@ -183,7 +202,7 @@ const Practice = (() => {
     $("pResult").textContent = "⭐".repeat(res.stars) + " " + res.score + "% · trúng " + res.ok + "/" + res.n + (res.avg != null ? " · lệch TB " + res.avg + " ms" : "") + (counted ? "" : " · tập chậm");
     $("pComment").textContent = "🦉 " + C.comment(res, ex) + (r.firstPass ? " Đã qua cấp! Hôm khác qua lần nữa là vững." : r.solidNow ? " Cấp này đã vững ★." : "") +
       (r.unlocked.length ? " Mở: " + r.unlocked.map(k => { const [a, m] = k.split(":"); return (areas().find(x => x.id === a) || { name: a }).name + " cấp " + m; }).join(", ") + "." : "");
-    drawAreas(); drawLevels(); Today.draw(); Hub.sendSummary(); if (typeof Cu !== "undefined") Cu.draw();
+    drawAreas(); drawLevels(); drawBpm(); Today.draw(); Hub.sendSummary(); if (typeof Cu !== "undefined") Cu.draw();
   }
   $("pGo").onclick = go;
   $("pListen").onclick = () => { const plan = planCache(); Demo.play(ex, plan); };

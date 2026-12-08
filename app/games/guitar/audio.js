@@ -94,5 +94,5 @@ const GAudio = (() => {
       clicks, now: () => context().currentTime
     };
   }
-  return { context, start, stop, running, samples, onFrames, inputs, trackLabel, click, pluck, thump, metronome, get worklet() { return !!worklet; }, get sampleRate() { return ctx ? ctx.sampleRate : 48000; }, get deviceId() { return deviceId; } };
+  return { context, start, stop, running, samples, onFrames, inputs, trackLabel, click, pluck, thump, metronome, get worklet() { return !!worklet; }, get stream() { return stream; }, get sampleRate() { return ctx ? ctx.sampleRate : 48000; }, get deviceId() { return deviceId; } };
 })();

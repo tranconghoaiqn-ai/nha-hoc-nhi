@@ -164,3 +164,7 @@ button.kc { cursor: pointer; font: inherit; }
 .step.done > .tick { background: var(--green); border-color: var(--green); color: #fff; }
 .step.next > .tick { border-color: var(--blue); color: var(--blue); }
 html.kid .tn-note { color: var(--blue); }
+.map { display: flex; flex-direction: column; gap: 8px; }
+.map-row { display: grid; grid-template-columns: 1fr 140px 76px; gap: 10px; align-items: center; }
+.map-row .bar { height: 10px; background: var(--line); border-radius: 5px; overflow: hidden; } .map-row .bar i { display: block; height: 100%; background: var(--blue); }
+@media (max-width: 600px) { .map-row { grid-template-columns: 1fr 70px 64px; } }

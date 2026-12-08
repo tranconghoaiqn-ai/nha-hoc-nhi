@@ -59,9 +59,20 @@ const Cu = (() => {
   $("sessEnd").onclick = () => { clearInterval(clockT); sess = null; $("sessBox").hidden = true; };
 
   /* ---------- 8 stages ---------- */
+  function drawMap() {
+    const box = $("mapList"); box.textContent = ""; box.closest(".card").hidden = !!prog().kid;
+    if (prog().kid) return;
+    for (const r of C.adultMap(prog(), DB.items)) {
+      const row = el("div", "map-row"), bar = el("div", "bar"), fill = el("i"); fill.style.width = r.pct + "%"; bar.append(fill);
+      const t = el("div"); t.append(el("b", null, r.name), el("small", "muted", " " + r.have + "/" + r.of + " · " + r.what));
+      row.append(t, bar);
+      if (r.go && r.pct < 100) { const b = el("button", "btn small", "Tập ▶"); b.onclick = () => go(r.go); row.append(b); } else row.append(el("span", "small", r.pct >= 100 ? "✓" : ""));
+      box.append(row);
+    }
+  }
   function drawStages() {
-    const show = prog().kid || prog().showStages;
-    $("stageCard").hidden = !show; $("showStages").checked = !!prog().showStages; $("showStages").parentElement.hidden = !!prog().kid;
+    const show = prog().kid;
+    $("stageCard").hidden = !show;
     if (!show) return;
     const st = C.stage(prog(), DB.items);
     $("stageHead").textContent = "🌱 Lộ trình 8 chặng · " + st.done + "/8";
@@ -73,7 +84,6 @@ const Cu = (() => {
       r.append(el("span", "tick", s.done ? "✓" : String(s.id)), t); box.append(r);
     }
   }
-  $("showStages").onchange = e => { prog().showStages = e.target.checked; save(); drawStages(); };
 
   /* ---------- Hỏi Cú ---------- */
   async function ask(qid, text) {
@@ -102,7 +112,7 @@ const Cu = (() => {
     if (perf.length) { const ul = el("ul", "small"); perf.forEach(i => ul.append(el("li", null, i.title + ": " + (i.perf ? "biểu diễn " + i.perf.best + "% " + "⭐".repeat(i.perf.stars) + (i.bpm ? " ở " + i.bpm + " BPM" : "") : "") + (i.tabBest ? " · tab " + i.tabBest + "%" : "")))); box.append(ul); }
     $("weekNote").textContent = "📅 " + C.weekNote(prog());
   }
-  function draw() { drawStages(); drawBook(); }
+  function draw() { drawMap(); drawStages(); drawBook(); }
   Tabs.on("today", draw);
   draw();
   return { draw, startSession, next, wrap, ask, go, get sess() { return sess; } };

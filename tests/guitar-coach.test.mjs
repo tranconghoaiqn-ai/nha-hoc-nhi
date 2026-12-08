@@ -156,3 +156,16 @@ test("0.4.0: 8 stages, habits with drills, the 15-minute session, Hỏi Cú rule
   assert.equal(C.levelsOf("nhi").length, 6);
   assert.equal(C.exercise(prog, "nhi", 3).notes.length, 32);
 });
+
+test("0.11.0: the grown-up's map of 7 areas", () => {
+  const prog = C.newProg();
+  let m = C.adultMap(prog, []);
+  assert.deepEqual(m.map(r => r.id), ["dieu", "rai", "chuyen", "intro", "amgiai", "hoaam", "solo"]);
+  assert.ok(m.every(r => r.pct === 0));
+  assert.deepEqual(m[0].go, { area: "ballad", n: 1 });
+  const good = { score: 95, pass: true, stars: 3, n: 4, lean: 0, extra: 0, bpm: 90, rows: Array(4).fill(0).map((_, i) => ({ hit: true, dev: 5, ok: true, tok: "X", slot: i })) };
+  C.record(prog, "ballad", 1, good);
+  assert.equal(prog.levels["ballad:1"].bpm, 90);
+  m = C.adultMap(prog, [S.item({ title: "Intro Am", tabBest: 90 })]);
+  assert.equal(m[0].have, 1); assert.equal(m[1].have, 1); assert.equal(m[3].have, 1);
+});

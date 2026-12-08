@@ -175,6 +175,7 @@ test("0.2.0: the learner's songs are there already; Cú plans today; a graded ta
   /* a real take from the fake microphone (one pluck a second): clicks scheduled, onsets heard and matched */
   const real = JSON.parse(await page.eval(G(`Runner.run({ melodic: false, slots: ["X","X","X","X"], meter: 4, sub: 1, bars: 2 }, 120).then(o => JSON.stringify({ n: o.res.n, hit: o.res.hit, extra: o.res.extra }))`)));
   assert.equal(real.n, 8); assert.ok(real.hit + real.extra >= 3, "plucks heard: " + JSON.stringify(real));
+  await until(G("Takes.has"), 5000);
 });
 
 test("0.3.0: clean chords, a song's tab graded, quizzes, chord shapes and colour chords, singing the key", { skip, timeout: 30000 }, async () => {
@@ -222,12 +223,25 @@ test("0.4.0: the 15-minute session, Hỏi Cú (rules without an account), the no
   for (let k = 0; k < 3; k++) { await page.eval(G("Practice.go(); 1")); await sleep(150); }
   await page.eval(G("Runner.inject = null; Tabs.show('today'); 1"));
   assert.match(await page.eval(G("document.getElementById('noteBook').textContent")), /quạt lên/);
-  await page.eval(G("document.getElementById('showStages').click(); 1"));
-  assert.equal(await page.eval(G("document.getElementById('stageCard').hidden")), false);
+  /* the grown-up's map of the 7 areas; the 8 stages are for children only */
+  assert.equal(await page.eval(G("document.querySelectorAll('#mapList .map-row').length")), 7);
+  assert.equal(await page.eval(G("document.getElementById('stageCard').hidden")), true);
+  /* speed ladder: Bolero level 3 was passed, so +5 goes above its tempo and the best tempo is kept */
+  await page.eval(G("Practice.openLevel('bolero', 3); document.getElementById('pPlus').click(); document.getElementById('pPlus').click(); Runner.inject = plan => plan.expected.map(e => e.t + 0.01); document.getElementById('pGo').click(); 1"));
+  await until(G("DB.prog.levels['bolero:3'].bpm === 60"));
+  assert.match(await page.eval(G("document.getElementById('pSlow').textContent")), /nhanh nhất đã qua: 60 BPM/);
+  await page.eval(G("Runner.inject = null; Tabs.show('today'); 1"));
+  /* quick style tagging */
+  await page.eval(G("Tabs.show('songs'); document.getElementById('tagBtn').click(); 1"));
+  const before = await page.eval(G("DB.items.filter(i => i.kind === 'song' && !i.styles.length).length"));
+  await page.eval(G("document.querySelector('#tagList .chip').click(); 1"));
+  assert.equal(await page.eval(G("DB.items.filter(i => i.kind === 'song' && !i.styles.length).length")), before - 1);
+  await page.eval(G("document.getElementById('tagClose').click(); Tabs.show('today'); 1"));
   await snap("gt17-today-cu");
   /* a child: Bin opens Guitar from the hub with ?child= */
   await page.eval("Play.leave(); 1"); await until("on('who')");
-  await page.eval("Play.open(CATALOG.get('guitar'), FAM.children[0]); 1");
+  /* the child mode is not in the catalog yet (grown-ups first); open it the way the hub would */
+  await page.eval("(() => { const g = { id: 'guitar', source: 'guitar', name: 'Guitar AI Tutor', short: 'Guitar', path: './games/guitar/', icon: '🎸' }; CATALOG.GAMES.push(g); Play.open(g, FAM.children[0]); return 1; })()");
   await until(G("typeof Cu !== 'undefined' && DB.prog.kid === true"));
   assert.match(await page.eval(G("document.getElementById('stageHead').textContent")), /8 chặng · 0\/8/);
   assert.equal(await page.eval(G("DB.items.length")), 0, "the grown-up's song book is not seeded for a child");
@@ -243,7 +257,7 @@ test("0.4.0: the 15-minute session, Hỏi Cú (rules without an account), the no
   await until(G("!/đang nghĩ/.test(document.getElementById('askReply').textContent)"), 25000);
   await snap("gt18-kid");
   await page.eval(G("Runner.inject = null; 1"));
-  await page.eval("Play.leave(); 1"); await until("on('kid') || on('who')");
+  await page.eval("Play.leave(); CATALOG.GAMES.pop(); 1"); await until("on('kid') || on('who')");
   /* back to Ba mẹ chơi for the rest */
   await page.eval("(async () => { Screens.openWho(); return 1; })()"); await until("on('who')");
   await page.eval("Play.openParent('games/guitar/'); 1");

@@ -11,6 +11,15 @@ https://<tài-khoản>.github.io/vuong-quoc-co-nhi/    Cờ Nhí (từ 1.4.2)
 https://<tài-khoản>.github.io/kana-nhi/             Kana Nhí (từ 0.2.1)
 ```
 
+## Bản 0.11.0: Guitar AI Tutor 0.5.0, tập trung cho người lớn
+
+- Guitar không còn trong danh sách trò chơi của bé (chế độ cho bé vẫn giữ trong mã, chưa mở). Người lớn vào qua "Ba mẹ chơi".
+- **Lộ trình 7 mảng** ở thẻ Hôm nay (theo kế hoạch cho người đã biết chơi): điệu đệm, rải và đi bass, chuyển kiểu đệm, intro/outro, âm giai và thế tay, hoà âm và luyện tai, solo. Mỗi mảng có thanh tiến độ và nút "Tập ▶" mở đúng bài tiếp theo.
+- **Thang tốc độ**: qua cấp rồi thì bấm +5 vượt tempo của cấp (tới 1,6 lần); app giữ BPM nhanh nhất đã qua cho từng cấp.
+- **🎧 Nghe lại lần vừa chơi**: app ghi tạm lần chơi để nghe lại ngay (chỉ trong trình duyệt, không lưu, không gửi đi).
+- **🏷 Gán điệu nhanh** trong Sổ bài: gán điệu cho các bài chưa có điệu chỉ bằng một chạm, để Cú giao đúng bài luyện.
+- Khởi động và bài luyện lỗi cho người lớn dùng âm giai, metronome và cấp quạt thay cho bài của người mới.
+
 ## Bản 0.10.0: Guitar AI Tutor 0.4.0, Cú dẫn buổi tập, lộ trình 8 chặng cho mẹ và bé
 
 - **Buổi tập 15 phút** (thẻ Hôm nay): Cú xếp 5 phần (lên dây 1', khởi động/ôn 3', bài mới 6', bài hát 4', tổng kết 1'), có đồng hồ, nút "Làm ▶" mở đúng chỗ, nhắc nghỉ tay khi quá 15 phút. Cuối buổi Cú nhận xét (AI nếu có, không thì theo luật).

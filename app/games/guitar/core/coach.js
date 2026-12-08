@@ -111,6 +111,7 @@ const GCoach = (() => {
     const before = AREAS().flatMap(a => levelsOf(a).map(m => state(prog, a, m) === "lock" ? key(a, m) : null)).filter(Boolean);
     const wasPassed = r.passes.length > 0;
     r.tries++; r.at = now; if (counted) r.best = Math.max(r.best, res.score);
+    if (counted && res.pass && res.bpm) r.bpm = Math.max(r.bpm || 0, res.bpm);
     let newDay = false;
     if (counted && res.pass && !r.passes.includes(dayKey(now))) { r.passes.push(dayKey(now)); newDay = true; }
     const ex = exercise(prog, area, n);
@@ -137,9 +138,9 @@ const GCoach = (() => {
     const ups = sum(x => x.miss.L || 0), late = sum(x => x.late), early = sum(x => x.early), extra = sum(x => x.extra);
     const strings = {}; L.forEach(x => (x.wrong || []).forEach(s => strings[s] = (strings[s] || 0) + 1));
     const badString = Object.entries(strings).sort((a, b) => b[1] - a[1])[0];
-    if (ups >= 4 && takes(x => x.miss.L) >= 2) out.push({ id: "ups", text: "Hay sót cú quạt lên (L): " + ups + " lần trong " + L.length + " lần chơi gần đây.", drill: { area: "nhi", n: 2 }, tip: "Tập móc đơn: tay đi xuống-lên đều như con lắc, quạt lên nhẹ nhưng phải chạm dây." });
-    if (late >= 6 && late > early * 2) out.push({ id: "late", text: "Tay hay vào trễ so với click (" + late + " cú lệch trễ quá 60 ms).", drill: { area: "nhi", n: 1 }, tip: "Đếm to 1-2-3-4, gảy ngay khi nghe click, đừng chờ nghe xong." });
-    if (early >= 6 && early > late * 2) out.push({ id: "early", text: "Tay hay vội trước click (" + early + " cú sớm quá 60 ms).", drill: { area: "nhi", n: 1 }, tip: "Thả lỏng vai, gảy đúng lúc click vang, giảm 10 BPM." });
+    if (ups >= 4 && takes(x => x.miss.L) >= 2) out.push({ id: "ups", text: "Hay sót cú quạt lên (L): " + ups + " lần trong " + L.length + " lần chơi gần đây.", drill: prog.kid ? { area: "nhi", n: 2 } : { area: "ballad", n: 3 }, tip: "Tập móc đơn: tay đi xuống-lên đều như con lắc, quạt lên nhẹ nhưng phải chạm dây." });
+    if (late >= 6 && late > early * 2) out.push({ id: "late", text: "Tay hay vào trễ so với click (" + late + " cú lệch trễ quá 60 ms).", drill: prog.kid ? { area: "nhi", n: 1 } : { tab: "metro" }, tip: "Đếm to 1-2-3-4, gảy ngay khi nghe click, đừng chờ nghe xong." });
+    if (early >= 6 && early > late * 2) out.push({ id: "early", text: "Tay hay vội trước click (" + early + " cú sớm quá 60 ms).", drill: prog.kid ? { area: "nhi", n: 1 } : { tab: "metro" }, tip: "Thả lỏng vai, gảy đúng lúc click vang, giảm 10 BPM." });
     if (extra >= 6) out.push({ id: "extra", text: "Hay có tiếng thừa ngoài mẫu (" + extra + " lần).", drill: null, tip: "Ô \"-\" là nghỉ: tay vẫn vung nhưng không chạm dây." });
     if (badString && badString[1] >= 3) out.push({ id: "string" + badString[0], text: "Dây " + badString[0] + " hay rè hoặc sai nốt (" + badString[1] + " lần).", drill: { area: "chord", n: 3 }, tip: "Dựng ngón cong, đè sát phím, không để thịt ngón chạm dây " + badString[0] + "." });
     return out;
@@ -268,6 +269,28 @@ const GCoach = (() => {
   function tuned(prog, seconds, now = Date.now()) { skill(prog, "tune", Math.max(40, Math.min(100, Math.round(100 - Math.max(0, seconds - 60) / 3))), now); }
   /* a quiz round: 10 questions -> % right feeds Hoà âm or Luyện tai */
   function quiz(prog, kind, right, total, now = Date.now()) { if (total) skill(prog, kind === "ear" ? "ear" : "harm", Math.round(100 * right / total), now); }
+  /* ---------- the grown-up's map: the 7 areas of the plan, each with progress and the next thing to do ---------- */
+  function adultMap(prog, items = []) {
+    const passedOf = (a, L) => L.filter(m => passed(prog, a, m)).length;
+    const styles = P.STYLES.map(s => s.id), styleDone = styles.reduce((x, a) => x + passedOf(a, [1, 2, 3, 4, 5]), 0);
+    const pickDone = styles.reduce((x, a) => x + passedOf(a, [1, 2]), 0) + passedOf("tech", [5, 6]);
+    const tabs = items.filter(i => (i.tabBest || 0) >= 85), soloTabs = tabs.filter(i => (i.styles || []).includes("Solo") || /solo/i.test(i.title));
+    const firstOpen = (a, L) => L.find(m => state(prog, a, m) === "open");
+    const nextStyle = () => { for (const a of styles) { const m = firstOpen(a, [1, 2, 3, 4, 5]); if (m) return { area: a, n: m }; } return null; };
+    const pct = (a, b) => Math.round(100 * Math.min(a, b) / b);
+    const rows = [
+      { id: "dieu", name: "Điệu đệm", what: "7 điệu × 5 cấp", have: styleDone, of: 35, go: nextStyle() },
+      { id: "rai", name: "Rải và đi bass", what: "rải 7 điệu, đổi bass, đi bass", have: pickDone, of: 16, go: (() => { for (const a of styles) { const m = firstOpen(a, [1, 2]); if (m) return { area: a, n: m }; } return !passed(prog, "tech", 5) ? { area: "tech", n: 5 } : { area: "tech", n: 6 }; })() },
+      { id: "chuyen", name: "Chuyển kiểu đệm", what: "rải sang quạt, xen kẽ, đổi thế 30 lần/phút", have: passedOf("tech", [1, 2, 3, 4]) + Math.min(2, Object.values(prog.changes || {}).filter(r => r.best >= 30).length), of: 6, go: firstOpen("tech", [1, 2, 3, 4]) ? { area: "tech", n: firstOpen("tech", [1, 2, 3, 4]) } : { changes: true } },
+      { id: "intro", name: "Intro và outro", what: "tab chấm từng nốt, đạt 85%", have: tabs.length - soloTabs.length, of: 5, go: { tab: "songs" } },
+      { id: "amgiai", name: "Âm giai và thế tay", what: "5 bài âm giai + 5 thế CAGED", have: passedOf("scale", levelsOf("scale")), of: levelsOf("scale").length, go: firstOpen("scale", levelsOf("scale")) ? { area: "scale", n: firstOpen("scale", levelsOf("scale")) } : null },
+      { id: "hoaam", name: "Hoà âm và luyện tai", what: "câu đố đạt 80%", have: ((skillV(prog, "harm") || 0) >= 80 ? 1 : 0) + ((skillV(prog, "ear") || 0) >= 80 ? 1 : 0), of: 2, go: { tab: "ear" } },
+      { id: "solo", name: "Solo", what: "tab bài solo đạt 85%", have: soloTabs.length, of: 3, go: { tab: "songs" } }
+    ];
+    rows.forEach(r => { r.pct = pct(r.have, r.of); });
+    return rows;
+  }
+
   /* ---------- the 8 stages for beginners (mother, child) ---------- */
   const changeBest = (prog, a, b) => Math.max(((prog.changes || {})[a + "-" + b] || {}).best || 0, ((prog.changes || {})[b + "-" + a] || {}).best || 0);
   const STAGES = [
@@ -291,7 +314,7 @@ const GCoach = (() => {
     const st = stage(prog, items), kid = !!prog.kid;
     const steps = [{ id: "tune", min: 1, title: "Lên dây", go: { tab: "tuner" } }];
     const review = lv.find(x => /^Ôn/.test(x.title)) || (habits(prog)[0] && habits(prog)[0].drill ? Object.assign({ title: "Luyện chỗ hay sai" }, habits(prog)[0].drill) : null);
-    steps.push(Object.assign({ id: "warm", min: 3, title: "Khởi động: " + (review ? review.title : "gảy dây buông theo phách") }, review ? { go: { area: review.area, n: review.n } } : { go: { area: "nhi", n: 1 } }));
+    steps.push(Object.assign({ id: "warm", min: 3, title: "Khởi động: " + (review ? review.title : kid ? "gảy dây buông theo phách" : "ngón 1-2-3-4") }, review ? { go: review.tab ? { tab: review.tab } : { area: review.area, n: review.n } } : { go: kid ? { area: "nhi", n: 1 } : { area: "scale", n: 1 } }));
     const main = kid && st.cur ? Object.assign({ title: "Chặng " + st.cur.id + ": " + st.cur.name }, { go: st.cur.go }) : lv.find(x => !/^Ôn/.test(x.title)) ? { title: lv.find(x => !/^Ôn/.test(x.title)).title, go: { area: lv.find(x => !/^Ôn/.test(x.title)).area, n: lv.find(x => !/^Ôn/.test(x.title)).n } } : { title: "Một phút đổi thế", go: { changes: true } };
     steps.push({ id: "new", min: 6, title: "Bài mới: " + main.title, go: main.go });
     steps.push({ id: "song", min: 4, title: song ? song.title : "Chơi một bài hát cho vui", go: song ? { song: song.itemId } : { tab: "songs" } });
@@ -343,7 +366,7 @@ const GCoach = (() => {
     const L = (prog.log || []).filter(x => now - x.at < 7 * DAY), passes = Object.values(prog.levels).filter(r => r.passes.some(d => now - new Date(d).getTime() < 7 * DAY)).length;
     return "7 ngày qua: tập " + days.length + " ngày, " + mins + " phút, " + L.length + " lần chơi có chấm, qua " + passes + " cấp." + (habits(prog)[0] ? " Cần chú ý: " + habits(prog)[0].text : "");
   }
-  const api = { NHI, STAGES, stage, session, wrapUp, ASK, answer, brief, summary, weekNote, habits, CHORDS, quiz, SKILLS, levelsOf, changes, tuned, QUESTIONS, SELF, DIRS, dayKey, newProg, key, state, passed, solid, exercise, levelName, skill, skillV, stale, record, addTime, streak, place, chordPairs, songStyle, songPlan, todayPlan, comment };
+  const api = { adultMap, NHI, STAGES, stage, session, wrapUp, ASK, answer, brief, summary, weekNote, habits, CHORDS, quiz, SKILLS, levelsOf, changes, tuned, QUESTIONS, SELF, DIRS, dayKey, newProg, key, state, passed, solid, exercise, levelName, skill, skillV, stale, record, addTime, streak, place, chordPairs, songStyle, songPlan, todayPlan, comment };
   if (typeof module !== "undefined") module.exports = api;
   return api;
 })();

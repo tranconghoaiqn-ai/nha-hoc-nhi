@@ -42,6 +42,10 @@
       <div id="sessSteps" class="steps"></div>
       <p id="sessNote"></p>
     </div>
+    <div class="card">
+      <h3>🗺 Lộ trình 7 mảng</h3>
+      <div id="mapList" class="map"></div>
+    </div>
     <div id="stageCard" class="card" hidden>
       <h3 id="stageHead">🌱 Lộ trình 8 chặng</h3>
       <div id="stageList" class="steps"></div>
@@ -60,7 +64,7 @@
       <div id="tSkills" class="skills"></div>
       <p class="small muted">✍ = tự đánh giá (app chưa nghe được). Kỹ năng đo bằng micro lâu 10 ngày không tập sẽ báo "cần ôn".</p>
       <button id="tPlaceBtn" class="btn">🧭 Kiểm tra trình độ</button>
-      <label class="check small"><input id="showStages" type="checkbox"> Hiện lộ trình 8 chặng cho người mới</label>
+
     </div>
     <div class="card">
       <h3>💬 Hỏi Cú</h3>
@@ -91,6 +95,7 @@
         <button id="pMinus" class="btn round">−5</button><b class="pill"><span id="pBpm">72</span> BPM</b><button id="pPlus" class="btn round">+5</button>
         <button id="pListen" class="btn">🔊 Nghe mẫu</button>
         <button id="pGo" class="btn primary big">▶ Bắt đầu</button>
+        <button class="btn take-play" hidden>🎧 Nghe lại lần vừa chơi</button>
       </div>
       <p id="pResult" class="result" aria-live="polite"></p>
       <p id="pComment"></p>
@@ -178,12 +183,18 @@
       <input id="q" type="search" placeholder="Tìm bài, điệu, ghi chú..." aria-label="Tìm">
       <button id="addBtn" class="btn">＋ Thêm</button>
       <label class="btn">📥 Nhập Excel<input id="xlsxFile" type="file" accept=".xlsx" hidden></label>
+      <button id="tagBtn" class="btn">🏷 Gán điệu nhanh</button>
     </div>
     <div class="row filters">
       <select id="fKind" aria-label="Loại"><option value="">Bài hát + bài học</option><option value="song">Bài hát</option><option value="lesson">Bài học</option></select>
       <select id="fStyle" aria-label="Điệu"></select>
       <select id="fStatus" aria-label="Trạng thái"></select>
       <span id="count" class="small muted"></span>
+    </div>
+    <div id="tagBox" class="card" hidden>
+      <div class="row between"><h3>🏷 Bài chưa có điệu</h3><button id="tagClose" class="btn small">Xong</button></div>
+      <p class="small muted">Chạm điệu cho từng bài. Có điệu thì Cú mới giao đúng bài luyện rải, quạt cho bài đó.</p>
+      <div id="tagList"></div>
     </div>
     <div id="list" class="list"></div>
     <div id="empty" class="card center" hidden>
