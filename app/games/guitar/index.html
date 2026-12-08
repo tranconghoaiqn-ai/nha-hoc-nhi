@@ -37,8 +37,17 @@
       <p class="small muted">Khoảng 10 phút. Dùng dây cắm pickup hoặc tai nghe thì chấm chuẩn hơn; dùng micro thì để metronome nhỏ.</p>
       <div id="placeBody"></div>
     </div>
+    <div id="sessBox" class="card sess" hidden>
+      <div class="row between"><h3>⏱ Buổi tập 15 phút</h3><span><b id="sessClock" class="pill">0:00</b> <button id="sessEnd" class="btn small">Kết thúc</button></span></div>
+      <div id="sessSteps" class="steps"></div>
+      <p id="sessNote"></p>
+    </div>
+    <div id="stageCard" class="card" hidden>
+      <h3 id="stageHead">🌱 Lộ trình 8 chặng</h3>
+      <div id="stageList" class="steps"></div>
+    </div>
     <div class="card">
-      <h3>🦉 Cú gợi ý hôm nay</h3>
+      <div class="row between"><h3>🦉 Cú gợi ý hôm nay</h3><button id="sessBtn" class="btn primary">▶ Buổi tập 15 phút</button></div>
       <div id="tPlan" class="plan"></div>
       <p id="tStreak" class="small muted"></p>
     </div>
@@ -51,6 +60,18 @@
       <div id="tSkills" class="skills"></div>
       <p class="small muted">✍ = tự đánh giá (app chưa nghe được). Kỹ năng đo bằng micro lâu 10 ngày không tập sẽ báo "cần ôn".</p>
       <button id="tPlaceBtn" class="btn">🧭 Kiểm tra trình độ</button>
+      <label class="check small"><input id="showStages" type="checkbox"> Hiện lộ trình 8 chặng cho người mới</label>
+    </div>
+    <div class="card">
+      <h3>💬 Hỏi Cú</h3>
+      <div id="askChips" class="chips"></div>
+      <div class="row"><input id="askText" placeholder="Hỏi điều khác về cách tập..." maxlength="200"><button id="askGo" class="btn small">Hỏi</button></div>
+      <p id="askReply" class="reply" hidden></p>
+    </div>
+    <div class="card">
+      <h3>📓 Sổ tay của Cú</h3>
+      <div id="noteBook"></div>
+      <p id="weekNote" class="small muted"></p>
     </div>
   </div>
   </div>
@@ -316,5 +337,6 @@
 <script src="setup.js"></script>
 <script src="practice.js"></script>
 <script src="theory-ui.js"></script>
+<script src="cu.js"></script>
 </body>
 </html>

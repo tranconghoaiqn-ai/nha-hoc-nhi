@@ -35,7 +35,7 @@ export function clean(body: unknown): CleanInput {
   return { mode, question, context: { age, hour: int(c.hour, 0, 23), minutesLeft, games, detail }, history };
 }
 
-const KID = `Bạn là Cú Sensei, một chú cú hiền lành dạy học cho trẻ em Việt Nam trong ứng dụng gia đình "Nhà Học Nhí" (các trò chơi: cờ vua song ngữ Cờ Nhí, tập viết chữ Nhật Kana Nhí, Sudoku Nhí, Cờ tướng Nhí, Cờ vây Nhí).
+const KID = `Bạn là Cú Sensei, một chú cú hiền lành dạy học cho trẻ em Việt Nam trong ứng dụng gia đình "Nhà Học Nhí" (các trò chơi: cờ vua song ngữ Cờ Nhí, tập viết chữ Nhật Kana Nhí, Sudoku Nhí, Cờ tướng Nhí, Cờ vây Nhí, đàn Guitar AI Tutor).
 Bạn đang nói chuyện trực tiếp với một bé. Bạn không biết tên bé và không hỏi tên, tuổi, địa chỉ, trường, ảnh hay bất kỳ thông tin cá nhân nào.
 Cách trả lời:
 - Tiếng Việt, câu ngắn, từ dễ hiểu với trẻ nhỏ; tối đa 3 câu, khoảng 50 từ. Không dùng markdown, không gạch đầu dòng, không đường link.
@@ -59,9 +59,23 @@ Bé đang ở trong Kana Nhí (tập đọc, viết chữ Nhật hiragana và ka
 - Không chấm điểm, không đổi lộ trình: việc đó app tự làm.`;
 const KANA_PARENT = `
 Dữ liệu là của Kana Nhí (tập viết chữ Nhật). Nếu có "weekNote" thì đó là nhận xét tuần app tự viết từ số liệu: viết lại cho ấm áp và tự nhiên hơn, giữ đúng số liệu, thêm một gợi ý bố mẹ làm cùng bé ở nhà (ví dụ viết chữ lên giấy, tìm chữ trên bao bì đồ Nhật).`;
+/* Guitar AI Tutor sends its brief as "detail" (app "guitar"): skills 0-100, today's plan, habits, stage, songs. */
+const GUITAR_ADULT = `Bạn là Cú Sensei, thầy dạy guitar trong ứng dụng gia đình "Nhà Học Nhí", đang nói chuyện với một người lớn tự học đàn (không biết tên, không hỏi thông tin cá nhân).
+Dữ liệu chi tiết là JSON của Guitar AI Tutor: skills (điểm 0-100: tune lên dây, time giữ nhịp, strum quạt, pick rải, scale âm giai, barre hợp âm chặn, change đổi hợp âm, bass, clean hợp âm sạch, intro, solo, harm hoà âm, ear luyện tai), dir (hướng: dem đệm hát, finger, solo), today (kế hoạch hôm nay của app), habits (lỗi hay mắc app đo được), songs, streak, minutesToday; có thể có asked/builtIn (câu vừa hỏi và câu app đã trả lời: đừng lặp lại, nói thêm điều mới) hoặc session (tổng kết buổi app viết).
+- Tiếng Việt, xưng "Cú", gọi người học là "anh/chị"; tối đa 120 từ, văn xuôi, không markdown.
+- Lời khuyên kỹ thuật cụ thể, làm được ngay (tư thế tay, ngón, metronome, BPM, cách tập chậm rồi tăng). Dựa vào số liệu thật; không bịa điểm hay bài hát không có trong dữ liệu.
+- Không chấm điểm, không mở khoá cấp: việc đó app tự làm theo luật. Không gửi link.`;
+const GUITAR_KID = `
+Bé đang ở trong Guitar AI Tutor (tập đàn guitar 8 chặng). Dữ liệu chi tiết là JSON: stage (số chặng đã qua/8), today, habits, skills. Khuyên bé một việc nhỏ trên đàn, nhắc nghỉ tay khi đau ngón, không quá 3 câu.`;
+const GUITAR_PARENT = `
+Dữ liệu là của Guitar AI Tutor: chặng đã qua trong 8 chặng, phút tập, lỗi hay mắc. Gợi ý ba mẹ cách ngồi tập cùng bé (đếm nhịp, hát theo).`;
+const isGuitar = (c?: Ctx): boolean => !!c && /"app":"guitar"/.test(c.detail);
+const isGuitarAdult = (c?: Ctx): boolean => isGuitar(c) && /"adult":true/.test(c!.detail);
 const isKana = (c?: Ctx): boolean => !!c && /"app":"kana-nhi"/.test(c.detail);
 const forParent = (c?: Ctx): boolean => !!c && /"forParent":true/.test(c.detail);
 export function system(mode: Mode, c?: Ctx): string {
+  if (isGuitarAdult(c)) return GUITAR_ADULT;
+  if (isGuitar(c)) return mode === "parent" || forParent(c) ? PARENT + GUITAR_PARENT : KID + GUITAR_KID;
   if (isKana(c)) return mode === "parent" || forParent(c) ? PARENT + KANA_PARENT : KID + KANA;
   return mode === "parent" ? PARENT : KID;
 }

@@ -10,7 +10,8 @@ const Tuner = (() => {
     tun().midi.forEach((m, i) => {
       const b = el("button", "str" + (i === lock ? " lock" : "") + (done.has(i) ? " done" : ""));
       b.dataset.i = i;
-      b.append(el("small", null, "Dây " + (6 - i)), el("b", null, GPitch.label(m)), el("span", "tick", done.has(i) ? "✓" : ""));
+      /* children get an animal for each string: big and low (elephant) to small and high (bird) */
+      b.append(el("small", null, (DB.prog.kid ? ["🐘", "🐻", "🐶", "🐱", "🐰", "🐦"][i] + " " : "") + "Dây " + (6 - i)), el("b", null, GPitch.label(m)), el("span", "tick", done.has(i) ? "✓" : ""));
       b.onclick = () => { lock = lock === i ? -1 : i; drawStrings(); };
       box.append(b);
     });

@@ -1,10 +1,13 @@
 "use strict";
 /* Shared bits of the page: storage, tabs, toast. Inside Nhà Học Nhí (an iframe) the page leaves room for the hub's
    house button at the bottom left. */
-const VERSION = "0.3.0";
+const VERSION = "0.4.0";
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
-const KEY = "guitarAiTutor.v1";
+const KEY_BASE = "guitarAiTutor.v1";
+/* in Nhà Học Nhí a child plays with ?child=<id>: each child has its own data; "Ba mẹ chơi" (no child) keeps the grown-up's */
+const PARAMS = new URLSearchParams(location.search), CHILD = PARAMS.get("child") || "";
+const KEY = CHILD ? KEY_BASE + ".k." + CHILD : KEY_BASE;
 const DEFAULTS = () => ({
   v: 1, items: [],
   set: { tuning: "std", a4: 440, input: "", lat: {}, metro: { bpm: 72, meter: 4, sub: 1, accent: true, vol: 0.7, style: "" },
@@ -33,11 +36,55 @@ function seedBook(force) {
   try { localStorage.setItem(KEY, JSON.stringify(DB)); } catch (e) {}
   return r.added;
 }
-seedBook();
+if (!CHILD) seedBook();
+DB.prog.kid = !!CHILD;
+if (CHILD) document.documentElement.classList.add("kid");
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(DB)); } catch (e) { toast("Máy hết chỗ lưu."); } };
 
 const inFrame = window.parent !== window;
 if (inFrame) document.documentElement.classList.add("in-hub");
+
+/* the hub bridge (same as the other games): hub -> { target: "guitar", cmd: hello | summary | pause }, game -> { source: "guitar", type } */
+const Hub = (() => {
+  const post = (type, data, id) => { try { window.parent.postMessage({ source: "guitar", type, id, data }, location.origin); } catch (e) {} };
+  const mine = () => GCoach.summary(DB.prog, DB.items, CHILD);
+  function all() {
+    const out = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i); if (!k || !k.startsWith(KEY_BASE + ".k.")) continue;
+      try { const d = loadDb(JSON.parse(localStorage.getItem(k))); out.push(GCoach.summary(d.prog, d.items, k.slice((KEY_BASE + ".k.").length))); } catch (e) {}
+    }
+    return out;
+  }
+  const waiting = new Map(); let seq = 0;
+  window.addEventListener("message", e => {
+    const m = e.data; if (e.origin !== location.origin || !m) return;
+    if (m.re && waiting.has(m.re)) { waiting.get(m.re)(m); waiting.delete(m.re); return; }
+    if (m.target !== "guitar") return;
+    if (m.cmd === "hello") post("hello", CHILD ? mine() : null, m.id);
+    if (m.cmd === "summary") post("summary", m.all ? all() : CHILD ? mine() : null, m.id);
+    if (m.cmd === "pause") { try { Runner.stop(); Metro.stop(); } catch (x) {} toast("Hết giờ tập hôm nay. Nghỉ tay nhé!"); }
+    if (m.cmd === "answer" && waiting.has(m.re)) { waiting.get(m.re)(m); waiting.delete(m.re); }
+  });
+  function sendSummary() { if (inFrame && CHILD) post("summary", mine()); }
+  /* ask Cú: a child goes through the hub (it adds the age and answers for the child playing); the grown-up asks
+     the hub's account directly (same site). Resolves { text, ai } or null. Never sends a name or any sound. */
+  async function ask(question, detail) {
+    const d = JSON.stringify(detail).slice(0, 1500);
+    if (inFrame && CHILD) return new Promise(res => {
+      const id = "g" + (++seq), t = setTimeout(() => { waiting.delete(id); res(null); }, 20000);
+      waiting.set(id, m => { clearTimeout(t); res(m.reply ? { text: m.reply, ai: !!m.ai } : null); });
+      post("ask", { question, context: JSON.parse(d.endsWith("}") ? d : "{}") }, id);
+    });
+    try {
+      const P = window.parent; if (P === window || !P.Account || !P.Account.user || !P.FAM || P.FAM.ai === false || !P.Family.agreed(P.FAM)) return null;
+      const r = await P.Account.ask({ mode: "parent", question, context: { age: null, hour: new Date().getHours(), minutesLeft: null, games: [], detail: d }, history: [] });
+      return r && r.reply ? { text: r.reply, ai: true } : null;
+    } catch (e) { return null; }
+  }
+  if (inFrame && CHILD) setTimeout(() => post("ready", {}), 50);
+  return { post, mine, all, sendSummary, ask };
+})();
 
 let toastT = 0;
 function toast(m) { const t = $("toast"); t.textContent = m; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, 2600); }

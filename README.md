@@ -11,6 +11,15 @@ https://<tài-khoản>.github.io/vuong-quoc-co-nhi/    Cờ Nhí (từ 1.4.2)
 https://<tài-khoản>.github.io/kana-nhi/             Kana Nhí (từ 0.2.1)
 ```
 
+## Bản 0.10.0: Guitar AI Tutor 0.4.0, Cú dẫn buổi tập, lộ trình 8 chặng cho mẹ và bé
+
+- **Buổi tập 15 phút** (thẻ Hôm nay): Cú xếp 5 phần (lên dây 1', khởi động/ôn 3', bài mới 6', bài hát 4', tổng kết 1'), có đồng hồ, nút "Làm ▶" mở đúng chỗ, nhắc nghỉ tay khi quá 15 phút. Cuối buổi Cú nhận xét (AI nếu có, không thì theo luật).
+- **Hỏi Cú**: 5 câu hỏi nhanh và câu tự do. Có sẵn câu trả lời theo luật từ số liệu của mình; khi đăng nhập và bật AI, Cú (Claude) nói thêm. AI chỉ nhận điểm kỹ năng, kế hoạch, lỗi hay mắc; không nhận tên, tên bài hát hay âm thanh.
+- **Sổ tay của Cú**: ghi 80 lần chơi gần nhất; tự nhận lỗi lặp lại (sót quạt lên, trễ/vội nhịp, tiếng thừa, dây hay rè) và giao bài luyện đúng chỗ; điểm biểu diễn và tab từng bài; nhận xét 7 ngày.
+- **Lộ trình 8 chặng** cho người mới (mẹ và bé): làm quen, giữ nhịp, chạy nốt, giai điệu đơn (Kìa con bướm vàng, Sao lấp lánh, Bài ca vui), hợp âm đầu tiên, chuyển hợp âm, quạt chả theo điệu, đệm hát trọn bài. Mỗi chặng qua bằng số đo thật. Người lớn bật xem được trong thẻ Hôm nay.
+- **Guitar cho bé** trong danh sách trò chơi của Nhà Học Nhí (không tự bật: ba mẹ chọn ở Góc phụ huynh → Các bé). Mỗi bé có dữ liệu riêng (`guitarAiTutor.v1.k.<childId>`), tuner có hình con vật cho từng dây, tính giờ chơi, gửi tóm tắt (chặng, phút tập, lỗi hay mắc) về góc phụ huynh, hỏi Cú qua hub.
+- Cú Sensei (supabase/functions/cu-sensei/prompt.ts) có thêm chế độ guitar: thầy dạy đàn cho người lớn, lời cho bé, gợi ý cho ba mẹ. **Cần deploy lại hàm cu-sensei** thì phần AI mới chạy; chưa deploy thì app dùng câu trả lời theo luật.
+
 ## Bản 0.9.2: Guitar AI Tutor 0.3.0, tab, âm giai, hoà âm, luyện tai
 
 - **Hợp âm sạch** (thẻ Luyện): 10 thế (Em, Am, C, G, D, E, Dm, A, F, Bm) có sơ đồ; gảy từng dây theo click, app nghe dây nào rè hoặc tắt và chỉ ra đúng dây.

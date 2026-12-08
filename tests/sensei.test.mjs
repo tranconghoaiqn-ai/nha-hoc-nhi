@@ -76,3 +76,11 @@ test("families' own keys: sealed per account, never readable with another accoun
   assert.ok(K.plausibleKey("anthropic", key)); assert.equal(K.plausibleKey("anthropic", "AIza" + "x".repeat(35)), false);
   assert.ok(K.plausibleKey("gemini", "AIza" + "x".repeat(35))); assert.equal(K.plausibleKey("anthropic", "sk-ant- with space " + "x".repeat(20)), false);
 });
+
+test("edge function prompt: Guitar AI Tutor gets its own teacher for the grown-up, kid and parent wording for children", () => {
+  const ctx = d => ({ age: null, hour: 20, minutesLeft: null, games: [], detail: JSON.stringify(d) });
+  assert.match(P.system("parent", ctx({ app: "guitar", adult: true })), /thầy dạy guitar/);
+  assert.match(P.system("kid", ctx({ app: "guitar", adult: false })), /Guitar AI Tutor \(tập đàn guitar 8 chặng\)/);
+  assert.match(P.system("parent", ctx({ app: "guitar", adult: false })), /ngồi tập cùng bé/);
+  assert.doesNotMatch(P.system("kid", ctx({ app: "kana-nhi" })), /tập đàn guitar 8 chặng/);
+});

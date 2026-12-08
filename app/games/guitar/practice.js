@@ -103,7 +103,7 @@ function lightSlot(box, ex, plan, t) {
 const Practice = (() => {
   let area = "ballad", level = 1, ex = null, bpm = 0, last = null;
   const ICON = { lock: "🔒", open: "○", pass: "✓", solid: "★" };
-  const areas = () => P.STYLES.map(s => ({ id: s.id, name: s.name })).concat({ id: "scale", name: "Âm giai" }, { id: "tech", name: "Kỹ thuật" }, { id: "chord", name: "Hợp âm sạch" });
+  const areas = () => P.STYLES.map(s => ({ id: s.id, name: s.name })).concat({ id: "scale", name: "Âm giai" }, { id: "tech", name: "Kỹ thuật" }, { id: "chord", name: "Hợp âm sạch" }, { id: "nhi", name: "Người mới" });
   function drawAreas() {
     const box = $("pAreas"); box.textContent = "";
     for (const a of areas()) {
@@ -182,11 +182,12 @@ const Practice = (() => {
     drawSlots($("pSlots"), ex, res.rows);
     $("pResult").textContent = "⭐".repeat(res.stars) + " " + res.score + "% · trúng " + res.ok + "/" + res.n + (res.avg != null ? " · lệch TB " + res.avg + " ms" : "") + (counted ? "" : " · tập chậm");
     $("pComment").textContent = "🦉 " + C.comment(res, ex) + (r.firstPass ? " Đã qua cấp! Hôm khác qua lần nữa là vững." : r.solidNow ? " Cấp này đã vững ★." : "") +
-      (r.unlocked.length ? " Mở: " + r.unlocked.map(k => { const [a, m] = k.split(":"); return (a === "scale" ? "Âm giai " : P.style(a).name + " ") + "cấp " + m; }).join(", ") + "." : "");
-    drawAreas(); drawLevels(); Today.draw();
+      (r.unlocked.length ? " Mở: " + r.unlocked.map(k => { const [a, m] = k.split(":"); return (areas().find(x => x.id === a) || { name: a }).name + " cấp " + m; }).join(", ") + "." : "");
+    drawAreas(); drawLevels(); Today.draw(); Hub.sendSummary(); if (typeof Cu !== "undefined") Cu.draw();
   }
   $("pGo").onclick = go;
   $("pListen").onclick = () => { const plan = planCache(); Demo.play(ex, plan); };
+  if (DB.prog.kid) area = "nhi";
   function openLevel(a, m) { area = a; Tabs.show("luyen"); drawAreas(); pick(m); }
   Tabs.on("luyen", () => { drawAreas(); if (!ex) pick(firstOpen(area)); else drawLevels(); });
   return { openLevel, go, get last() { return last; }, get ex() { return ex; }, pick };
@@ -347,14 +348,16 @@ const Today = (() => {
     plan.forEach((x, i) => {
       const r = el("div", "plan-row");
       const t = el("div"); t.append(el("b", null, (i + 1) + ". " + x.title), el("div", "small muted", x.why));
-      const b = el("button", "btn small primary", x.type === "placement" ? "Bắt đầu" : x.type === "song" ? "Mở bài" : "Luyện");
-      b.onclick = () => x.type === "placement" ? Place.open() : x.type === "song" ? (Tabs.show("songs"), Songs.open(x.itemId)) : Practice.openLevel(x.area, x.n);
+      const b = el("button", "btn small primary", x.type === "placement" ? "Bắt đầu" : x.type === "song" ? "Mở bài" : x.type === "stage" ? "Tập ▶" : "Luyện");
+      b.onclick = () => x.type === "stage" ? Cu.go(x.go) : x.type === "placement" ? Place.open() : x.type === "song" ? (Tabs.show("songs"), Songs.open(x.itemId)) : Practice.openLevel(x.area, x.n);
       r.append(t, b); box.append(r);
     });
     const d = $("tDirs"); d.textContent = "";
     for (const k of C.DIRS) { const b = el("button", "chip" + (p.dir === k.id ? " on" : ""), k.name); b.title = k.about; b.onclick = () => { p.dir = k.id; save(); draw(); }; d.append(b); }
     const sk = $("tSkills"); sk.textContent = "";
-    for (const s of C.SKILLS) {
+    $("tDirs").hidden = !!p.kid; $("tDirs").previousElementSibling.hidden = !!p.kid;
+    /* a child sees the 7 skills of the beginners' path */
+    for (const s of p.kid ? C.SKILLS.filter(k => ["tune", "time", "scale", "clean", "change", "strum", "pick"].includes(k.id)) : C.SKILLS) {
       const v = C.skillV(p, s.id), row = el("div", "skill");
       const bar = el("div", "bar"), fill = el("i"); fill.style.width = (v || 0) + "%"; bar.append(fill);
       row.append(el("span", null, s.name + (s.self ? " ✍" : "")), bar, el("small", "muted", v == null ? "chưa đo" : v + (C.stale(p, s.id) ? " · cần ôn" : "")));
@@ -362,6 +365,7 @@ const Today = (() => {
     }
     const today = p.days[C.dayKey()] || 0;
     $("tStreak").textContent = "🔥 " + C.streak(p) + " ngày liên tiếp · hôm nay " + Math.round(today / 60) + " phút";
+    $("tPlaceBtn").hidden = !!p.kid;
     $("tPlaceBtn").textContent = p.placed ? "↻ Kiểm tra lại trình độ" : "🧭 Kiểm tra trình độ";
   }
   $("tPlaceBtn").onclick = () => Place.open();

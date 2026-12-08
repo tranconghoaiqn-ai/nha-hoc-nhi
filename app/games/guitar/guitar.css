@@ -156,3 +156,11 @@ textarea.mono { font-family: ui-monospace, Menlo, Consolas, monospace; font-size
 .choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
 .choices .btn.good { background: #dff3e7; border-color: var(--green); } .choices .btn.bad { background: #fde2e4; border-color: var(--red); }
 button.kc { cursor: pointer; font: inherit; }
+
+/* 0.4.0: session, Hỏi Cú, stages */
+.sess { border-color: var(--amber); }
+.reply { white-space: pre-line; background: #fff; border: 2px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+.step > .tick { flex: none; width: 36px; height: 36px; border-radius: 50%; border: 2px solid var(--line); background: #fff; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; }
+.step.done > .tick { background: var(--green); border-color: var(--green); color: #fff; }
+.step.next > .tick { border-color: var(--blue); color: var(--blue); }
+html.kid .tn-note { color: var(--blue); }

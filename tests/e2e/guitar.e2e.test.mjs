@@ -208,6 +208,48 @@ test("0.3.0: clean chords, a song's tab graded, quizzes, chord shapes and colour
   await snap("gt16-chords-plus");
 });
 
+test("0.4.0: the 15-minute session, Hỏi Cú (rules without an account), the notebook; a child gets the 8 stages and the hub keeps the summary", { skip, timeout: 40000 }, async () => {
+  await page.eval(G("Tabs.show('today'); document.getElementById('sessBtn').click(); 1"));
+  assert.equal(await page.eval(G("document.querySelectorAll('#sessSteps .step').length")), 5);
+  for (let k = 0; k < 4; k++) await page.eval(G("Cu.next(); 1"));
+  await page.eval(G("Tabs.show('today'); 1"));
+  await page.eval(G("Cu.next(); 1"));
+  await until(G("/Hôm nay tập \\d+ phút/.test(document.getElementById('sessNote').textContent)"));
+  await page.eval(G("[...document.querySelectorAll('#askChips .chip')][0].click(); 1"));
+  await until(G("/Hôm nay:/.test(document.getElementById('askReply').textContent)"));
+  /* the notebook fills up after takes with the same mistake */
+  await page.eval(G("Runner.inject = plan => plan.expected.filter(e => e.tok !== 'L').map(e => e.t + 0.09); Practice.openLevel('ballad', 4); 1"));
+  for (let k = 0; k < 3; k++) { await page.eval(G("Practice.go(); 1")); await sleep(150); }
+  await page.eval(G("Runner.inject = null; Tabs.show('today'); 1"));
+  assert.match(await page.eval(G("document.getElementById('noteBook').textContent")), /quạt lên/);
+  await page.eval(G("document.getElementById('showStages').click(); 1"));
+  assert.equal(await page.eval(G("document.getElementById('stageCard').hidden")), false);
+  await snap("gt17-today-cu");
+  /* a child: Bin opens Guitar from the hub with ?child= */
+  await page.eval("Play.leave(); 1"); await until("on('who')");
+  await page.eval("Play.open(CATALOG.get('guitar'), FAM.children[0]); 1");
+  await until(G("typeof Cu !== 'undefined' && DB.prog.kid === true"));
+  assert.match(await page.eval(G("document.getElementById('stageHead').textContent")), /8 chặng · 0\/8/);
+  assert.equal(await page.eval(G("DB.items.length")), 0, "the grown-up's song book is not seeded for a child");
+  assert.match(await page.eval(G("document.getElementById('tPlan').textContent")), /Chặng 1: Làm quen/);
+  await page.eval(G("Tabs.show('tuner'); 1"));
+  assert.match(await page.eval(G("document.getElementById('strings').textContent")), /🐘/);
+  /* a graded take as the child; the hub keeps the summary */
+  await page.eval(G("Runner.inject = plan => plan.expected.map(e => e.t); Practice.openLevel('nhi', 1); Practice.go(); 1"));
+  await until(G("Practice.last && Practice.last.pass"));
+  await until("!!(Family.summary(FAM, 'guitar', FAM.children[0].id) && Family.summary(FAM, 'guitar', FAM.children[0].id).total === 8)");
+  /* Hỏi Cú goes through the hub for a child; without an account the hub answers with its own rules */
+  await page.eval(G("Tabs.show('today'); document.getElementById('askText').value = 'Con tập gì bây giờ?'; document.getElementById('askGo').click(); 1"));
+  await until(G("!/đang nghĩ/.test(document.getElementById('askReply').textContent)"), 25000);
+  await snap("gt18-kid");
+  await page.eval(G("Runner.inject = null; 1"));
+  await page.eval("Play.leave(); 1"); await until("on('kid') || on('who')");
+  /* back to Ba mẹ chơi for the rest */
+  await page.eval("(async () => { Screens.openWho(); return 1; })()"); await until("on('who')");
+  await page.eval("Play.openParent('games/guitar/'); 1");
+  await until(G("typeof Cu !== 'undefined' && DB.prog.kid === false"));
+});
+
 test("song book: Excel import, a song's sheet in another key and with a capo, chords tab", { skip, timeout: 30000 }, async () => {
   const b64 = Buffer.from(sampleBook()).toString("base64");
   await page.eval(G("DB.items = []; save(); Tabs.show('songs'); Songs.drawList(); 1"));

@@ -13,6 +13,17 @@ const GCoach = (() => {
   const T = (typeof GTheory !== "undefined") ? GTheory : require("./theory.js");
   /* clean chords: pluck each string of the shape, the app hears which one buzzes or is muted */
   const CHORDS = ["Em", "Am", "C", "G", "D", "E", "Dm", "A", "F", "Bm"];
+  /* the beginners' exercises (mother and child): open strings on the beat, then eighths, three folk/children's tunes
+     on strings 1-3 (public domain), the pop strum. Played in order. */
+  const sp = x => x.split(" ");
+  const NHI = [
+    { name: "Gảy dây buông theo phách", slots: "X X X X", meter: 4, sub: 1, bpm: 70, kind: "time" },
+    { name: "Móc đơn: hai cú mỗi phách", slots: "X X X X X X X X", meter: 4, sub: 2, bpm: 70, kind: "time" },
+    { name: "Kìa con bướm vàng", notes: sp("2:1 2:3 1:0 2:1 2:1 2:3 1:0 2:1 1:0 1:1 1:3 1:0 1:1 1:3 1:3 1:5 1:3 1:1 1:0 2:1 1:3 1:5 1:3 1:1 1:0 2:1 2:1 3:0 2:1 2:1 3:0 2:1"), bpm: 80, kind: "scale" },
+    { name: "Sao lấp lánh (Twinkle)", notes: sp("2:1 2:1 1:3 1:3 1:5 1:5 1:3 1:1 1:1 1:0 1:0 2:3 2:3 2:1"), bpm: 70, kind: "scale" },
+    { name: "Bài ca vui (Ode to Joy)", notes: sp("1:0 1:0 1:1 1:3 1:3 1:1 1:0 2:3 2:1 2:1 2:3 1:0 1:0 2:3 2:3"), bpm: 80, kind: "scale" },
+    { name: "Quạt Pop X - X L - L X L", slots: "X - X L - L X L", meter: 4, sub: 2, bpm: 70, kind: "strum", bars: 8 }
+  ];
   const DAY = 864e5;
   const dayKey = (t = Date.now()) => { const d = new Date(t); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
   const SKILLS = [
@@ -35,14 +46,14 @@ const GCoach = (() => {
   const newProg = () => ({ placed: null, self: {}, skills: {}, levels: {}, custom: {}, days: {}, dir: null });
 
   /* ---------- levels ---------- */
-  const AREAS = () => P.STYLES.map(s => s.id).concat("scale", "tech", "chord");
+  const AREAS = () => P.STYLES.map(s => s.id).concat("scale", "tech", "chord", "nhi");
   const key = (area, n) => area + ":" + n;
   const rec = (prog, area, n) => prog.levels[key(area, n)] || null;
   const passed = (prog, area, n) => { const r = rec(prog, area, n); return !!(r && r.passes && r.passes.length); };
   const solid = (prog, area, n) => { const r = rec(prog, area, n); return !!(r && r.passes && new Set(r.passes).size >= 2); };
   function needs(area, n) {
     if (area === "tech" || area === "chord") return [];
-    if (area === "scale") return n > 1 ? [n - 1] : [];
+    if (area === "scale" || area === "nhi") return n > 1 ? [n - 1] : [];
     return { 1: [], 2: [1], 3: [], 4: [3], 5: [2, 4] }[n] || [];
   }
   function state(prog, area, n) {
@@ -52,6 +63,11 @@ const GCoach = (() => {
   }
   /* what one level asks for: pattern (or notes), tempo, meter */
   function exercise(prog, area, n) {
+    if (area === "nhi") {
+      const e = NHI[n - 1]; if (!e) return null;
+      if (e.notes) return { area, n, melodic: true, name: e.name, notes: e.notes, bpm: e.bpm, meter: 4, sub: 1, kind: e.kind };
+      return { area, n, melodic: false, name: e.name, kind: e.kind, text: e.slots, slots: P.parse(e.slots), meter: e.meter, sub: e.sub, bpm: e.bpm, bars: e.bars || 4 };
+    }
     if (area === "chord") {
       const c = CHORDS[n - 1]; if (!c) return null;
       return { area, n, melodic: true, name: "Hợp âm " + c + " (gảy từng dây)", chord: c, notes: T.shapeTab(c), bpm: 50, meter: 4, sub: 1, kind: "clean" };
@@ -71,9 +87,9 @@ const GCoach = (() => {
     return { area, n, melodic: false, name: st.name + " · " + L.name, style: st, kind: L.kind === "adv" ? "strum" : L.kind,
       text, slots: P.parse(text), meter: st.meter, sub: st.sub, bpm: Math.round(st.bpm * L.speed), bars: 4 };
   }
-  const levelName = (area, n) => area === "scale" ? (P.SCALES[n - 1] || {}).name : area === "tech" ? (P.TECH[n - 1] || {}).name : area === "chord" ? CHORDS[n - 1] : (P.LEVELS[n - 1] || {}).name;
+  const levelName = (area, n) => area === "scale" ? (P.SCALES[n - 1] || {}).name : area === "tech" ? (P.TECH[n - 1] || {}).name : area === "chord" ? CHORDS[n - 1] : area === "nhi" ? (NHI[n - 1] || {}).name : (P.LEVELS[n - 1] || {}).name;
   const range = n => Array.from({ length: n }, (_, i) => i + 1);
-  const levelsOf = area => area === "tech" ? range(P.TECH.length) : area === "scale" ? range(P.SCALES.length) : area === "chord" ? range(CHORDS.length) : [1, 2, 3, 4, 5];
+  const levelsOf = area => area === "tech" ? range(P.TECH.length) : area === "scale" ? range(P.SCALES.length) : area === "chord" ? range(CHORDS.length) : area === "nhi" ? range(NHI.length) : [1, 2, 3, 4, 5];
 
   /* ---------- skills ---------- */
   function skill(prog, id, value, now = Date.now()) {
@@ -103,8 +119,30 @@ const GCoach = (() => {
     const timing = res.n ? Math.round(100 * res.rows.filter(x => x.hit && Math.abs(x.dev) <= 60).length / res.n) : 0;
     skill(prog, "time", timing, now);
     addTime(prog, seconds, now);
+    logTake(prog, area, n, res, ex, now);
     const unlocked = before.filter(kk => { const [a, m] = kk.split(":"); return state(prog, a, +m) !== "lock"; });
     return { firstPass: newDay && !wasPassed, solidNow: newDay && wasPassed && solid(prog, area, n), unlocked };
+  }
+  /* the notebook: the last 80 takes, each with what went wrong */
+  function logTake(prog, area, n, res, ex, now) {
+    const miss = {}; res.rows.filter(r => !r.hit).forEach(r => miss[r.tok] = (miss[r.tok] || 0) + 1);
+    const wrong = res.rows.filter(r => r.hit && r.note === false).map(r => r.tok.split(":")[0]);
+    const late = res.rows.filter(r => r.hit && r.dev > 60).length, early = res.rows.filter(r => r.hit && r.dev < -60).length;
+    prog.log = (prog.log || []).concat({ at: now, area, n, score: res.score, lean: res.lean, miss, wrong, late, early, extra: res.extra, kind: ex ? ex.kind : "" }).slice(-80);
+  }
+  /* habits that keep coming back over the last 15 takes, each with the drill that works on it */
+  function habits(prog) {
+    const L = (prog.log || []).slice(-15); if (L.length < 3) return [];
+    const out = [], sum = f => L.reduce((a, x) => a + f(x), 0), takes = f => L.filter(f).length;
+    const ups = sum(x => x.miss.L || 0), late = sum(x => x.late), early = sum(x => x.early), extra = sum(x => x.extra);
+    const strings = {}; L.forEach(x => (x.wrong || []).forEach(s => strings[s] = (strings[s] || 0) + 1));
+    const badString = Object.entries(strings).sort((a, b) => b[1] - a[1])[0];
+    if (ups >= 4 && takes(x => x.miss.L) >= 2) out.push({ id: "ups", text: "Hay sót cú quạt lên (L): " + ups + " lần trong " + L.length + " lần chơi gần đây.", drill: { area: "nhi", n: 2 }, tip: "Tập móc đơn: tay đi xuống-lên đều như con lắc, quạt lên nhẹ nhưng phải chạm dây." });
+    if (late >= 6 && late > early * 2) out.push({ id: "late", text: "Tay hay vào trễ so với click (" + late + " cú lệch trễ quá 60 ms).", drill: { area: "nhi", n: 1 }, tip: "Đếm to 1-2-3-4, gảy ngay khi nghe click, đừng chờ nghe xong." });
+    if (early >= 6 && early > late * 2) out.push({ id: "early", text: "Tay hay vội trước click (" + early + " cú sớm quá 60 ms).", drill: { area: "nhi", n: 1 }, tip: "Thả lỏng vai, gảy đúng lúc click vang, giảm 10 BPM." });
+    if (extra >= 6) out.push({ id: "extra", text: "Hay có tiếng thừa ngoài mẫu (" + extra + " lần).", drill: null, tip: "Ô \"-\" là nghỉ: tay vẫn vung nhưng không chạm dây." });
+    if (badString && badString[1] >= 3) out.push({ id: "string" + badString[0], text: "Dây " + badString[0] + " hay rè hoặc sai nốt (" + badString[1] + " lần).", drill: { area: "chord", n: 3 }, tip: "Dựng ngón cong, đè sát phím, không để thịt ngón chạm dây " + badString[0] + "." });
+    return out;
   }
   function addTime(prog, sec, now = Date.now()) { if (sec > 0) { const d = dayKey(now); prog.days[d] = (prog.days[d] || 0) + Math.round(sec); } }
   function streak(prog, now = Date.now()) {
@@ -161,11 +199,17 @@ const GCoach = (() => {
   /* ---------- today ---------- */
   function todayPlan(prog, items, now = Date.now()) {
     const out = [];
+    if (prog.kid) {
+      const st = stage(prog, items);
+      if (st.cur) out.push({ type: "stage", go: st.cur.go, title: "Chặng " + st.cur.id + ": " + st.cur.name, why: "Mốc qua chặng: " + st.cur.test + "." });
+      const h = habits(prog)[0]; if (h && h.drill) out.push({ type: "level", area: h.drill.area, n: h.drill.n, title: "Luyện chỗ hay sai", why: h.tip });
+      return out;
+    }
     if (!prog.placed) out.push({ type: "placement", title: "Kiểm tra trình độ (10 phút)", why: "Để Cú biết anh/chị đang ở đâu và mở sẵn các cấp đã vững." });
     /* a level passed once on another day: play it again to make it solid */
     const review = Object.entries(prog.levels).filter(([k, r]) => r.passes.length && new Set(r.passes).size < 2 && !r.passes.includes(dayKey(now)))
       .sort((a, b) => a[1].at - b[1].at)[0];
-    if (review) { const [a, n] = review[0].split(":"); out.push({ type: "level", area: a, n: +n, title: "Ôn: " + (a === "scale" ? "" : P.style(a).name + " · ") + levelName(a, +n), why: "Qua lần hai vào hôm khác là \"vững\"." }); }
+    if (review) { const [a, n] = review[0].split(":"); out.push({ type: "level", area: a, n: +n, title: "Ôn: " + (P.style(a) ? P.style(a).name + " · " : "") + levelName(a, +n), why: "Qua lần hai vào hôm khác là \"vững\"." }); }
     /* the weakest measured skill, in the learner's direction */
     const want = prog.dir === "solo" ? ["scale", "time", "pick"] : prog.dir === "finger" ? ["pick", "time", "scale"] : ["strum", "pick", "time"];
     const weak = want.filter(id => skillV(prog, id) != null).sort((a, b) => skillV(prog, a) - skillV(prog, b))[0] || want[0];
@@ -176,7 +220,7 @@ const GCoach = (() => {
     if (kindLevels) for (const a of styleOrder) { const n = kindLevels.find(m => state(prog, a, m) === "open"); if (n) { next = { area: a, n }; break; } }
     if (!next) { const n = [1, 2, 3, 4, 5].find(m => state(prog, "scale", m) === "open"); if (n) next = { area: "scale", n }; }
     if (next && !(review && review[0] === key(next.area, next.n)))
-      out.push({ type: "level", area: next.area, n: next.n, title: (next.area === "scale" ? "" : P.style(next.area).name + " · ") + levelName(next.area, next.n),
+      out.push({ type: "level", area: next.area, n: next.n, title: (P.style(next.area) ? P.style(next.area).name + " · " : "") + levelName(next.area, next.n),
         why: skillV(prog, weak) != null ? "Kỹ năng " + SKILLS.find(s => s.id === weak).name.toLowerCase() + " đang thấp nhất (" + skillV(prog, weak) + "/100)." :
           next.area !== "scale" && songStyles.includes(next.area) ? "Điệu của bài anh/chị đang muốn học." : "Bắt đầu từ cấp đang mở." });
     /* one song in progress: its next step */
@@ -224,7 +268,82 @@ const GCoach = (() => {
   function tuned(prog, seconds, now = Date.now()) { skill(prog, "tune", Math.max(40, Math.min(100, Math.round(100 - Math.max(0, seconds - 60) / 3))), now); }
   /* a quiz round: 10 questions -> % right feeds Hoà âm or Luyện tai */
   function quiz(prog, kind, right, total, now = Date.now()) { if (total) skill(prog, kind === "ear" ? "ear" : "harm", Math.round(100 * right / total), now); }
-  const api = { CHORDS, quiz, SKILLS, levelsOf, changes, tuned, QUESTIONS, SELF, DIRS, dayKey, newProg, key, state, passed, solid, exercise, levelName, skill, skillV, stale, record, addTime, streak, place, chordPairs, songStyle, songPlan, todayPlan, comment };
+  /* ---------- the 8 stages for beginners (mother, child) ---------- */
+  const changeBest = (prog, a, b) => Math.max(((prog.changes || {})[a + "-" + b] || {}).best || 0, ((prog.changes || {})[b + "-" + a] || {}).best || 0);
+  const STAGES = [
+    { id: 1, name: "Làm quen", goal: "Cầm đàn, tên 6 dây, tự lên dây", test: "Tự lên đủ 6 dây (thẻ Lên dây)", done: p => !!p.skills.tune, go: { tab: "tuner" } },
+    { id: 2, name: "Giữ nhịp tay phải", goal: "Gảy đúng phách, đếm 1-2-3-4", test: "Qua 2 bài nhịp (85%)", done: p => passed(p, "nhi", 1) && passed(p, "nhi", 2), go: { area: "nhi", n: 1 } },
+    { id: 3, name: "Chạy nốt", goal: "Mỗi ngón một phím", test: "Qua bài ngón 1-2-3-4", done: p => passed(p, "scale", 1), go: { area: "scale", n: 1 } },
+    { id: 4, name: "Giai điệu đơn", goal: "Chơi bài quen trên dây 1, 2, 3", test: "Qua 3 bài giai điệu", done: p => [3, 4, 5].every(m => passed(p, "nhi", m)), go: { area: "nhi", n: 3 } },
+    { id: 5, name: "Hợp âm đầu tiên", goal: "Em, Am, C, G, D, E vang đủ dây", test: "6 hợp âm sạch", done: p => [1, 2, 3, 4, 5, 6].every(m => passed(p, "chord", m)), go: { area: "chord", n: 1 } },
+    { id: 6, name: "Chuyển hợp âm", goal: "Đổi thế không dừng nhịp", test: "30 lần/phút cho Em-Am, C-G, G-D", done: p => changeBest(p, "Em", "Am") >= 30 && changeBest(p, "C", "G") >= 30 && changeBest(p, "G", "D") >= 30, go: { changes: true } },
+    { id: 7, name: "Quạt chả theo điệu", goal: "Quạt đúng mẫu và đúng phách", test: "Quạt Pop, Ballad, Valse, Slow rock, Bolero", done: p => passed(p, "nhi", 6) && ["ballad", "valse", "slowrock", "bolero"].every(a => passed(p, a, 3)), go: { area: "nhi", n: 6 } },
+    { id: 8, name: "Đệm hát trọn bài", goal: "Ghép hợp âm, điệu và lời", test: "Một bài Biểu diễn đạt 2 sao", done: (p, items) => (items || []).some(i => i.perf && i.perf.stars >= 2), go: { tab: "songs" } }
+  ];
+  function stage(prog, items) {
+    const done = STAGES.filter(s => s.done(prog, items)).length, cur = STAGES.find(s => !s.done(prog, items)) || null;
+    return { done, total: STAGES.length, cur, list: STAGES.map(s => ({ id: s.id, name: s.name, goal: s.goal, test: s.test, go: s.go, done: s.done(prog, items), now: s === cur })) };
+  }
+
+  /* ---------- the 15-minute session ---------- */
+  function session(prog, items, now = Date.now()) {
+    const t = todayPlan(prog, items, now), lv = t.filter(x => x.type === "level"), song = t.find(x => x.type === "song");
+    const st = stage(prog, items), kid = !!prog.kid;
+    const steps = [{ id: "tune", min: 1, title: "Lên dây", go: { tab: "tuner" } }];
+    const review = lv.find(x => /^Ôn/.test(x.title)) || (habits(prog)[0] && habits(prog)[0].drill ? Object.assign({ title: "Luyện chỗ hay sai" }, habits(prog)[0].drill) : null);
+    steps.push(Object.assign({ id: "warm", min: 3, title: "Khởi động: " + (review ? review.title : "gảy dây buông theo phách") }, review ? { go: { area: review.area, n: review.n } } : { go: { area: "nhi", n: 1 } }));
+    const main = kid && st.cur ? Object.assign({ title: "Chặng " + st.cur.id + ": " + st.cur.name }, { go: st.cur.go }) : lv.find(x => !/^Ôn/.test(x.title)) ? { title: lv.find(x => !/^Ôn/.test(x.title)).title, go: { area: lv.find(x => !/^Ôn/.test(x.title)).area, n: lv.find(x => !/^Ôn/.test(x.title)).n } } : { title: "Một phút đổi thế", go: { changes: true } };
+    steps.push({ id: "new", min: 6, title: "Bài mới: " + main.title, go: main.go });
+    steps.push({ id: "song", min: 4, title: song ? song.title : "Chơi một bài hát cho vui", go: song ? { song: song.itemId } : { tab: "songs" } });
+    steps.push({ id: "wrap", min: 1, title: "Cú tổng kết" });
+    return steps;
+  }
+  /* what Cú says at the end of a session (rule-based; the AI may rewrite it) */
+  function wrapUp(prog, sinceMs, now = Date.now()) {
+    const L = (prog.log || []).filter(x => x.at >= sinceMs);
+    const mins = Math.round(((prog.days[dayKey(now)] || 0)) / 60);
+    if (!L.length) return "Hôm nay tập " + mins + " phút. Lần sau chơi ít nhất một bài có chấm điểm để Cú theo dõi tiến bộ nhé.";
+    const best = L.slice().sort((a, b) => b.score - a.score)[0], h = habits(prog)[0];
+    return "Hôm nay tập " + mins + " phút, " + L.length + " lần chơi, tốt nhất " + best.score + "% (" + (best.area === "scale" ? "âm giai" : best.area) + "). " +
+      (h ? "Buổi sau tập riêng: " + h.tip : "Buổi sau tăng thêm 5 BPM cho bài đã qua.") + " Nhớ nghỉ tay nếu đầu ngón đau.";
+  }
+
+  /* ---------- Hỏi Cú: rule-based answers (used when the AI is not available) ---------- */
+  const ASK = [
+    { id: "today", q: "Hôm nay tập gì?" }, { id: "late", q: "Sao tay hay lệch nhịp?" }, { id: "buzz", q: "Tập gì để hết rè?" },
+    { id: "song", q: "Bài nào hợp với mình?" }, { id: "fast", q: "Làm sao đánh nhanh hơn?" }
+  ];
+  function answer(prog, qid, items = []) {
+    const h = habits(prog), weak = SKILLS.filter(s => skillV(prog, s.id) != null).sort((a, b) => skillV(prog, a.id) - skillV(prog, b.id))[0];
+    if (qid === "today") { const t = todayPlan(prog, items); return t.length ? "Hôm nay: " + t.map(x => x.title).join("; ") + "." : "Ôn lại một điệu đã qua rồi đệm một bài cho vui."; }
+    if (qid === "late") { const x = h.find(y => y.id === "late" || y.id === "early"); return x ? x.text + " " + x.tip : "Nhịp đang ổn. Muốn chắc hơn: bật metronome, gõ chân theo phách, đếm thành tiếng khi đánh."; }
+    if (qid === "buzz") { const x = h.find(y => /^string/.test(y.id)); return (x ? x.text + " " : "") + "Ngón đè sát phím (gần thanh sắt), dựng ngón cong, móng tay cắt ngắn, ngón cái sau cần đàn. Tập ở Luyện → Hợp âm sạch, gảy từng dây."; }
+    if (qid === "song") { const st = items.filter(i => i.kind === "song" && i.status === "can").map(i => i.title).slice(0, 3); return st.length ? "Các bài đang ở mức \"Có thể học\": " + st.join(", ") + ". Chọn bài có điệu anh/chị đã qua cấp quạt." : "Chọn bài có điệu đã qua cấp quạt chậm, tone dễ (C, G, Am, Em) hoặc dùng capo."; }
+    if (qid === "fast") return "Tăng tốc từng bước: chơi đạt 85% thì +5 BPM (thẻ Nhịp → Tập tăng tốc). Tay thả lỏng, gảy nhỏ biên độ." + (weak ? " Kỹ năng thấp nhất lúc này: " + weak.name.toLowerCase() + "." : "");
+    return "Cú chưa có câu trả lời sẵn cho câu này. Khi có mạng và AI, Cú sẽ trả lời chi tiết hơn.";
+  }
+  /* the compact brief the AI gets: no name, no audio */
+  function brief(prog, items = [], extra = {}) {
+    const sk = {}; SKILLS.forEach(s => { const v = skillV(prog, s.id); if (v != null) sk[s.id] = v; });
+    const st = stage(prog, items);
+    return Object.assign({ app: "guitar", adult: !prog.kid, dir: prog.dir, skills: sk, stage: prog.kid ? st.done + "/8" : undefined,
+      today: todayPlan(prog, items).map(x => x.title).slice(0, 3), habits: habits(prog).map(h => h.text).slice(0, 3),
+      streak: streak(prog), minutesToday: Math.round((prog.days[dayKey()] || 0) / 60),
+      songs: { ok: items.filter(i => i.kind === "song" && (i.status === "ok" || i.status === "known")).length, learning: items.filter(i => i.kind === "song" && i.status === "can").length } }, extra);
+  }
+  /* the hub's summary of one learner (parent corner) */
+  function summary(prog, items, childId, now = Date.now()) {
+    const st = stage(prog, items), week = Object.entries(prog.days).filter(([d]) => now - new Date(d).getTime() < 7 * DAY).reduce((a, [, v]) => a + v, 0);
+    return { childId, minutesToday: Math.round((prog.days[dayKey(now)] || 0) / 60), minutesWeek: Math.round(week / 60), streak: streak(prog, now),
+      done: st.done, total: st.total, label: st.cur ? "Chặng " + st.cur.id + ": " + st.cur.name : "Xong 8 chặng", next: st.cur ? st.cur.test : "", weak: habits(prog).map(h => h.text.split(" (")[0].split(":")[0]).slice(0, 3) };
+  }
+  /* weekly note for the learner (and parents) */
+  function weekNote(prog, now = Date.now()) {
+    const days = Object.entries(prog.days).filter(([d]) => now - new Date(d).getTime() < 7 * DAY), mins = Math.round(days.reduce((a, [, v]) => a + v, 0) / 60);
+    const L = (prog.log || []).filter(x => now - x.at < 7 * DAY), passes = Object.values(prog.levels).filter(r => r.passes.some(d => now - new Date(d).getTime() < 7 * DAY)).length;
+    return "7 ngày qua: tập " + days.length + " ngày, " + mins + " phút, " + L.length + " lần chơi có chấm, qua " + passes + " cấp." + (habits(prog)[0] ? " Cần chú ý: " + habits(prog)[0].text : "");
+  }
+  const api = { NHI, STAGES, stage, session, wrapUp, ASK, answer, brief, summary, weekNote, habits, CHORDS, quiz, SKILLS, levelsOf, changes, tuned, QUESTIONS, SELF, DIRS, dayKey, newProg, key, state, passed, solid, exercise, levelName, skill, skillV, stale, record, addTime, streak, place, chordPairs, songStyle, songPlan, todayPlan, comment };
   if (typeof module !== "undefined") module.exports = api;
   return api;
 })();

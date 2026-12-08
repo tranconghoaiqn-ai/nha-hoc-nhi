@@ -12,7 +12,7 @@ const Screens = (() => {
     drawAv();
     const games = el("div", "game-checks");
     for (const g of CATALOG.GAMES) {
-      const l = el("label", "check"), cb = el("input"); cb.type = "checkbox"; cb.value = g.id; cb.checked = c ? c.games.includes(g.id) : true;
+      const l = el("label", "check"), cb = el("input"); cb.type = "checkbox"; cb.value = g.id; cb.checked = c ? c.games.includes(g.id) : !g.optIn;
       l.append(cb, el("span", "gi", g.icon), el("span", null, g.name)); games.append(l);
     }
     const age = el("select"); age.id = "kfAge";

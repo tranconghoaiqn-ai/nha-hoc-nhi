@@ -127,3 +127,32 @@ test("0.3.0: chord shapes, tabs, CAGED boxes, quizzes, clean-chord comments", as
   assert.match(C.comment(r, ex), /Dây 2 chưa vang/);
   C.quiz(prog, "ear", 7, 10); assert.equal(prog.skills.ear.v, 70);
 });
+
+test("0.4.0: 8 stages, habits with drills, the 15-minute session, Hỏi Cú rules, hub summary, brief has no name", () => {
+  const prog = C.newProg(); prog.kid = true;
+  let st = C.stage(prog, []);
+  assert.equal(st.done, 0); assert.equal(st.cur.id, 1);
+  C.tuned(prog, 90);
+  const good = { score: 95, pass: true, stars: 3, n: 4, lean: 0, extra: 0, rows: Array(4).fill(0).map((_, i) => ({ hit: true, dev: 5, ok: true, tok: "X", slot: i })) };
+  C.record(prog, "nhi", 1, good); C.record(prog, "nhi", 2, good);
+  st = C.stage(prog, []); assert.equal(st.done, 2); assert.equal(st.cur.name, "Chạy nốt");
+  assert.equal(C.todayPlan(prog, [])[0].type, "stage");
+  /* missed up-strums again and again -> a habit with a drill */
+  const bad = { score: 50, pass: false, stars: 0, n: 6, lean: 80, extra: 0, rows: [
+    { hit: true, dev: 90, ok: false, tok: "X", slot: 0 }, { hit: false, tok: "L", slot: 1 }, { hit: true, dev: 85, ok: false, tok: "X", slot: 2 },
+    { hit: false, tok: "L", slot: 3 }, { hit: true, dev: 70, ok: false, tok: "X", slot: 4 }, { hit: false, tok: "L", slot: 5 }] };
+  for (let i = 0; i < 3; i++) C.record(prog, "nhi", 6, bad);
+  const hs = C.habits(prog).map(h => h.id);
+  assert.ok(hs.includes("ups") && hs.includes("late"), hs.join());
+  assert.match(C.answer(prog, "late"), /trễ/);
+  const steps = C.session(prog, []);
+  assert.deepEqual(steps.map(s => s.id), ["tune", "warm", "new", "song", "wrap"]);
+  assert.equal(steps.reduce((a, s) => a + s.min, 0), 15);
+  const sum = C.summary(prog, [], "cBin");
+  assert.equal(sum.done, 2); assert.equal(sum.total, 8); assert.match(sum.label, /Chặng 3/);
+  const b = JSON.stringify(C.brief(prog, [S.item({ title: "Lạ lùng" })]));
+  assert.match(b, /"app":"guitar"/); assert.match(b, /"adult":false/); assert.doesNotMatch(b, /Lạ lùng/, "song titles are not sent");
+  assert.match(C.weekNote(prog), /lần chơi có chấm/);
+  assert.equal(C.levelsOf("nhi").length, 6);
+  assert.equal(C.exercise(prog, "nhi", 3).notes.length, 32);
+});
