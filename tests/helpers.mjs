@@ -23,3 +23,6 @@ export const GO = require(APP + "games/co-vay/go-core.js");
 export const GOAI = require(APP + "games/co-vay/go-ai.js");
 export const GOLessons = require(APP + "games/co-vay/go-lessons.js");
 export const Course = require(APP + "games/kit/course.js");
+export const GPatterns = require(GUITAR + "patterns.js");
+globalThis.GPatterns = GPatterns; globalThis.GMusic = GMusic;
+export const GCoach = require(GUITAR + "coach.js");

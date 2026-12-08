@@ -1,6 +1,6 @@
 {
   "name": "nha-hoc-nhi",
-  "version": "0.8.3",
+  "version": "0.9.0",
   "private": true,
   "description": "Nhà Học Nhí: một chỗ cho mọi trò chơi học tập của bé (Cờ Nhí, Kana Nhí), có góc phụ huynh theo dõi tiến độ và giờ chơi.",
   "scripts": {

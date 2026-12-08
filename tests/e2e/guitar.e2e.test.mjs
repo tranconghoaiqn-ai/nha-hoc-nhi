@@ -70,8 +70,9 @@ test("Ba mẹ chơi → PIN → pick Guitar AI Tutor: it opens with no clock, mi
 });
 
 test("tuner: the fake microphone's A string is named A2, string 5, within a few cents", { skip, timeout: 30000 }, async () => {
-  await page.eval(G("document.getElementById('micBtn').click(); 1"));
-  await until(G("!!(Tuner.reading && Tuner.reading.note.name === 'A')"), 15000);
+  await page.eval(G("Tabs.show('tuner'); document.getElementById('micBtn').click(); 1"));
+  /* the smoothed reading settles on the pluck within a few readings */
+  await until(G("!!(Tuner.reading && Tuner.reading.note.name === 'A' && Math.abs(Tuner.reading.string.cents) < 4)"), 15000);
   const r = await page.eval(G("JSON.stringify(Tuner.reading)")), rd = JSON.parse(r);
   assert.equal(rd.note.octave, 2); assert.equal(rd.string.index, 1);
   assert.ok(Math.abs(rd.string.cents) < 4, "cents " + rd.string.cents);
@@ -107,9 +108,57 @@ test("a measured delay is kept for this input and listed in Settings", { skip },
   await snap("gt3-setup");
 });
 
+test("0.2.0: the learner's songs are there already; Cú plans today; a graded take opens the next level", { skip, timeout: 30000 }, async () => {
+  assert.ok(await page.eval(G("DB.items.length")) > 100, "seeded from the sheet");
+  assert.ok(await page.eval(G("DB.seeded === GSeed.v && DB.items.some(i => i.title === 'Lạ Lùng' && i.status === 'ok')")));
+  await page.eval(G("Tabs.show('today'); 1"));
+  assert.match(await page.eval(G("document.getElementById('tPlan').textContent")), /Kiểm tra trình độ/);
+  await snap("gt8-today");
+  /* placement: direction + questions, then 4 takes played perfectly through the test hook */
+  await page.eval(G(`Runner.inject = plan => ({ hits: plan.expected.map(e => e.t + 0.012), readings: plan.expected.flatMap(e => e.midi ? [{ t: e.t + 0.1, midi: e.midi }, { t: e.t + 0.15, midi: e.midi }] : []) }); Place.open(); 1`));
+  await page.eval(G("[...document.querySelectorAll('#placeBody .chip')].find(b => b.textContent === 'Đệm hát').click(); [...document.querySelectorAll('#placeBody .q-row')].forEach(r => r.querySelectorAll('.chip')[1].click()); 1"));
+  await snap("gt9-placement");
+  await page.eval(G("[...document.querySelectorAll('#placeBody .btn')].pop().click(); 1"));
+  for (let k = 0; k < 4; k++) {
+    await page.eval(G("document.querySelector('#placeBody .btn.primary').click(); 1"));
+    await until(G("/%/.test(document.querySelector('#placeBody p.small:last-child').textContent)"));
+    await page.eval(G("[...document.querySelectorAll('#placeBody .btn')].pop().click(); 1"));
+  }
+  await until(G("!!DB.prog.placed"));
+  assert.equal(await page.eval(G("GCoach.state(DB.prog, 'ballad', 4)")), "pass");
+  assert.equal(await page.eval(G("DB.prog.skills.change.v")), 55);
+  assert.equal(await page.eval(G("DB.prog.dir")), "dem");
+  await page.eval(G("Place.close(); Today.draw(); 1"));
+  assert.doesNotMatch(await page.eval(G("document.getElementById('tPlan').textContent")), /Kiểm tra trình độ/);
+  /* Luyện: Bolero strum slow (level 3); a take with the up-strums missing fails and says so, a clean one passes and opens level 4 */
+  await page.eval(G("Practice.openLevel('bolero', 3); 1"));
+  assert.equal(await page.eval(G("GCoach.state(DB.prog, 'bolero', 4)")), "lock");
+  await page.eval(G("Runner.inject = plan => plan.expected.filter(e => e.tok !== 'L').map(e => e.t); document.getElementById('pGo').click(); 1"));
+  await until(G("!!Practice.last"));
+  assert.match(await page.eval(G("document.getElementById('pComment').textContent")), /quạt lên/);
+  assert.ok(await page.eval(G("document.querySelectorAll('#pSlots .slot.miss').length")) > 0);
+  await page.eval(G("Runner.inject = plan => plan.expected.map(e => e.t + 0.02); document.getElementById('pGo').click(); 1"));
+  await until(G("Practice.last && Practice.last.pass"));
+  assert.equal(await page.eval(G("GCoach.state(DB.prog, 'bolero', 4)")), "open");
+  assert.match(await page.eval(G("document.getElementById('pComment').textContent")), /Mở: Bolero cấp 4/);
+  await snap("gt10-practice");
+  /* a song's path: style known, the rhythm step points at Luyện, ticking "full" moves the song to Tạm ổn */
+  const id = await page.eval(G("DB.items.find(i => i.title === 'Vài lần đón đưa').id"));
+  await page.eval(G(`Tabs.show('songs'); Songs.open(${JSON.stringify(id)}); 1`));
+  assert.match(await page.eval(G("document.getElementById('sPlanHead').textContent")), /Lộ trình của Cú · \d\/6/);
+  assert.match(await page.eval(G("document.getElementById('sPlan').textContent")), /Luyện điệu Bossa nova/);
+  await snap("gt11-song-path");
+  await page.eval(G("[...document.querySelectorAll('#sPlan .step')].pop().querySelector('.tick').click(); 1"));
+  assert.equal(await page.eval(G("Songs.cur.status")), "ok");
+  await page.eval(G("Runner.inject = null; Songs.back(); 1"));
+  /* a real take from the fake microphone (one pluck a second): clicks scheduled, onsets heard and matched */
+  const real = JSON.parse(await page.eval(G(`Runner.run({ melodic: false, slots: ["X","X","X","X"], meter: 4, sub: 1, bars: 2 }, 120).then(o => JSON.stringify({ n: o.res.n, hit: o.res.hit, extra: o.res.extra }))`)));
+  assert.equal(real.n, 8); assert.ok(real.hit + real.extra >= 3, "plucks heard: " + JSON.stringify(real));
+});
+
 test("song book: Excel import, a song's sheet in another key and with a capo, chords tab", { skip, timeout: 30000 }, async () => {
   const b64 = Buffer.from(sampleBook()).toString("base64");
-  await page.eval(G("Tabs.show('songs'); 1"));
+  await page.eval(G("DB.items = []; save(); Tabs.show('songs'); Songs.drawList(); 1"));
   assert.equal(await page.eval(G("document.getElementById('empty').hidden")), false);
   assert.equal(await page.eval(G(`Songs.importXlsx(Uint8Array.from(atob("${b64}"), c => c.charCodeAt(0))).then(r => r.added)`)), await page.eval(G("DB.items.length")));
   assert.ok(await page.eval(G("DB.items.length")) >= 8);

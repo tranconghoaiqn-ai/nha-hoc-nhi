@@ -21,7 +21,8 @@ const Songs = (() => {
       const left = el("div", "it-main");
       left.append(el("b", null, (i.kind === "lesson" ? "📘 " : "🎵 ") + i.title));
       const meta = el("div", "small muted");
-      meta.textContent = [i.styles.join(", "), i.links.length ? i.links.length + " link" : "", i.sheet ? "có lời + hợp âm" : ""].filter(Boolean).join(" · ");
+      const sp = i.kind === "song" && i.plan ? GCoach.songPlan(i, DB.prog, []) : null;
+      meta.textContent = [i.styles.join(", "), i.links.length ? i.links.length + " link" : "", i.sheet ? "có lời + hợp âm" : "", sp ? "lộ trình " + sp.done + "/" + sp.total : ""].filter(Boolean).join(" · ");
       left.append(meta);
       r.append(left, el("span", "badge " + i.status, statusName(i.status)));
       r.onclick = () => open(i.id);
@@ -52,7 +53,7 @@ const Songs = (() => {
     $("songList").hidden = true; $("songView").hidden = false; window.scrollTo(0, 0);
     $("sTitle").value = cur.title; $("sKind").value = cur.kind; $("sStatus").value = cur.status; $("sNotes").value = cur.notes; $("sSheet").value = cur.sheet;
     $("sSheet").hidden = !!cur.sheet; $("editSheet").textContent = cur.sheet ? "✎ Sửa" : "✓ Xong";
-    drawStyles(); drawLinks(); drawSheet(); Yt.close();
+    drawStyles(); drawLinks(); drawSheet(); drawPlan(); Yt.close();
   }
   function back() { stopScroll(); Yt.close(); cur = null; $("songView").hidden = true; $("songList").hidden = false; drawList(); }
   $("backBtn").onclick = back;
@@ -63,6 +64,45 @@ const Songs = (() => {
   };
   const edit = (id, k, f = v => v) => $(id).addEventListener("input", e => { if (cur) { cur[k] = f(e.target.value); save(); if (k === "sheet") drawSheet(); } });
   edit("sTitle", "title"); edit("sKind", "kind"); edit("sStatus", "status"); edit("sNotes", "notes"); edit("sSheet", "sheet");
+  ["sKind", "sStatus", "sSheet"].forEach(id => $(id).addEventListener("change", () => cur && drawPlan()));
+
+  /* Cú's path for this song: each step says why; steps the app can check tick themselves, the rest the learner ticks */
+  function mark(id, v = true) { cur.plan = Object.assign({}, cur.plan, { [id]: v, at: Date.now() }); }
+  function drawPlan() {
+    const box = $("sPlan"); box.textContent = "";
+    $("sPlanCard").hidden = cur.kind !== "song";
+    if (cur.kind !== "song") return;
+    const sp = GCoach.songPlan(cur, DB.prog, DB.items);
+    $("sPlanHead").textContent = "🦉 Lộ trình của Cú · " + sp.done + "/" + sp.total;
+    sp.steps.forEach((st, k) => {
+      const r = el("div", "step" + (st.done ? " done" : "") + (sp.next === st ? " next" : ""));
+      const tick = el("button", "tick", st.done ? "✓" : String(k + 1));
+      tick.setAttribute("aria-label", st.done ? "Bỏ đánh dấu" : "Đánh dấu xong");
+      const manual = ["watch", "changes", "slow", "full"].includes(st.id);
+      tick.disabled = !manual;
+      tick.onclick = () => {
+        mark(st.id, !st.done);
+        if (st.id === "full" && !st.done && (cur.status === "want" || cur.status === "can")) { cur.status = "ok"; $("sStatus").value = "ok"; toast("Cú chuyển bài sang \"Tạm ổn\". Giỏi lắm!"); }
+        save(); drawPlan(); Today.draw();
+      };
+      const t = el("div", "step-main"); t.append(el("b", null, st.title), el("div", "small muted", st.why));
+      const act = el("div", "row");
+      if (st.id === "style") act.append(btn("Chọn điệu ↓", () => $("sStyles").scrollIntoView({ block: "center" })));
+      if (st.id === "watch") { const yt = cur.links.map(GSongbook.youtubeId).find(Boolean); if (yt) act.append(btn("▶ Xem tại đây", () => { mark("watch"); save(); Yt.open(yt); drawPlan(); })); }
+      if (st.id === "rhythm") act.append(btn("🎯 Luyện", () => Practice.openLevel(st.area, st.n)));
+      if (st.id === "sheet" && !st.done) act.append(btn("✎ Dán lời", () => { $("sSheet").hidden = false; $("editSheet").textContent = "✓ Xong"; $("sSheet").focus(); }));
+      if (st.id === "changes") act.append(btn("🥁 Metronome 60", () => { Object.assign(DB.set.metro, { bpm: 60, sub: 1, style: "" }); save(); Metro.fill(); Tabs.show("metro"); }));
+      if (st.id === "slow") { const yt = cur.links.map(GSongbook.youtubeId).find(Boolean); if (yt) act.append(btn("▶ Mở video, chọn 0.75×", () => Yt.open(yt))); }
+      if (act.children.length) t.append(act);
+      r.append(tick, t); box.append(r);
+    });
+    if (sp.related.length) {
+      const rel = el("div", "small"); rel.append(el("span", "muted", "Bài học cùng điệu: "));
+      sp.related.forEach(i => { const b = el("button", "chip", i.title); b.onclick = () => open(i.id); rel.append(b); });
+      box.append(rel);
+    }
+  }
+  const btn = (t, f) => { const b = el("button", "btn small", t); b.onclick = f; return b; };
   function drawStyles() {
     const box = $("sStyles"); box.textContent = "";
     for (const n of GSongbook.STYLE_NAMES) {
@@ -123,7 +163,7 @@ const Songs = (() => {
 
   Tabs.on("songs", () => { if (!cur) drawList(); });
   drawList();
-  return { drawList, open, back, importXlsx, get cur() { return cur; }, drawSheet };
+  return { drawList, open, back, importXlsx, get cur() { return cur; }, drawSheet, drawPlan };
 })();
 
 /* YouTube inside the page: speed and an A-B loop for the hard bar. Needs the network (the player comes from YouTube). */

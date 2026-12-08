@@ -40,6 +40,7 @@ const Setup = (() => {
     if ($("wipeBtn").dataset.sure !== "1") { $("wipeBtn").dataset.sure = "1"; $("wipeBtn").textContent = "Chạm lần nữa: xoá hết"; setTimeout(() => { $("wipeBtn").dataset.sure = ""; $("wipeBtn").textContent = "Xoá hết dữ liệu"; }, 3000); return; }
     DB = DEFAULTS(); save(); location.reload();
   };
+  $("reseedBtn").onclick = () => { const n = seedBook(true); save(); Songs.drawList(); toast(n ? "Đã thêm " + n + " mục từ sổ mẫu." : "Sổ bài đã có đủ các mục mẫu."); };
   $("ver").textContent = "Guitar AI Tutor " + VERSION;
   Tabs.on("setup", () => { drawInputs(); drawLat(); });
   Mic.onChange(() => { if (Tabs.current() === "setup") drawInputs(); });

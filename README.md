@@ -11,6 +11,15 @@ https://<tài-khoản>.github.io/vuong-quoc-co-nhi/    Cờ Nhí (từ 1.4.2)
 https://<tài-khoản>.github.io/kana-nhi/             Kana Nhí (từ 0.2.1)
 ```
 
+## Bản 0.9.0: Guitar AI Tutor 0.2.0, Cú lập lộ trình tập đàn
+
+- Thẻ mới **🦉 Hôm nay**: Cú gợi ý 2–3 việc cho buổi tập (ôn cấp đã qua một lần, cấp mới theo kỹ năng yếu nhất và hướng đi, bước tiếp theo của một bài hát), thanh kỹ năng, chuỗi ngày tập và số phút.
+- **Kiểm tra trình độ** (~10 phút): chọn hướng đi (đệm hát, fingerstyle, solo), tự đánh giá 5 kỹ năng app chưa nghe được, rồi 4 bài chấm bằng micro (giữ nhịp 80, quạt Ballad 72, rải Slow rock 60, pentatonic La thứ). Cấp nào đã chơi vững thì mở sẵn.
+- Thẻ mới **🎯 Luyện**: 7 điệu (Ballad, Slow rock, Bolero, Valse, Bossa nova, Rumba, Fox) × 5 cấp (rải chậm, rải đúng tốc độ, quạt chậm, quạt đúng tốc độ, nâng cao) và 5 bài âm giai. Mỗi lần chơi: đếm vào 1 ô nhịp, chơi 4 ô nhịp, app chấm từng ô (xanh đúng lúc, vàng lệch, đỏ sót), âm giai chấm cả đúng nốt. Đạt 85% ở đúng tốc độ là qua; qua lần hai vào hôm khác là vững ★. Tập chậm hơn tốc độ của cấp vẫn chấm nhưng không tính qua. Mẫu điệu sửa được theo cách ghi của mình (B, 1–6, X, L, Đ, P, -).
+- **Sổ bài tự có sẵn** 114 mục (63 bài hát, 51 bài học) từ file Excel của anh/chị: chỉ tên, điệu, trạng thái và link, không có lời hay tab. Tạo lại bằng `node tools/make-guitar-seed.mjs link-hoc-nhac.xlsx`. Cài đặt có nút "Nạp lại sổ mẫu".
+- Mỗi bài hát có **Lộ trình của Cú** 6 bước: xem bản mẫu, luyện điệu của bài (mở thẳng cấp trong Luyện), dán lời và hợp âm, đổi các cặp hợp âm hay gặp nhất trong bài, đệm theo video ở 0.75×, đệm trọn bài (xong thì bài chuyển sang "Tạm ổn"). Kèm các bài học cùng điệu.
+- Cú ở đây chạy theo luật trên máy (core/coach.js), không cần mạng, không gửi âm thanh đi đâu.
+
 ## Bản 0.8.3: camera chỉ mở khi bé bấm nút Cú
 
 - Màn "Ai đang học" không còn tự bật camera quét mặt. Bé bấm nút lớn "🦉 Cho Cú nhìn mặt con" thì camera mới mở; sau 25 giây không nhận ra thì camera tự tắt. Có nút "Đóng camera".

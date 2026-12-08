@@ -11,13 +11,16 @@
 <link rel="stylesheet" href="guitar.css">
 </head>
 <body>
-<!-- Guitar AI Tutor 0.1.0: tuner, metronome with the beat checker, delay calibration, the song book (from the learner's
-     own Excel file), chord tools. Nhà Học Nhí opens it from "Ba mẹ chơi". Everything stays in this browser
+<!-- Guitar AI Tutor 0.2.0: Cú's plan for today, a placement test, 7 accompaniment styles x 5 levels and scales graded
+     from the microphone, a path for every song, tuner, metronome with the beat checker, delay calibration, the song book
+     (seeded from the learner's own sheet), chord tools. Nhà Học Nhí opens it from "Ba mẹ chơi". Everything stays in this browser
      (localStorage guitarAiTutor.v1); sound from the microphone is analysed here and never sent anywhere. -->
 <header class="top">
   <h1>🎸 Guitar AI Tutor</h1>
   <nav id="tabs" class="tabs">
-    <button data-tab="tuner" class="on">🎯 Lên dây</button>
+    <button data-tab="today" class="on">🦉 Hôm nay</button>
+    <button data-tab="luyen">🎯 Luyện</button>
+    <button data-tab="tuner">🎚 Lên dây</button>
     <button data-tab="metro">🥁 Nhịp</button>
     <button data-tab="songs">📒 Sổ bài</button>
     <button data-tab="chords">🎼 Hợp âm</button>
@@ -25,7 +28,55 @@
   </nav>
 </header>
 
-<section id="tuner" class="screen on">
+<section id="today" class="screen on">
+  <div class="today-grid">
+  <div>
+    <div id="placeBox" class="card place" hidden>
+      <div class="row between"><h3>🧭 Kiểm tra trình độ</h3><span><span id="placeStep" class="small muted"></span> <button id="placeClose" class="btn small">✕</button></span></div>
+      <p class="small muted">Khoảng 10 phút. Dùng dây cắm pickup hoặc tai nghe thì chấm chuẩn hơn; dùng micro thì để metronome nhỏ.</p>
+      <div id="placeBody"></div>
+    </div>
+    <div class="card">
+      <h3>🦉 Cú gợi ý hôm nay</h3>
+      <div id="tPlan" class="plan"></div>
+      <p id="tStreak" class="small muted"></p>
+    </div>
+  </div>
+  <div>
+    <div class="card">
+      <h3>Hướng đi</h3>
+      <div id="tDirs" class="chips"></div>
+      <h3>Kỹ năng</h3>
+      <div id="tSkills" class="skills"></div>
+      <p class="small muted">✍ = tự đánh giá (app chưa nghe được). Kỹ năng đo bằng micro lâu 10 ngày không tập sẽ báo "cần ôn".</p>
+      <button id="tPlaceBtn" class="btn">🧭 Kiểm tra trình độ</button>
+    </div>
+  </div>
+  </div>
+</section>
+
+<section id="luyen" class="screen">
+  <div id="pAreas" class="chips"></div>
+  <div id="pLevels" class="levels"></div>
+  <div class="card">
+    <div class="row between"><h3 id="pName"></h3><span class="small muted" id="pSlow"></span></div>
+    <div id="pSlots" class="slots"></div>
+    <p id="pHow" class="small muted"></p>
+    <div id="pLock" class="row" hidden><span>🔒 Cấp này mở khi qua các cấp trước.</span><button id="pUnlock" class="btn small">🔓 Mở khoá tay (phụ huynh)</button></div>
+    <div id="pRun">
+      <div class="row">
+        <button id="pMinus" class="btn round">−5</button><b class="pill"><span id="pBpm">72</span> BPM</b><button id="pPlus" class="btn round">+5</button>
+        <button id="pGo" class="btn primary big">▶ Bắt đầu</button>
+      </div>
+      <p id="pResult" class="result" aria-live="polite"></p>
+      <p id="pComment"></p>
+    </div>
+    <div id="pEditRow" class="row"><label class="field">Mẫu của anh/chị <input id="pPattern" aria-label="Mẫu"></label><button id="pReset" class="btn small">Mẫu gốc</button></div>
+    <p class="small muted">Đạt 85% ở đúng tốc độ là qua cấp; qua thêm một lần vào hôm khác là vững ★. Ô xanh: đúng lúc (±60 ms), vàng: lệch, đỏ: sót.</p>
+  </div>
+</section>
+
+<section id="tuner" class="screen">
   <div class="card tuner">
     <div class="row between">
       <select id="tuning" aria-label="Kiểu lên dây"></select>
@@ -107,7 +158,7 @@
     <div id="list" class="list"></div>
     <div id="empty" class="card center" hidden>
       <p><b>Sổ bài đang trống.</b></p>
-      <p class="small muted">Nhập file Excel bài hát và link bài học của anh/chị (mỗi sheet một điệu: Ballad, Slow rock, Bolero...; cột "Tạm ổn", "Có thể học"), hoặc thêm từng bài.</p>
+      <p class="small muted">Vào Cài đặt → "Nạp lại sổ mẫu" để lấy lại các bài trong file của anh/chị, hoặc nhập file Excel bài hát và link bài học của anh/chị (mỗi sheet một điệu: Ballad, Slow rock, Bolero...; cột "Tạm ổn", "Có thể học"), hoặc thêm từng bài.</p>
     </div>
   </div>
   <div id="songView" hidden>
@@ -121,6 +172,10 @@
       <select id="sStatus" aria-label="Trạng thái"></select>
     </div>
     <div id="sStyles" class="chips"></div>
+    <div id="sPlanCard" class="card">
+      <h3 id="sPlanHead">🦉 Lộ trình của Cú</h3>
+      <div id="sPlan" class="steps"></div>
+    </div>
     <div class="card">
       <h3>🔗 Link</h3>
       <div id="sLinks" class="links"></div>
@@ -184,6 +239,11 @@
     <div id="latList" class="small"></div>
   </div>
   <div class="card">
+    <h3>📒 Sổ mẫu</h3>
+    <p class="small muted">Các bài hát và bài học từ file của anh/chị đã được nạp sẵn lần đầu. Bấm để thêm lại những mục đã xoá (không ghi đè ghi chú, lời).</p>
+    <button id="reseedBtn" class="btn">↻ Nạp lại sổ mẫu</button>
+  </div>
+  <div class="card">
     <h3>💾 Sao lưu</h3>
     <div class="row">
       <button id="exportBtn" class="btn">⬇ Tải bản sao lưu</button>
@@ -202,6 +262,9 @@
 <script src="core/rhythm.js"></script>
 <script src="core/xlsx.js"></script>
 <script src="core/songbook.js"></script>
+<script src="core/patterns.js"></script>
+<script src="core/coach.js"></script>
+<script src="seed.js"></script>
 <script src="audio.js"></script>
 <script src="main.js"></script>
 <script src="tuner.js"></script>
@@ -209,5 +272,6 @@
 <script src="songs.js"></script>
 <script src="chords.js"></script>
 <script src="setup.js"></script>
+<script src="practice.js"></script>
 </body>
 </html>

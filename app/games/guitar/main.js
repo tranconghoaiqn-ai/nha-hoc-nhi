@@ -1,7 +1,7 @@
 "use strict";
 /* Shared bits of the page: storage, tabs, toast. Inside Nhà Học Nhí (an iframe) the page leaves room for the hub's
    house button at the bottom left. */
-const VERSION = "0.1.0";
+const VERSION = "0.2.0";
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
 const KEY = "guitarAiTutor.v1";
@@ -9,7 +9,7 @@ const DEFAULTS = () => ({
   v: 1, items: [],
   set: { tuning: "std", a4: 440, input: "", lat: {}, metro: { bpm: 72, meter: 4, sub: 1, accent: true, vol: 0.7, style: "" },
     trainer: { on: false, start: 60, target: 100, step: 5, bars: 4 } },
-  stats: { tuned: 0, grades: [] }
+  stats: { tuned: 0, grades: [] }, prog: GCoach.newProg(), seeded: ""
 });
 let DB = DEFAULTS();
 function loadDb(raw) {
@@ -20,9 +20,20 @@ function loadDb(raw) {
   d.set.metro = Object.assign(DEFAULTS().set.metro, (raw.set || {}).metro || {});
   d.set.trainer = Object.assign(DEFAULTS().set.trainer, (raw.set || {}).trainer || {});
   d.stats = Object.assign(d.stats, raw.stats || {});
+  d.prog = Object.assign(GCoach.newProg(), raw.prog || {});
+  d.seeded = raw.seeded || "";
   return d;
 }
 try { DB = loadDb(JSON.parse(localStorage.getItem(KEY))); } catch (e) {}
+/* the learner's own songs and lessons (seed.js) go in once by themselves; anything already there is kept */
+function seedBook(force) {
+  if (typeof GSeed === "undefined" || (!force && DB.seeded === GSeed.v)) return 0;
+  const r = GSongbook.merge(DB.items, GSeed.items.map(i => GSongbook.item(Object.assign({ from: "seed" }, i))));
+  DB.items = r.items; DB.seeded = GSeed.v;
+  try { localStorage.setItem(KEY, JSON.stringify(DB)); } catch (e) {}
+  return r.added;
+}
+seedBook();
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(DB)); } catch (e) { toast("Máy hết chỗ lưu."); } };
 
 const inFrame = window.parent !== window;

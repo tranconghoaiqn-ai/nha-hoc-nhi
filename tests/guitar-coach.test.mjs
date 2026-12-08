@@ -1,0 +1,79 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { GPatterns as P, GCoach as C, GSongbook as S } from "./helpers.mjs";
+
+test("every default pattern fits its meter", () => {
+  for (const s of P.STYLES) for (const k of ["pick", "strum", "adv"]) assert.equal(P.check(s[k], s.meter, s.sub), null, s.id + " " + k);
+  assert.match(P.check("X L", 4, 2), /Cần 8 ô/);
+  assert.match(P.check("X Q X L X L X L", 4, 2), /Chỉ dùng/);
+});
+
+test("a perfect take passes, a sloppy one does not", () => {
+  const plan = P.takePlan({ slots: P.parse("X - X L - L X L"), meter: 4, sub: 2, bpm: 72, bars: 2 });
+  assert.equal(plan.expected.length, 12);
+  const perfect = P.grade(plan, plan.expected.map(e => e.t + 0.01));
+  assert.equal(perfect.score, 100); assert.ok(perfect.pass); assert.equal(perfect.stars, 3);
+  const late = P.grade(plan, plan.expected.map(e => e.t + 0.09));
+  assert.ok(!late.pass); assert.equal(late.lean, 90);
+  const missUps = P.grade(plan, plan.expected.filter(e => e.tok !== "L").map(e => e.t));
+  assert.equal(missUps.miss, 6); assert.ok(!missUps.pass);
+  const extra = P.grade(plan, plan.expected.map(e => e.t).concat([plan.expected[1].t + 0.2, plan.expected[4].t + 0.2]));
+  assert.equal(extra.extra, 2); assert.equal(extra.score, 92);
+});
+
+test("melodic takes check the note too", () => {
+  const plan = P.melodyPlan({ notes: ["6:5", "6:8", "5:5"], bpm: 60 });
+  const hits = plan.expected.map(e => e.t);
+  const readings = plan.expected.flatMap((e, i) => [0.1, 0.15, 0.2].map(d => ({ t: e.t + d, midi: i === 2 ? 49 : e.midi })));
+  const r = P.grade(plan, hits, { readings });
+  assert.equal(r.wrongNotes, 1); assert.equal(r.ok, 2);
+  assert.equal(P.midiOf("6:5"), 45);
+});
+
+test("levels open in order and become solid on a second day", () => {
+  const prog = C.newProg(), day1 = new Date(2026, 11, 1, 20).getTime(), day2 = day1 + 864e5;
+  assert.equal(C.state(prog, "ballad", 1), "open"); assert.equal(C.state(prog, "ballad", 2), "lock");
+  assert.equal(C.state(prog, "ballad", 5), "lock"); assert.equal(C.state(prog, "scale", 2), "lock");
+  const good = { score: 92, pass: true, stars: 3, n: 8, rows: Array(8).fill({ hit: true, dev: 10 }) };
+  const r1 = C.record(prog, "ballad", 1, good, { now: day1 });
+  assert.ok(r1.firstPass); assert.deepEqual(r1.unlocked, ["ballad:2"]);
+  assert.equal(C.state(prog, "ballad", 1), "pass");
+  C.record(prog, "ballad", 1, good, { now: day1 + 3600e3 });
+  assert.equal(C.state(prog, "ballad", 1), "pass", "same day does not count twice");
+  const r3 = C.record(prog, "ballad", 1, good, { now: day2 });
+  assert.ok(r3.solidNow); assert.equal(C.state(prog, "ballad", 1), "solid");
+  const slow = C.record(prog, "ballad", 2, good, { now: day2, counted: false });
+  assert.ok(!slow.firstPass); assert.equal(C.state(prog, "ballad", 2), "open");
+  assert.ok(prog.skills.pick.v > 0 && prog.skills.time.v === 100);
+});
+
+test("placement passes what the learner already plays", () => {
+  const prog = C.place(C.newProg(), { time: 88, strum: 90, pick: 70, scale: 40 }, { barre: 2, change: 1, bass: 0 });
+  assert.equal(C.state(prog, "ballad", 4), "pass"); assert.equal(C.state(prog, "ballad", 2), "lock");
+  assert.equal(prog.skills.barre.v, 85); assert.equal(prog.skills.bass.v, 20);
+  const plan = C.todayPlan(prog, []);
+  assert.ok(plan.some(x => x.type === "level"), "suggests a level");
+  assert.ok(!plan.some(x => x.type === "placement"));
+});
+
+test("a song gets a step-by-step plan", () => {
+  const prog = C.newProg();
+  const song = S.item({ title: "Lạ lùng", styles: ["Ballad"], status: "can", links: ["https://youtu.be/abc"], sheet: "[Am]Lời [F]một [C]hai [G]ba [Am]bốn [F]năm" });
+  const sp = C.songPlan(song, prog, [song, S.item({ kind: "lesson", title: "Ballad: quạt", styles: ["Ballad"] })]);
+  assert.equal(sp.style.id, "ballad");
+  assert.deepEqual(sp.steps.map(s => s.id), ["watch", "rhythm", "sheet", "changes", "slow", "full"]);
+  assert.ok(sp.steps.find(s => s.id === "sheet").done);
+  assert.match(sp.steps.find(s => s.id === "changes").title, /Am ↔ F/);
+  assert.equal(sp.related.length, 1); assert.equal(sp.next.id, "watch");
+  const none = C.songPlan(S.item({ title: "X" }), prog, []);
+  assert.equal(none.steps[0].id, "style");
+  const today = C.todayPlan(prog, [song]);
+  assert.equal(today[0].type, "placement"); assert.ok(today.some(x => x.type === "song" && x.itemId === song.id));
+});
+
+test("comments name the problem", () => {
+  const plan = P.takePlan({ slots: P.parse("X - X L - L X L"), meter: 4, sub: 2, bpm: 72, bars: 1 });
+  const r = P.grade(plan, plan.expected.filter(e => e.tok !== "L").map(e => e.t + 0.03));
+  assert.match(C.comment(r), /quạt lên/);
+  assert.equal(C.streak({ days: { [C.dayKey()]: 60, [C.dayKey(Date.now() - 864e5)]: 30 } }), 2);
+});
