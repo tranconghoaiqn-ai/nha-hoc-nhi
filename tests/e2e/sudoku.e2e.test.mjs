@@ -19,7 +19,7 @@ async function until(expr, ms = 10000) {
   throw new Error("timed out waiting for: " + expr);
 }
 const G = expr => `(() => { try { return $("gameFrame").contentWindow.eval(${JSON.stringify(expr)}); } catch (e) { return null; } })()`;
-async function snap(name) { mkdirSync(OUT, { recursive: true }); writeFileSync(OUT + name + ".png", await page.shot()); }
+async function snap(name) { await sleep(450); /* let enter animations settle */ mkdirSync(OUT, { recursive: true }); writeFileSync(OUT + name + ".png", await page.shot()); }
 
 before(async () => {
   if (skip) return;

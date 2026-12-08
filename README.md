@@ -11,6 +11,13 @@ https://<tài-khoản>.github.io/vuong-quoc-co-nhi/    Cờ Nhí (từ 1.4.2)
 https://<tài-khoản>.github.io/kana-nhi/             Kana Nhí (từ 0.2.1)
 ```
 
+## Bản 0.8.1: các game trong nhà dùng chung một bộ giao diện
+
+- Token và các thành phần chung (nút, thẻ, hộp thoại, thông báo, chuyển động) tách ra `app/css/ui-kit.css`. Vỏ Nhà Học Nhí và mọi game trong `app/games/` nạp file này trước CSS riêng của mình.
+- Sudoku Nhí, Cờ tướng Nhí, Cờ vây Nhí: nút và ô bài học có viền đáy "đồ chơi", ấn lún xuống; thẻ tab kiểu segmented; góc Cú Sensei giống trang của bé; bàn cờ và lưới Sudoku có bóng nhẹ.
+- Sudoku người lớn và Guitar giữ màu riêng nhưng dùng cùng nút và chuyển động.
+- Kana Nhí và Cờ Nhí (repo riêng) sẽ giữ một bản sao `css/ui-kit.css`; sửa token thì sửa cả ba chỗ.
+
 ## Bản 0.8.0: giao diện có hệ thống (design tokens, nút "đồ chơi", chuyển động chuẩn)
 
 Chỉ đổi giao diện của vỏ Nhà Học Nhí (`app/css/app.css`), không đổi chức năng hay dữ liệu. Nguyên tắc lấy từ ba bộ skill thiết kế: Emil Kowalski (design engineering), Impeccable và Taste Skill.
