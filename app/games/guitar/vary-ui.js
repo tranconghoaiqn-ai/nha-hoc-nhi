@@ -117,10 +117,20 @@ const VaryUi = (() => {
       box.append(row);
     }
     const ul = el("ul", "tips"); an.tips.forEach(t => ul.append(el("li", null, t))); box.append(ul);
+    const row = el("div", "row");
     if (an.focus != null && onFocus && !ex.melodic) {
       const b = el("button", "btn small", "🎯 Tập riêng ô nhịp " + (an.focus + 1) + " (chậm hơn)");
-      b.onclick = () => onFocus(an.focus); box.append(b);
+      b.onclick = () => onFocus(an.focus); row.append(b);
     }
+    /* Cú AI reads the score sheet of the take (never the sound) and explains where and why, and what to do */
+    const ai = el("button", "btn small", "🦉 Cú thẩm định"), note = el("p", "ai-note");
+    ai.onclick = async () => {
+      ai.disabled = true; note.textContent = "🦉 Cú đang xem bảng chấm...";
+      const r = await Hub.ask("Thẩm định lần chơi vừa rồi từ bảng chấm: sai ở ô nhịp nào, loại tiếng nào, vì sao hay gặp, và tập thế nào (BPM, tập riêng đoạn nào).", C.takeBrief(DB.prog, ex, res, an));
+      note.textContent = r ? "🦉 " + r.text : "🦉 Cú AI chưa dùng được ở đây (cần đăng nhập tài khoản gia đình trong Nhà Học Nhí và bật Cú AI). Các nhận xét ở trên là Cú chấm theo luật, vẫn dùng được.";
+      ai.disabled = false;
+    };
+    row.append(ai); box.append(row, note);
     return an;
   }
   /* one bar of an exercise, 4 times, at 85% of the tempo, in the editor */

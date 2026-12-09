@@ -383,6 +383,31 @@ const GCoach = (() => {
       streak: streak(prog), minutesToday: Math.round((prog.days[dayKey()] || 0) / 60),
       songs: { ok: items.filter(i => i.kind === "song" && (i.status === "ok" || i.status === "known")).length, learning: items.filter(i => i.kind === "song" && i.status === "can").length } }, extra);
   }
+  /* ---------- briefs for Cú AI (numbers only: no sound, no name, no lyrics, no song title) ---------- */
+  const cut = (s, n) => String(s || "").slice(0, n);
+  function skillsBrief(prog) { const sk = {}; SKILLS.forEach(s => { const v = skillV(prog, s.id); if (v != null) sk[s.id] = v; }); return sk; }
+  /* one graded take: what was played, the tempo, per bar and per stroke kind, drift, and the last scores of the same exercise */
+  function takeBrief(prog, ex, res, an, extra = {}) {
+    const recent = (prog.log || []).filter(x => ex.area && x.area === ex.area && x.n === ex.n).slice(-6, -1).map(x => x.score);
+    return Object.assign({ app: "guitar", adult: !prog.kid, dir: prog.dir,
+      review: { what: cut(ex.name, 60), pattern: ex.melodic ? undefined : cut(ex.text, 80), notes: ex.melodic ? ex.notes.length : undefined,
+        meter: ex.meter, sub: ex.sub, bpm: res.bpm || null, levelBpm: ex.bpm || null, score: res.score, ok: res.ok, n: res.n, miss: res.miss, extra: res.extra,
+        lean: res.lean, wrongNotes: res.wrongNotes || 0, drift: an ? an.drift : 0,
+        bars: an ? an.bars.slice(0, 16).map(b => [b.bar + 1, b.score, b.lean, b.miss]) : [],
+        kinds: an ? an.byKind.map(k => [k.cls, k.n, k.miss, k.lean]) : [], recent },
+      skills: skillsBrief(prog) }, extra);
+  }
+  /* one song: key, style, tempo, chords, hard chords, capo, changes, section loops, and what the learner can already play */
+  function songBrief(prog, item, an) {
+    const st = songStyle(item);
+    const lv = st ? levelsOf(st.id).filter(m => passed(prog, st.id, m)) : [];
+    return { app: "guitar", adult: !prog.kid, dir: prog.dir,
+      song: { key: an.keyName, style: st ? st.name : null, styleGuess: !st && an.style ? an.style.name : undefined, bpm: item.bpm || an.bpm || null, meter: an.meter,
+        chords: an.chords.slice(0, 14), hard: an.hard, capo: an.capo.fret ? { fret: an.capo.fret, shapes: an.capo.shapeKey } : null,
+        changes: an.changes.map(x => x.pair.join("-")), sections: an.sections.slice(0, 5).map(x => x.name + ": " + x.loop.slice(0, 6).join(" ")),
+        passedLevels: lv, status: item.status, along: item.along ? item.along.best : null },
+      skills: skillsBrief(prog) };
+  }
   /* the hub's summary of one learner (parent corner) */
   function summary(prog, items, childId, now = Date.now()) {
     const st = stage(prog, items), week = Object.entries(prog.days).filter(([d]) => now - new Date(d).getTime() < 7 * DAY).reduce((a, [, v]) => a + v, 0);
@@ -395,7 +420,7 @@ const GCoach = (() => {
     const L = (prog.log || []).filter(x => now - x.at < 7 * DAY), passes = Object.values(prog.levels).filter(r => r.passes.some(d => now - new Date(d).getTime() < 7 * DAY)).length;
     return "7 ngày qua: tập " + days.length + " ngày, " + mins + " phút, " + L.length + " lần chơi có chấm, qua " + passes + " cấp." + (habits(prog)[0] ? " Cần chú ý: " + habits(prog)[0].text : "");
   }
-  const api = { songInfo, logTake, adultMap, NHI, STAGES, stage, session, wrapUp, ASK, answer, brief, summary, weekNote, habits, CHORDS, quiz, SKILLS, levelsOf, changes, tuned, QUESTIONS, SELF, DIRS, dayKey, newProg, key, state, passed, solid, exercise, levelName, skill, skillV, stale, record, addTime, streak, place, chordPairs, songStyle, songPlan, todayPlan, comment };
+  const api = { takeBrief, songBrief, songInfo, logTake, adultMap, NHI, STAGES, stage, session, wrapUp, ASK, answer, brief, summary, weekNote, habits, CHORDS, quiz, SKILLS, levelsOf, changes, tuned, QUESTIONS, SELF, DIRS, dayKey, newProg, key, state, passed, solid, exercise, levelName, skill, skillV, stale, record, addTime, streak, place, chordPairs, songStyle, songPlan, todayPlan, comment };
   if (typeof module !== "undefined") module.exports = api;
   return api;
 })();

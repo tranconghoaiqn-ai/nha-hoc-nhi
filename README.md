@@ -11,6 +11,12 @@ https://<tài-khoản>.github.io/vuong-quoc-co-nhi/    Cờ Nhí (từ 1.4.2)
 https://<tài-khoản>.github.io/kana-nhi/             Kana Nhí (từ 0.2.1)
 ```
 
+## Bản 0.16.0: Guitar AI Tutor 0.9.0, Cú AI thẩm định lần chơi và tư vấn từng bài
+
+- Sau mỗi lần chơi có chấm (Luyện, Biến tấu, Đệm theo bảng hợp âm): nút "🦉 Cú thẩm định" gửi bảng chấm (`GCoach.takeBrief`: từng ô nhịp, từng loại tiếng, độ trễ, chậm dần, điểm các lần trước) cho Cú AI để chỉ chỗ sai, nguyên nhân và cách tập. Không gửi âm thanh.
+- Trong "🔎 Cú phân tích bài": nút "🦉 Hỏi Cú cách tập bài này" gửi phân tích bài (`GCoach.songBrief`: giọng, điệu, tempo, hợp âm, thế khó, capo, vòng từng đoạn, cấp đã qua). Không gửi lời, không gửi tên bài.
+- cu-sensei/prompt.ts: chế độ guitar người lớn đọc "review" và "song". Cần deploy lại hàm cu-sensei. Chưa deploy hoặc chưa đăng nhập thì app nói rõ và vẫn dùng nhận xét theo luật.
+
 ## Bản 0.15.0: Sân Kỹ Năng (đợt 1), vận động và kỹ năng sống, học tiếng Anh qua từng động tác
 
 Trò mới trong danh sách của bé: **🤸 Sân Kỹ Năng** (`app/games/ky-nang/`), tự bật cho các bé đang có. Ba mẹ thử trước ở "Ba mẹ chơi" (mọi cấp mở sẵn).

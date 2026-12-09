@@ -159,10 +159,17 @@ const Songs = (() => {
       if (capo) { const b = btn(cur.capo === an.capo.fret ? "✓ Đang kẹp capo " + an.capo.fret : "Kẹp capo " + an.capo.fret, () => { cur.capo = cur.capo === an.capo.fret ? 0 : an.capo.fret; save(); drawSheet(); drawPlan(); }); r.append(b); }
     }
     if (an.changes.length) row("Đổi thế khó nhất", an.changes.map(x => x.pair.join(" ↔ ")).join(", "));
+    const ask = btn("🦉 Hỏi Cú cách tập bài này", async () => {
+      ask.disabled = true; adv.textContent = "🦉 Cú đang xem bài...";
+      const r = await Hub.ask("Tư vấn cách tập bài này: nên đệm điệu gì, rải hay quạt cho từng đoạn, tempo bắt đầu và tempo đích, tập hợp âm hay đổi thế nào trước, capo có nên dùng, intro nên lấy vòng nào. Theo thứ tự các bước.", GCoach.songBrief(DB.prog, cur, an));
+      adv.textContent = r ? "🦉 " + r.text : "🦉 Cú AI chưa dùng được ở đây (cần đăng nhập tài khoản gia đình và bật Cú AI). Lộ trình của Cú ở trên đã theo phân tích này.";
+      ask.disabled = false;
+    }), adv = el("p", "ai-note");
     for (const [i, sec] of an.sections.entries()) {
       const r = row(sec.name, sec.loop.join(" – ") + (sec.chords.length > sec.loop.length ? " …" : ""));
       if (st) r.append(btn("🎼 Đệm đoạn này", () => Along.open(i)));
     }
+    box.append(ask, adv);
   }
   function showShape(c) { if (typeof Diagram === "undefined") return; const box = $("infoShape"); Diagram.draw(box, GMusic.shown(c, cur.shift || 0, cur.capo || 0, null)); }
 
@@ -302,7 +309,7 @@ const Along = (() => {
     const out = await Runner.run(ex, bpm, t => light(plan, t));
     $("alongGo").textContent = "▶ Bắt đầu";
     if (!out) { $("alongResult").textContent = ""; return; }
-    const r = out.res;
+    const r = out.res; r.bpm = bpm;
     GCoach.addTime(DB.prog, out.seconds);
     const songBpm = it.bpm || an.bpm || st().bpm;
     if (!it.along || r.score > it.along.best || (r.score >= 85 && bpm > it.along.bpm)) it.along = { best: Math.max(r.score, (it.along || {}).best || 0), bpm: Math.max(bpm, (it.along || {}).bpm || 0), at: Date.now() };

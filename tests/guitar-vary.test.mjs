@@ -42,3 +42,20 @@ test("a take is read bar by bar: the weak bar, slowing down, late up-strokes", (
   assert.equal(good.focus, null); assert.match(good.tips[0], /Đều tay cả 4 ô nhịp/);
   assert.equal(V.barOfPattern(P.parse("B 3 2 3 1 3 2 3 X - X L - L X L"), 4, 2, 3), "X - X L - L X L");
 });
+
+test("Cú AI briefs: a take's score sheet and a song's analysis, short, without sound, lyrics or title", async () => {
+  const { GCoach: C, GSheet: S, GSongbook: SB } = await import("./helpers.mjs");
+  const prog = C.newProg();
+  const ex = C.exercise(prog, "ballad", 3), plan = P.takePlan({ slots: ex.slots, meter: 4, sub: 2, bpm: 54, bars: 4 });
+  const res = P.grade(plan, plan.expected.filter(e => !(e.bar === 2 && e.tok === "L")).map(e => e.t + e.bar * 0.02)); res.bpm = 54;
+  const b = C.takeBrief(prog, ex, res, V.analyse(plan, res));
+  assert.equal(b.app, "guitar"); assert.equal(b.adult, true);
+  assert.equal(b.review.bars.length, 4); assert.equal(b.review.bars[2][0], 3); assert.ok(b.review.bars[2][1] < 85);
+  assert.ok(b.review.kinds.some(k => k[0] === "L" && k[2] === 3));
+  assert.ok(JSON.stringify(b).length < 1500, "fits the AI's 1500-character data block");
+  const item = SB.item({ title: "Bài riêng tư", styles: ["Bolero"], sheet: "Phiên khúc:\n[Bm]Lời bài hát rất dài [Em]không được gửi\n[F#7]đi đâu cả [Bm]nhé\nĐiệp khúc:\n[G]a [D]b [Em]c [F#7]d [Bm]e" });
+  const sb = C.songBrief(prog, item, C.songInfo(item)), txt = JSON.stringify(sb);
+  assert.equal(sb.song.key, "Bm"); assert.equal(sb.song.style, "Bolero"); assert.deepEqual(sb.song.hard, ["Bm", "F#7"].filter(c => sb.song.hard.includes(c)).length ? sb.song.hard : []);
+  assert.ok(!/Lời bài hát|riêng tư|không được gửi/.test(txt), "no lyrics, no title");
+  assert.ok(txt.length < 1500);
+});

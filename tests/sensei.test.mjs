@@ -80,6 +80,8 @@ test("families' own keys: sealed per account, never readable with another accoun
 test("edge function prompt: Guitar AI Tutor gets its own teacher for the grown-up, kid and parent wording for children", () => {
   const ctx = d => ({ age: null, hour: 20, minutesLeft: null, games: [], detail: JSON.stringify(d) });
   assert.match(P.system("parent", ctx({ app: "guitar", adult: true })), /thầy dạy guitar/);
+  assert.match(P.system("parent", ctx({ app: "guitar", adult: true })), /"review": đó là bảng chấm/);
+  assert.match(P.system("parent", ctx({ app: "guitar", adult: true })), /"song": đó là phân tích một bài \(không có lời\)/);
   assert.match(P.system("kid", ctx({ app: "guitar", adult: false })), /Guitar AI Tutor \(tập đàn guitar 8 chặng\)/);
   assert.match(P.system("parent", ctx({ app: "guitar", adult: false })), /ngồi tập cùng bé/);
   assert.doesNotMatch(P.system("kid", ctx({ app: "kana-nhi" })), /tập đàn guitar 8 chặng/);

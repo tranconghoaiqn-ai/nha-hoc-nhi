@@ -278,7 +278,10 @@ test("0.12.0: variations of a style, the 4-bar editor, automatic variation kept 
   await page.eval(G("Runner.inject = plan => plan.expected.filter(e => !(e.bar === 2 && e.tok === 'L')).map(e => e.t + 0.01); document.getElementById('pGo').click(); 1"));
   await until(G("document.querySelector('#pDetail .barchart') !== null"));
   assert.match(await page.eval(G("document.getElementById('pDetail').textContent")), /Ô nhịp 3 yếu nhất/);
-  await page.eval(G("[...document.querySelectorAll('#pDetail button')].pop().click(); 1"));
+  /* 0.15.0: Cú AI reads the score sheet; without a family account it says so and the rule-based points stay */
+  await page.eval(G("[...document.querySelectorAll('#pDetail button')].find(b => /Cú thẩm định/.test(b.textContent)).click(); 1"));
+  await until(G("/chưa dùng được/.test(document.querySelector('#pDetail .ai-note').textContent)"));
+  await page.eval(G("[...document.querySelectorAll('#pDetail button')].find(b => /Tập riêng/.test(b.textContent)).click(); 1"));
   assert.match(await page.eval(G("VaryUi.cur.name")), /Tập riêng ô nhịp 3/);
   assert.ok(await page.eval(G("VaryUi.bpm < 54")));
   /* automatic variation: a passed take keeps it in the learner's library */
@@ -311,6 +314,8 @@ test("0.13.0: a whole chord page pasted into a new song, Cú's analysis and plan
   assert.match(info, /Bm \(trang ghi\)/); assert.match(info, /Thế khó/); assert.match(info, /Điệp khúc/);
   const steps = await page.eval(G("[...document.querySelectorAll('#sPlan .step b')].map(b => b.textContent).join(' | ')"));
   assert.match(steps, /capo|Tập hợp âm khó/); assert.match(steps, /Đệm theo bảng hợp âm ở 55 BPM/);
+  await page.eval(G("[...document.querySelectorAll('#sInfo button')].find(b => /Hỏi Cú cách tập/.test(b.textContent)).click(); 1"));
+  await until(G("/chưa dùng được/.test(document.querySelector('#sInfo .ai-note').textContent)"));
   /* play along the chorus */
   await page.eval(G("[...document.querySelectorAll('#sInfo button')].filter(b => /Đệm đoạn này/.test(b.textContent)).pop().click(); 1"));
   assert.equal(await page.eval(G("document.querySelectorAll('#alongGrid .along-chord').length")), 5);
