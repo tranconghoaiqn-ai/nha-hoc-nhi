@@ -11,6 +11,12 @@ https://<tài-khoản>.github.io/vuong-quoc-co-nhi/    Cờ Nhí (từ 1.4.2)
 https://<tài-khoản>.github.io/kana-nhi/             Kana Nhí (từ 0.2.1)
 ```
 
+## Bản 0.14.1: sửa lỗi
+
+- Cờ vây Nhí: bài **Thi ăn quân** bị đơ ngay sau phần hướng dẫn (bàn cờ không vẽ được). Đã sửa; trường số quân phải ăn đổi tên thành `captures`.
+- Nút 💡 Gợi ý lần 2 chỉ sai ở bài **Bắt thang** (không tìm được nước) và ở nước thứ hai của **Chiếu hết 2 nước**. Đã sửa: Cú tự tìm đường giải (`GOLessons.solve`).
+- Kiểm thử mới: mở và vẽ mọi bài tập của cả hai game trong hub, và chơi thử bài Thi ăn quân.
+
 ## Bản 0.14.0: Guitar AI Tutor 0.8.0, Cú gợi ý vòng intro và tạo intro ra tab
 
 - core/intro.js (`GIntro`): vòng cho intro lấy từ bài (Intro trang ghi, 4 hợp âm cuối điệp khúc, câu đầu phiên khúc) rồi các vòng quen của giọng; thế tay cho mọi hợp âm (thế mở hoặc chặn); tạo intro 3 kiểu (rải theo điệu, giai điệu nốt hợp âm ở phách mạnh và kết về nốt chủ, đi bass dẫn sang hợp âm sau), 3 độ khó, ra tab 6 dòng.

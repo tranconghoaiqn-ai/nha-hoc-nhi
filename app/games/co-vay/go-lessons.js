@@ -7,7 +7,7 @@
      save     the marked Black stones are in atari: save them (3+ liberties, or capture and have 2+)
      forbid   tap a point where White is not allowed to play (suicide or ko)
      accept   play one of the listed moves (life and death shapes)
-     match    a small game against the computer: capture game (target stones) or a normal counted game
+     match    a small game against the computer: capture game (captures = stones to win) or a normal counted game (0)
    Every exercise is checked by tests/co-vay.test.mjs. Needs GO (go-core.js). */
 const GOLessons = (() => {
   const G = typeof GO !== "undefined" ? GO : require("./go-core.js");
@@ -70,8 +70,8 @@ const GOLessons = (() => {
         say: ["Bây giờ thi với Cú nhé: ai ăn được quân trước thì thắng!",
               "Mẹo: giữ quân mình nối với nhau, và tìm quân bạn chỉ còn ít khí."],
         ex: [
-          { type: "match", n: 5, target: 1, level: 1, goal: "Bàn 5×5: ai ăn được 1 quân trước là thắng.", hint: "Tìm quân trắng chỉ còn một khí." },
-          { type: "match", n: 7, target: 3, level: 2, goal: "Bàn 7×7: ai ăn được 3 quân trước là thắng.", hint: "Đừng để quân mình chỉ còn một khí." }
+          { type: "match", n: 5, captures: 1, level: 1, goal: "Bàn 5×5: ai ăn được 1 quân trước là thắng.", hint: "Tìm quân trắng chỉ còn một khí." },
+          { type: "match", n: 7, captures: 3, level: 2, goal: "Bàn 7×7: ai ăn được 3 quân trước là thắng.", hint: "Đừng để quân mình chỉ còn một khí." }
         ] }
     ] },
     { id: "s3", title: "Sống và chết", icon: "👁️", lessons: [
@@ -101,8 +101,8 @@ const GOLessons = (() => {
               "Cuối ván, mỗi quân sống và mỗi điểm trống con vây kín đều là một điểm. Trắng đi sau nên được cộng thêm vài điểm (komi).",
               "Khi cả hai bên thấy không còn chỗ nào hay để đi thì bỏ lượt. Hai bên cùng bỏ lượt là hết ván, Cú sẽ đếm giúp con."],
         ex: [
-          { type: "match", n: 7, target: 0, level: 1, goal: "Ván thật 7×7: vây nhiều đất hơn Cú.", hint: "Chiếm góc trước, rồi đến mép, cuối cùng mới đến giữa." },
-          { type: "match", n: 9, target: 0, level: 2, goal: "Ván thật 9×9.", hint: "Đi gần sao (các chấm đen) ở góc trước." }
+          { type: "match", n: 7, captures: 0, level: 1, goal: "Ván thật 7×7: vây nhiều đất hơn Cú.", hint: "Chiếm góc trước, rồi đến mép, cuối cùng mới đến giữa." },
+          { type: "match", n: 9, captures: 0, level: 2, goal: "Ván thật 9×9.", hint: "Đi gần sao (các chấm đen) ở góc trước." }
         ] }
     ] }
   ];
@@ -154,11 +154,27 @@ const GOLessons = (() => {
   }
   /* after White's reply in a capture lesson: the target got away (3+ liberties) */
   const escaped = (e, b) => { const p = b.parse(e.targets[0]); return b.c[p] === WHITE && b.libs(p, 3) >= 3; };
+  /* a way through a play exercise from board b after `made` moves: the list of Black's moves, or null.
+     White answers with reply(); only moves that keep the target short of liberties are followed. */
+  function solve(e, b, made = 0) {
+    for (const p of b.points()) {
+      if (!b.legal(p, BLACK)) continue;
+      const a = b.clone(); a.play(p);
+      const r = judge(e, b, a, p, made + 1);
+      if (r === "ok") return [a.name(p)];
+      if (r === "fail" || e.type !== "capture") continue;
+      a.play(reply(a, e.targets));
+      if (escaped(e, a)) continue;
+      const t = a.parse(e.targets[0]);
+      if (a.c[t] === WHITE && a.libs(t, 3) <= 2 && made + 1 < e.max) { const s = solve(e, a, made + 1); if (s) return [a.name(p)].concat(s); }
+    }
+    return null;
+  }
   /* answers for the tap exercises */
   const liberties = (e, b = board(e)) => b.libList(b.parse(e.target)).map(p => b.name(p)).sort();
   const forbidden = (e, b = board(e)) => b.points().filter(p => b.c[p] === EMPTY && !b.legal(p, WHITE)).map(p => b.name(p)).sort();
 
-  const api = { STAGES, LESSONS, board, reply, judge, escaped, liberties, forbidden };
+  const api = { STAGES, LESSONS, board, reply, judge, escaped, solve, liberties, forbidden };
   if (typeof module !== "undefined") module.exports = api;
   return api;
 })();

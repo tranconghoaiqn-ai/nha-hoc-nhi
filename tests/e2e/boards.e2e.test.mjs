@@ -134,6 +134,27 @@ test("Cờ vây: liberties by tapping, a capture lesson with White's reply, a sm
   await page.eval("Play.leave(); 1"); await until("on('kid')");
 });
 
+test("every lesson and every exercise of both games opens and draws; the capture race lesson can be played", { skip, timeout: 90000 }, async () => {
+  for (const g of ["co-tuong", "co-vay"]) {
+    await page.eval(`FAM.cur = 'cBin'; Screens.openKid(); document.querySelector('#kidGames [data-game=${g}]').click(); 1`);
+    await until(G("typeof K !== 'undefined' && K.childId === 'cBin' && typeof C !== 'undefined' && location.pathname.includes('" + g + "')"));
+    const n = await page.eval(G("(() => { K.DB.opts.allOpen = true; let n = 0; for (const l of C.lessons) { startLesson(l.id); l.ex.forEach((_, i) => { setEx(i); n++; }); } return n; })()"));
+    assert.ok(n > 20, g + " exercises " + n);
+    await page.eval("Play.leave(); 1"); await until("on('kid')"); await until(`$("gameFrame").getAttribute("src") === "about:blank"`, 3000);
+  }
+  /* Cờ vây: "Thi ăn quân" (a small capture game against Cú) starts, takes a move and gets the computer's answer */
+  await page.eval("document.querySelector('#kidGames [data-game=co-vay]').click(); 1");
+  await until(G("typeof K !== 'undefined' && K.childId === 'cBin' && typeof GOLessons !== 'undefined'"));
+  await page.eval(G("startLesson('an-quan-dau'); for (let i = 0; i < 2; i++) document.getElementById('bubbleNext').click(); 1"));
+  await until(G("inMatch && ex.captures === 1 && bd.n === 5 && !busy"));
+  assert.equal(await page.eval(G("document.querySelectorAll('#board .target').length")), 0);
+  await page.eval(G("tap(bd.parse('c3')); 1"));
+  await until(G("bd.moves === 2 && !busy"), 20000);
+  assert.match(await page.eval(G("document.getElementById('caps').textContent")), /ai ăn 1 trước thì thắng/);
+  await page.eval("Play.leave(); 1"); await until("on('kid')");
+  assert.deepEqual(errors, []);
+});
+
 test("quiet refresh: both games answer for every child", { skip }, async () => {
   assert.equal(await page.eval("Link.refreshOne(CATALOG.get('co-tuong'))"), 1);
   assert.equal(await page.eval("Link.refreshOne(CATALOG.get('co-vay'))"), 1);

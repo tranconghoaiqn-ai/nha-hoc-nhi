@@ -232,7 +232,7 @@ $("hintBtn").onclick = async () => {
 };
 /* one move on a shortest way (reach/capture), or the answer */
 function firstMove() {
-  if (ex.accept && made === 0) { const a = ex.accept[0]; return XQ.mv(XQ.parse(a.slice(0, 2)), XQ.parse(a.slice(2))); }
+  if (ex.accept && (ex.type === "mate" ? left === ex.n : true)) { const a = ex.accept[0]; return XQ.mv(XQ.parse(a.slice(0, 2)), XQ.parse(a.slice(2))); }
   const legal = XQ.legal(pos);
   if (ex.type === "check") return legal.find(m => XQ.givesCheck(pos, m)) || 0;
   if (ex.type === "mate") return XQAI.mateIn(XQ.copy(pos), left) || 0;

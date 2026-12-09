@@ -40,7 +40,7 @@ function drawBoard() {
   const hs = b.n === 9 ? [2, 6] : b.n === 13 ? [3, 9] : b.n === 7 ? [2, 4] : [];
   const hp = b.n === 9 || b.n === 13 || b.n === 7 ? hs.flatMap(x => hs.map(y => [x, y])).concat([[(b.n - 1) / 2, (b.n - 1) / 2]]) : [];
   for (const [x, y] of hp) svg.append(s("circle", { class: "hoshi", cx: M + x * 100, cy: M + y * 100, r: 11 }));
-  const targets = mode === "lesson" && ex ? [ex.target, ...(ex.targets || [])].filter(Boolean).map(n => b.parse(n)) : [];
+  const targets = mode === "lesson" && ex && ex.type !== "match" ? [ex.target, ...(ex.targets || [])].filter(Boolean).map(n => b.parse(n)) : [];
   for (const p of b.points()) {
     const v = b.c[p], [x, y] = P(b, p);
     if (v === BLACK || v === WHITE) {
@@ -115,10 +115,10 @@ function setEx(i, quiet = false) {
   ex = L.ex[i]; exI = i; made = 0; found = new Set(); misses = new Set(); focus = -1; hintPt = -1; solved = false; wrong = []; terr = null; dead = new Set(); over = false;
   if (!quiet) { mistakes = 0; hints = 0; }
   inMatch = ex.type === "match";
-  if (inMatch) { bd = new GO.Board(ex.n, ex.target ? 0.5 : null); target = ex.target; level = ex.level; hist = []; }
+  if (inMatch) { bd = new GO.Board(ex.n, ex.captures ? 0.5 : null); target = ex.captures; level = ex.level; hist = []; }
   else { bd = GOLessons.board(ex); target = 0; }
   buttons(inMatch ? ["hintBtn", "askBtn", "passBtn", "resetBtn"] : ["hintBtn", "askBtn", "resetBtn"]);
-  $("passBtn").hidden = !inMatch || !!ex.target;
+  $("passBtn").hidden = !inMatch || !!ex.captures;
   $("goal").textContent = ex.goal;
   $("exDots").textContent = L.ex.map((_, j) => C.exStars(K.kid(), L.id, j) ? "●" : j === i ? "◉" : "○").join(" ");
   $("status").textContent = "Bài " + (i + 1) + "/" + L.ex.length;
@@ -202,14 +202,8 @@ function lessonAnswer() {
   if (ex.type === "libs") { const a = GOLessons.liberties(ex, b).map(n => b.parse(n)).find(p => !found.has(p)); return a == null ? -1 : a; }
   if (ex.type === "forbid") return b.parse(GOLessons.forbidden(ex, b)[0]);
   if (ex.type === "accept") return b.parse(ex.accept[0]);
-  for (const p of b.points()) {
-    if (!b.legal(p)) continue;
-    const a = b.clone(); a.play(p);
-    const r = GOLessons.judge(ex, b, a, p, made + 1);
-    if (r === "ok") return p;
-    if (r === "go") { const w = GOLessons.reply(a, ex.targets); a.play(w); if (!GOLessons.escaped(ex, a) && a.libs(a.parse(ex.targets[0]), 3) === 1) return p; }
-  }
-  return -1;
+  const sol = GOLessons.solve(ex, b, made);
+  return sol ? b.parse(sol[0]) : -1;
 }
 $("resetBtn").onclick = () => { if (busy) return; if (mode === "lesson") { const m = mistakes, h = hints; setEx(exI, true); mistakes = m; hints = h; Kit.bubble(ex.goal); } };
 function describe(b) {

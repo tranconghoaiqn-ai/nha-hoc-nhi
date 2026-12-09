@@ -48,20 +48,7 @@ test("a stronger level beats a weaker one on 7×7 (level 4 vs level 1, 2 games)"
 });
 
 /* lessons: tap answers, and each play exercise has a way through with White's replies */
-function solve(e, b, made) {
-  for (const p of b.points()) {
-    if (!b.legal(p, BLACK)) continue;
-    const a = b.clone(); a.play(p);
-    const r = GOLessons.judge(e, b, a, p, made + 1);
-    if (r === "ok") return [a.name(p)];
-    if (r === "fail" || e.type !== "capture") continue;
-    a.play(GOLessons.reply(a, e.targets));
-    if (GOLessons.escaped(e, a)) continue;
-    const near = a.libList(a.parse(e.targets[0])).length <= 2;
-    if (near && made + 1 < e.max) { const s = solve(e, a, made + 1); if (s) return [a.name(p), ...s]; }
-  }
-  return null;
-}
+const solve = (e, b, made) => GOLessons.solve(e, b, made);
 test("every lesson exercise is sound and can be solved", { timeout: 120000 }, () => {
   for (const L of GOLessons.LESSONS) {
     assert.ok(L.say.length && L.ex.length, L.id);
