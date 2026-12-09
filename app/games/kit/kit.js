@@ -42,7 +42,7 @@ const Kit = (() => {
     function answer(m) {
       if (m.cmd === "hello" && hub && !quiet && m.child && typeof m.child.id === "string") {
         childId = m.child.id.slice(0, 40);
-        const k = kid(); k.name = String(m.child.name || "").slice(0, 20); save();
+        const k = kid(); k.name = String(m.child.name || "").slice(0, 20); if (m.child.age > 0 && m.child.age < 19) k.age = Math.round(m.child.age); save();
         K.paused = false; if ($("paused")) $("paused").classList.remove("on");
         if (onHello) onHello();
         return course.summary(childId, k);

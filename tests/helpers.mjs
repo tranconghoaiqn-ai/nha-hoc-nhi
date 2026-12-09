@@ -34,4 +34,6 @@ export const GIntro = require(GUITAR + "intro.js");
 export const PoseCore = require(APP + "games/ky-nang/pose-core.js");
 export const KNContent = require(APP + "games/ky-nang/kn-content.js");
 globalThis.KNContent = KNContent;
+export const KNContent2 = require(APP + "games/ky-nang/kn-content2.js");
+globalThis.KNContent2 = KNContent2;
 export const KNCourse = require(APP + "games/ky-nang/kn-course.js");

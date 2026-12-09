@@ -8,7 +8,7 @@ const Play = (() => {
   function hello() {
     if (!game || !child) return;
     const left = Family.remaining(FAM, child.id);
-    Link.send(frame.contentWindow, game, "hello", { child: { id: child.id, name: child.name, av: child.av }, minutesLeft: left === Infinity ? null : Math.ceil(left / 60) });
+    Link.send(frame.contentWindow, game, "hello", { child: { id: child.id, name: child.name, av: child.av, age: child.age }, minutesLeft: left === Infinity ? null : Math.ceil(left / 60) });
   }
   function open(g, c) {
     game = g; child = c; paused = false;

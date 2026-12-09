@@ -17,7 +17,7 @@ const CATALOG = (() => {
     { id: "co-vay", source: "co-vay", name: "Cờ vây Nhí", short: "Cờ vây", path: "./games/co-vay/", icon: "⚫", color: "#3b3f4c",
       about: "Học cờ vây từ khí, ăn quân đến sống chết, rồi đấu máy trên bàn 9×9.", ages: "5-14 tuổi" },
     { id: "ky-nang", source: "ky-nang", name: "Sân Kỹ Năng", short: "Kỹ năng", path: "./games/ky-nang/", icon: "🤸", color: "#7a4fc4",
-      about: "Cú bảo, nhảy cùng Cú, Bếp Nhí: vận động và kỹ năng sống, học tiếng Anh qua từng động tác.", ages: "4-10 tuổi" }
+      about: "Cú bảo, nhảy, yoga, thử thách vận động, Bếp Nhí, việc nhà, an toàn, đi chợ, kể chuyện: học tiếng Anh qua từng hoạt động.", ages: "4-10 tuổi" }
   ];
   /* "Ba mẹ chơi": grown-up apps inside this hub, behind the parent PIN, no clock, nothing counted on a child */
   const GROWN = [

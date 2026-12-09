@@ -11,6 +11,20 @@ https://<tài-khoản>.github.io/vuong-quoc-co-nhi/    Cờ Nhí (từ 1.4.2)
 https://<tài-khoản>.github.io/kana-nhi/             Kana Nhí (từ 0.2.1)
 ```
 
+## Bản 0.17.0: Sân Kỹ Năng (đợt 2), thêm 6 chương trình
+
+Trang chủ Sân Kỹ Năng chia 3 nhóm: Vận động, Kỹ năng sống, Sáng tạo. Mọi chương trình đều dạy từ tiếng Anh (Sổ từ thêm khoảng 90 từ và 7 chủ đề mới).
+
+- **🧘 Yoga thú**: 3 bài (5, 6 rồi 8 tư thế con vật: hươu cao cổ, ngôi sao, đại bàng, voi, bướm, ếch, cây, hồng hạc). Cú vẽ tư thế mẫu, camera tính thời gian bé giữ đúng (vòng tròn đầy dần, đếm "one, two, three…"), cuối bài 3 nhịp hít thở chậm. Được 2 sao thì mở bài sau.
+- **🏅 Thử thách vận động**: bật nhảy, ngồi xổm, giơ tay (đếm số lần trong 30 giây) và đứng một chân, dang tay máy bay (giữ được bao lâu). Cú đếm bằng tiếng Anh, ghi **kỷ lục của chính bé**, 3 mốc sao. Không camera thì ba mẹ bấm +1.
+- **🦸 Siêu nhân việc nhà**: mỗi ngày 3 nhiệm vụ hợp tuổi (dọn đồ chơi, ghép tất, tưới cây, xếp giày…), câu tiếng Anh và từ của từng việc. Bé làm xong thì **ba mẹ giữ nút 2 giây** để xác nhận (1 ⭐ mỗi việc), bảng 7 ngày trong tuần. Hub giờ gửi tuổi của bé cho trò chơi.
+- **🛟 An toàn và lễ phép**: Lễ phép (9 tình huống: chào cô, cảm ơn, xin lỗi, xin phép, rủ bạn chơi… chọn câu tiếng Anh đúng). An toàn (8 tình huống: người lạ, bị lạc, qua đường, đám cháy, ổ điện, thuốc, cơ thể của con, gọi 115) **khóa cho tới khi ba mẹ đọc** hết đáp án và giữ nút 2 giây để mở.
+- **🛒 Bé đi chợ**: tiền tính bằng nghìn đồng. 4 cấp: trả đúng tiền một món, cộng nhiều món rồi trả, tính tiền thối, so món rẻ hơn/đắt hơn. Khách nói "I want one…, please", Cú hỏi "How much is it?".
+- **📖 Kể chuyện cùng Cú**: bé chọn nhân vật, nơi chốn, đồ thần kỳ (216 cách ghép), truyện 5 trang song ngữ, trang 3 bé chọn cách kết (tự giúp bạn hay nhờ bác Cú). Truyện vào **tủ sách** (10 truyện mới nhất), in được. Trong hub có nút "Cú kể thêm" (AI, chỉ gửi nhân vật, nơi chốn, đồ vật bằng tiếng Anh).
+- Cú gợi ý thêm các chương trình mới theo ngày (vận động, rồi nấu ăn, việc nhà, yoga, đi chợ hoặc kể chuyện). Sửa nút "← Dừng" của Cú bảo và Nhảy (trước đây không phản hồi).
+- `prompt.ts` thêm phần cho các chương trình mới: **deploy lại hàm cu-sensei** để Cú nhận xét đúng (chưa deploy vẫn dùng được).
+- Kiểm thử: `tests/ky-nang-2.test.mjs` (nội dung, tiền đi chợ, 432 truyện, luật sao) và `tests/e2e/ky-nang-2.e2e.test.mjs` (yoga và nhảy tại chỗ bằng camera giả, việc nhà, lễ phép, mở khóa an toàn, đi chợ 3 cấp, kể chuyện và tủ sách).
+
 ## Bản 0.16.0: Guitar AI Tutor 0.9.0, Cú AI thẩm định lần chơi và tư vấn từng bài
 
 - Sau mỗi lần chơi có chấm (Luyện, Biến tấu, Đệm theo bảng hợp âm): nút "🦉 Cú thẩm định" gửi bảng chấm (`GCoach.takeBrief`: từng ô nhịp, từng loại tiếng, độ trễ, chậm dần, điểm các lần trước) cho Cú AI để chỉ chỗ sai, nguyên nhân và cách tập. Không gửi âm thanh.

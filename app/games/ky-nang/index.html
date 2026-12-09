@@ -22,10 +22,23 @@
     <div class="txt"><b>Cú Sensei gợi ý</b><div id="coachText"></div></div>
     <div class="row"><button id="coachGo" class="btn primary"></button></div>
   </div>
+  <h3 class="group">🤸 Vận động · Move</h3>
   <div class="programs">
     <button class="prog" data-go="simonHome" style="--c:#2f9e62"><span class="ico">🦉</span><b>Cú bảo</b><span class="en">Simon Says</span><span class="small muted">Nghe tiếng Anh rồi làm theo</span><span class="small prog-stat" id="statSimon"></span></button>
     <button class="prog" data-go="danceHome" style="--c:#c8323c"><span class="ico">💃</span><b>Nhảy cùng Cú</b><span class="en">Dance with Cú</span><span class="small muted">Nhảy theo Cú, học từ qua lời hô</span><span class="small prog-stat" id="statDance"></span></button>
+    <button class="prog" data-go="yogaHome" style="--c:#7a4fc9"><span class="ico">🧘</span><b>Yoga thú</b><span class="en">Animal Yoga</span><span class="small muted">Làm con vật, giữ thăng bằng, hít thở</span><span class="small prog-stat" id="statYoga"></span></button>
+    <button class="prog" data-go="moveHome" style="--c:#0f8a8a"><span class="ico">🏅</span><b>Thử thách vận động</b><span class="en">Move Challenge</span><span class="small muted">Bật nhảy, ngồi xổm, đếm bằng tiếng Anh</span><span class="small prog-stat" id="statMove"></span></button>
+  </div>
+  <h3 class="group">🏡 Kỹ năng sống · Life skills</h3>
+  <div class="programs">
     <button class="prog" data-go="kitchen" style="--c:#e08a00"><span class="ico">👩‍🍳</span><b>Bếp Nhí</b><span class="en">Little Chef</span><span class="small muted">Món không lửa, nấu cùng ba mẹ</span><span class="small prog-stat" id="statCook"></span></button>
+    <button class="prog" data-go="chores" style="--c:#c8323c"><span class="ico">🦸</span><b>Siêu nhân việc nhà</b><span class="en">Super Helper</span><span class="small muted">3 nhiệm vụ mỗi ngày, ba mẹ xác nhận</span><span class="small prog-stat" id="statChores"></span></button>
+    <button class="prog" data-go="safetyMenu" style="--c:#2f9e62"><span class="ico">🛟</span><b>An toàn và lễ phép</b><span class="en">Safe &amp; Polite</span><span class="small muted">Chào hỏi, cảm ơn, biết nói "Không!"</span><span class="small prog-stat" id="statSafety"></span></button>
+    <button class="prog" data-go="shopHome" style="--c:#e08a00"><span class="ico">🛒</span><b>Bé đi chợ</b><span class="en">Little Shopper</span><span class="small muted">Đếm tiền, trả tiền, hỏi "How much?"</span><span class="small prog-stat" id="statShop"></span></button>
+  </div>
+  <h3 class="group">🎨 Sáng tạo · Create</h3>
+  <div class="programs">
+    <button class="prog" data-go="storyHome" style="--c:#b0478a"><span class="ico">📖</span><b>Kể chuyện cùng Cú</b><span class="en">Story Time</span><span class="small muted">Con chọn nhân vật, Cú kể truyện song ngữ</span><span class="small prog-stat" id="statStory"></span></button>
     <button class="prog" data-go="words" style="--c:#2f48aa"><span class="ico">📒</span><b>Sổ từ</b><span class="en">My Words</span><span class="small muted">Những từ tiếng Anh con đã học</span><span class="small prog-stat" id="statWords"></span></button>
   </div>
   <div class="opts">
@@ -130,6 +143,130 @@
   </div>
 </section>
 
+<!-- Yoga thú -->
+<section id="yogaHome" class="screen">
+  <div class="head"><button class="btn small back" data-go="home">← Về</button><h2>🧘 Yoga thú · Animal Yoga</h2></div>
+  <p>Làm giống con vật của Cú rồi <b>giữ yên</b> cho tới khi vòng đầy. Cuối bài mình cùng hít thở thật chậm.</p>
+  <div id="yogaLevels" class="levels"></div>
+</section>
+<section id="yoga" class="screen stage-screen">
+  <div class="head"><button class="btn small" data-go="yogaHome">← Dừng</button><h2 id="yogaTitle"></h2><span id="yogaDots" class="dots"></span></div>
+  <div class="stagewrap">
+    <div class="cam" id="yogaCam"><video id="yogaVideo" playsinline muted></video><canvas id="yogaCanvas" width="640" height="480"></canvas><div id="yogaFlash" class="flash"></div></div>
+    <div class="side">
+      <div id="yogaCard" class="cmd"><span class="ico"></span><b class="en"></b><span class="vi small"></span></div>
+      <canvas id="yogaFig" class="figure small-fig" width="420" height="460"></canvas>
+      <div class="holdring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" class="bg"/><circle id="yogaRing" cx="50" cy="50" r="44" class="fg"/></svg><b id="yogaCount"></b></div>
+      <div id="yogaBubble" class="bubble"></div>
+      <div id="yogaManual" class="row" hidden><button id="yogaDid" class="btn good big">✅ Con giữ được rồi</button></div>
+      <div id="breath" class="breath" hidden><div class="ball"></div><b id="breathTxt"></b></div>
+    </div>
+  </div>
+</section>
+
+<!-- Thử thách vận động -->
+<section id="moveHome" class="screen">
+  <div class="head"><button class="btn small back" data-go="home">← Về</button><h2>🏅 Thử thách vận động · Move Challenge</h2></div>
+  <p class="small muted">Mỗi thử thách 30 giây. Cú đếm bằng tiếng Anh và ghi kỷ lục của con. Thi với chính mình, không thi với bạn khác!</p>
+  <div id="moveList" class="levels"></div>
+</section>
+<section id="move" class="screen stage-screen">
+  <div class="head"><button class="btn small" data-go="moveHome">← Dừng</button><h2 id="moveTitle"></h2><span id="moveBest" class="pill"></span></div>
+  <div class="stagewrap">
+    <div class="cam" id="moveCam"><video id="moveVideo" playsinline muted></video><canvas id="moveCanvas" width="640" height="480"></canvas><div id="moveFlash" class="flash"></div></div>
+    <div class="side">
+      <div id="moveCard" class="cmd"><span class="ico"></span><b class="en"></b><span class="vi small"></span></div>
+      <div id="moveNum" class="bignum">0</div>
+      <div id="moveWord" class="call"></div>
+      <div class="bar"><i id="moveBar"></i></div>
+      <div id="moveBubble" class="bubble"></div>
+      <div id="moveManual" class="row" hidden><button id="movePlus" class="btn good huge">+1</button><button id="moveFell" class="btn big" hidden>🙃 Ngã rồi</button></div>
+    </div>
+  </div>
+</section>
+
+<!-- Siêu nhân việc nhà -->
+<section id="chores" class="screen">
+  <div class="head"><button class="btn small back" data-go="home">← Về</button><h2>🦸 Siêu nhân việc nhà · Super Helper</h2></div>
+  <div class="bubble"><span class="owl">🦉</span><span class="words">Hôm nay con có 3 nhiệm vụ. Làm xong, ba mẹ <b>giữ nút 2 giây</b> để xác nhận, con được 1 ⭐ mỗi việc.</span></div>
+  <div id="choreList" class="chores"></div>
+  <h3>📅 Tuần này · This week</h3>
+  <div id="choreWeek" class="week"></div>
+  <details class="small"><summary>Tất cả nhiệm vụ</summary><div id="choreAll" class="chips"></div></details>
+</section>
+
+<!-- An toàn và lễ phép -->
+<section id="safety" class="screen">
+  <div class="head"><button class="btn small back" data-go="safetyMenu">← Về</button><h2 id="safeTitle"></h2><span id="safeDots" class="dots"></span></div>
+  <div id="safeCard" class="cmd"><span class="ico"></span><b class="vi-big"></b><span class="q"></span></div>
+  <div id="safeChoices" class="choices"></div>
+  <div id="safeWhy" class="bubble" hidden></div>
+  <div class="row center"><button id="safeNext" class="btn primary big" hidden>Tiếp ▶</button></div>
+</section>
+<section id="safetyMenu" class="screen">
+  <div class="head"><button class="btn small back" data-go="home">← Về</button><h2>🛟 An toàn và lễ phép · Safe &amp; Polite</h2></div>
+  <div class="programs">
+    <button class="prog" id="toPolite" style="--c:#2f9e62"><span class="ico">🙏</span><b>Lễ phép</b><span class="en">Good manners</span><span class="small muted">Nói gì khi gặp cô, khi được quà, khi lỡ va vào bạn?</span><span class="small prog-stat" id="statPolite"></span></button>
+    <button class="prog" id="toSafe" style="--c:#c8323c"><span class="ico">🚦</span><b>An toàn</b><span class="en">Stay safe</span><span class="small muted">Người lạ, bị lạc, qua đường, đám cháy…</span><span class="small prog-stat" id="statSafe"></span></button>
+  </div>
+  <div id="safeGate" class="card left" hidden>
+    <h3>👩 Ba mẹ đọc trước nhé</h3>
+    <p class="small">Phần An toàn có những tình huống nhạy cảm (người lạ, cơ thể của con, đám cháy). Ba mẹ đọc qua, nên ngồi cạnh con khi chơi lần đầu và nói chuyện thêm với con. Số khẩn cấp ở Việt Nam: 113 công an, 114 cứu hoả, 115 cấp cứu.</p>
+    <ol id="safeList" class="small"></ol>
+    <button id="safeOpen" class="btn primary holdbtn"><i></i><span>Ba mẹ đã đọc: giữ 2 giây để mở cho con</span></button>
+  </div>
+</section>
+
+<!-- Bé đi chợ -->
+<section id="shopHome" class="screen">
+  <div class="head"><button class="btn small back" data-go="home">← Về</button><h2>🛒 Bé đi chợ · Little Shopper</h2></div>
+  <p class="small muted">Tiền trong trò chơi tính bằng <b>nghìn đồng</b> (1 = 1.000 đồng) cho dễ đếm. Mỗi lượt 5 lần mua.</p>
+  <div id="shopLevels" class="levels"></div>
+</section>
+<section id="shop" class="screen">
+  <div class="head"><button class="btn small" data-go="shopHome">← Dừng</button><h2 id="shopTitle"></h2><span id="shopDots" class="dots"></span></div>
+  <div id="shopAsk" class="cmd"><span class="ico">🧒</span><b class="en"></b><span class="vi small"></span></div>
+  <div class="row center"><button id="shopHear" class="btn">🔊 Nghe lại</button></div>
+  <div id="shelf" class="shelf"></div>
+  <div id="payBox" class="paybox">
+    <div class="tray"><span class="small muted">Con đưa:</span><span id="tray" class="trayin"></span><b id="traySum">0</b></div>
+    <div id="notes" class="notes"></div>
+    <div class="row center"><button id="trayClear" class="btn">↩ Lấy lại</button><button id="payGo" class="btn primary big">💵 Trả tiền · Pay</button></div>
+  </div>
+  <div id="shopChoices" class="choices"></div>
+  <div id="shopBubble" class="bubble"></div>
+</section>
+
+<!-- Kể chuyện cùng Cú -->
+<section id="storyHome" class="screen">
+  <div class="head"><button class="btn small back" data-go="home">← Về</button><h2>📖 Kể chuyện cùng Cú · Story Time</h2></div>
+  <div class="pickers">
+    <div><h3>1. Nhân vật · Who?</h3><div id="pickHero" class="pick"></div></div>
+    <div><h3>2. Ở đâu · Where?</h3><div id="pickPlace" class="pick"></div></div>
+    <div><h3>3. Đồ thần kỳ · What?</h3><div id="pickThing" class="pick"></div></div>
+  </div>
+  <div class="row center"><button id="storyMake" class="btn primary big">✨ Cú kể truyện</button></div>
+  <h3>📚 Tủ sách của con · My books</h3>
+  <div id="shelfBooks" class="books"></div>
+</section>
+<section id="story" class="screen">
+  <div class="head"><button class="btn small back" data-go="storyHome">← Về</button><h2 id="storyTitle"></h2><span id="storyPage" class="pill"></span></div>
+  <div class="page">
+    <div id="pagePic" class="pagepic"></div>
+    <p id="pageVi" class="pagevi"></p>
+    <p id="pageEn" class="pageen"></p>
+    <div id="pageWords" class="chips"></div>
+    <div id="pageChoose" class="row center" hidden>
+      <button id="chooseA" class="btn big">💗 Tự giúp bạn</button><button id="chooseB" class="btn big">🦉 Nhờ bác Cú</button>
+    </div>
+  </div>
+  <div class="row center">
+    <button id="pagePrev" class="btn big">◀</button><button id="pageHear" class="btn big">🔊 Đọc</button><button id="pageNext" class="btn primary big">▶</button>
+  </div>
+  <div class="row center"><button id="storyMore" class="btn kidonly" hidden>🦉 Cú kể thêm</button><button id="storyPrint" class="btn" hidden>🖨️ In truyện</button></div>
+  <div id="storyPrintable" class="printable"></div>
+</section>
+
 <!-- Sổ từ -->
 <section id="words" class="screen">
   <div class="head"><button class="btn small back" data-go="home">← Về</button><h2>📒 Sổ từ · My Words</h2></div>
@@ -170,12 +307,14 @@
 
 <script src="pose-core.js"></script>
 <script src="kn-content.js"></script>
+<script src="kn-content2.js"></script>
 <script src="kn-course.js"></script>
 <script src="../kit/course.js"></script>
 <script src="../kit/kit.js"></script>
 <script src="motion.js"></script>
 <script src="voice.js"></script>
 <script src="beat.js"></script>
+<script src="ky-nang-2.js"></script>
 <script src="ky-nang.js"></script>
 </body>
 </html>

@@ -107,7 +107,7 @@ test("Cú's rules: stars, opening levels and dances, words learned on two days, 
   assert.equal(Co.cooked(k, "fruit-salad", [], t0).first, false);
   Co.addTime(k, 300, t0);
   const s = Co.summary("cBin", k, t0);
-  assert.equal(s.minutesToday, 5); assert.equal(s.total, Co.TOTAL); assert.equal(s.total, 5 + 15 + 5);
+  assert.equal(s.minutesToday, 5); assert.equal(s.total, Co.TOTAL); assert.equal(s.total, 5 + 15 + 5 + 3 + 5 + 2 + 4 + 1);
   assert.ok(s.done >= 1 + 5 + 1); assert.match(s.label, /Thuộc \d+ từ tiếng Anh · 1 món đã nấu/);
   const ctx = Co.context(k, t0);
   assert.equal(ctx.game, "ky-nang"); assert.ok(ctx.wordsLearned.includes("nose")); assert.ok(!JSON.stringify(ctx).includes("Bin"));

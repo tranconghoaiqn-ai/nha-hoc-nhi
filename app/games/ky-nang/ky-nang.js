@@ -8,10 +8,10 @@
   const C = KNContent, Co = KNCourse, P = PoseCore;
   const params = new URLSearchParams(location.search);
   const FAKE = params.get("fakecam") === "1";
-  let screen = "home";
+  let screen = "home", wave2 = null;
   const dbg = {};  /* what the screen is asking for now: read by the tests' pretend camera */
-  const K = Kit.init({ source: "ky-nang", key: "kyNang.v1", course: Co, version: "0.1.0",
-    onHello: () => { if (screen === "home") home(); }, onPause: () => stopAll(), playing: () => screen !== "home" && screen !== "camtest" });
+  const K = Kit.init({ source: "ky-nang", key: "kyNang.v1", course: Co, version: "0.2.0",
+    onHello: () => { if (screen === "home") home(); }, onPause: () => stopAll(), playing: () => screen !== "home" && screen !== "camtest" && (!wave2 || wave2.playing(screen)) });
   /* no child yet (loaded hidden by the hub only to answer for summaries): a blank one that is never saved */
   const kid = () => { const k = K.kid(); return k ? Co.fix(k) : Co.newKid(); };
   const opts = () => K.DB.opts || (K.DB.opts = {});
@@ -91,12 +91,14 @@
     $("statDance").textContent = ph ? ph + " đoạn nhảy 2 sao" : "Chưa nhảy";
     const cooked = C.RECIPES.filter(r => k.cook[r.id] && k.cook[r.id].cooked).length;
     $("statCook").textContent = cooked ? "Đã nấu " + cooked + "/" + C.RECIPES.length + " món" : "Chưa nấu món nào";
+    if (wave2) wave2.stats(k);
     $("statWords").textContent = "Thuộc " + Co.learnedList(k).length + " · đang học " + Co.heardList(k).length + " từ";
     const r = Co.recommend(k);
     $("coachText").textContent = r.why;
     const b = $("coachGo");
-    b.textContent = { simon: "▶ Cú bảo cấp " + r.lv, dance: "▶ Nhảy", cook: "▶ Vào bếp", words: "▶ Sổ từ" }[r.kind];
-    b.onclick = () => r.kind === "simon" ? go("simon", r.lv) : r.kind === "dance" ? go("dance", r.id, r.part) : r.kind === "cook" ? go("recipe", r.id) : go("words");
+    b.textContent = { simon: "▶ Cú bảo cấp " + r.lv, dance: "▶ Nhảy", cook: "▶ Vào bếp", words: "▶ Sổ từ", chores: "▶ Nhiệm vụ hôm nay", yoga: "▶ Yoga thú", shop: "▶ Đi chợ", story: "▶ Kể chuyện" }[r.kind];
+    b.onclick = () => r.kind === "simon" ? go("simon", r.lv) : r.kind === "dance" ? go("dance", r.id, r.part) : r.kind === "cook" ? go("recipe", r.id)
+      : r.kind === "chores" ? go("chores") : r.kind === "yoga" ? go("yogaHome") : r.kind === "shop" ? go("shopHome") : r.kind === "story" ? go("storyHome") : go("words");
     $("optMute").checked = !!opts().mute; $("optNoCam").checked = !!opts().noCam;
   }
   $("optMute").onchange = e => { opts().mute = e.target.checked; Voice.muted = e.target.checked; Beat.mute = e.target.checked; K.save(); };
@@ -445,7 +447,8 @@
   $("optVoice").onchange = e => { opts().voice = e.target.checked; K.save(); handsFree(); };
 
   /* =========================== SỔ TỪ =========================== */
-  const TOPICS = [["body", "🧍 Cơ thể · Body"], ["move", "🤸 Động tác · Moves"], ["number", "🔢 Số · Numbers"], ["size", "📏 To nhỏ · Size"], ["animal", "🐾 Con vật · Animals"], ["thing", "⭐ Đồ vật · Things"], ["kitchen", "🥣 Nhà bếp · Kitchen"], ["food", "🍎 Đồ ăn · Food"]];
+  const TOPICS = [["body", "🧍 Cơ thể · Body"], ["move", "🤸 Động tác · Moves"], ["number", "🔢 Số · Numbers"], ["size", "📏 To nhỏ · Size"], ["animal", "🐾 Con vật · Animals"], ["thing", "⭐ Đồ vật · Things"], ["kitchen", "🥣 Nhà bếp · Kitchen"], ["food", "🍎 Đồ ăn · Food"],
+    ["home", "🏡 Trong nhà · Home"], ["color", "🎨 Màu sắc · Colors"], ["manners", "🙏 Lễ phép · Manners"], ["safety", "🛟 An toàn · Safety"], ["shop", "🛒 Đi chợ · Shopping"], ["place", "🗺️ Nơi chốn · Places"], ["feel", "😊 Cảm xúc · Feelings"]];
   let canHear = "none";
   async function words() {
     const k = kid(), box = $("wordGrid"); box.textContent = "";
@@ -530,10 +533,15 @@
     $("testInstall").hidden = a !== "downloadable";
     report();
   }
-  function report() { $("testReport").value = JSON.stringify(Object.assign({ app: "ky-nang 0.1.0", ua: navigator.userAgent, screen: window.screen.width + "x" + window.screen.height }, testInfo), null, 1); }
+  function report() { $("testReport").value = JSON.stringify(Object.assign({ app: "ky-nang 0.2.0", ua: navigator.userAgent, screen: window.screen.width + "x" + window.screen.height }, testInfo), null, 1); }
   $("testCopy").onclick = () => { const t = $("testReport"); t.select(); try { navigator.clipboard.writeText(t.value); toast("Đã chép"); } catch (e) { document.execCommand("copy"); } };
 
   const RENDER = { home, simonHome, simon, danceHome, dance, kitchen, recipe, pretend, cook, words, camtest };
+  $("simonStop").onclick = () => go("simonHome"); $("danceStop").onclick = () => go("danceHome");
+  if (typeof KNWave2 === "function") {
+    wave2 = KNWave2({ K, dbg, camOn, bubble, flash, result, later, sleep, until, kid, opts, allOpen, W, sayWord, stops, go, drawFigure, run: () => run });
+    Object.assign(RENDER, wave2.screens);
+  }
   Voice.muted = !!opts().mute; Beat.mute = !!opts().mute;
   window.KN = { go, K, dbg, get screen() { return screen; }, next };
   go("home");
