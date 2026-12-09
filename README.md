@@ -11,6 +11,12 @@ https://<tài-khoản>.github.io/vuong-quoc-co-nhi/    Cờ Nhí (từ 1.4.2)
 https://<tài-khoản>.github.io/kana-nhi/             Kana Nhí (từ 0.2.1)
 ```
 
+## Bản 0.19.0: Sân Kỹ Năng chạy tốt hơn trên máy thật
+
+- Khung camera đổi theo hình của máy: máy dựng đứng (như Z Fold) cho khung cao, không còn bị cắt hình và khung xương nằm đúng lên người con.
+- Cú hướng dẫn con đứng đúng chỗ ngay trên khung camera, bằng chữ và giọng nói: lùi xa thêm để thấy cả chân, lại gần hơn, bước sang trái/phải, xoay máy nằm ngang. Có ở bước "đứng vào khung" của Cú bảo, Yoga, Thử thách vận động và trang Thử camera (báo cáo thêm mục `hint`).
+- Làm mượt chuyển động khi camera chậm (khoảng 20 hình/giây như Tab S9): khung xương bớt rung, máy nhanh vẫn nhạy như cũ.
+
 ## Bản 0.18.1: sửa nhỏ sau khi thử trên Z Fold
 
 - Kiểm tra "máy nghe được tiếng Anh không" chỉ hỏi trình duyệt một lần mỗi phiên (trên vài điện thoại lần hỏi này chậm, làm màn hình giật khi bấm "Thử nghe tiếng Anh").

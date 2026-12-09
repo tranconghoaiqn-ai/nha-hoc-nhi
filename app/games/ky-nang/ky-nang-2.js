@@ -5,7 +5,7 @@
 const KNWave2 = h => {
   const { $, el, toast } = Kit;
   const C = KNContent, C2 = KNContent2, Co = KNCourse, P = PoseCore;
-  const { K, dbg, camOn, bubble, flash, result, later, sleep, until, kid, opts, allOpen, W, sayWord, stops, go, drawFigure } = h;
+  const { K, dbg, guide, camOn, bubble, flash, result, later, sleep, until, kid, opts, allOpen, W, sayWord, stops, go, drawFigure } = h;
   const run = () => h.run();
   const dayKey = (t = Date.now()) => { const d = new Date(t); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
   const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -28,8 +28,7 @@ const KNWave2 = h => {
     if (cam) stops.push(Motion.on((poses, t, a) => { st.latest = poses[0] || null; st.aspect = a; Motion.draw($(canvas), st.latest ? [st.latest] : []); for (const f of st.listeners) f(st.latest, t, a); }));
     else $(canvas).getContext("2d").clearRect(0, 0, 640, 480);
     if (!cam) return st;
-    say("Lùi ra xa để Cú thấy cả người con nhé!"); Voice.say("Lùi ra xa để Cú thấy cả người con nhé", "vi");
-    const whole = await until(() => st.latest && P.wholeBody(st.latest), { hold: 700, max: 12000, token });
+    const whole = await guide($(video).parentElement, () => st.latest, { token, say });
     if (token !== run()) return null;
     if (!whole) say("Cú chưa thấy chân con, nhưng mình vẫn chơi nhé!");
     say("Đứng thẳng, hai tay xuôi. Stand still!"); await Voice.say("Stand still!", "en");

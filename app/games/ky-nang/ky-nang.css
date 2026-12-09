@@ -196,3 +196,9 @@ h3.group { margin: var(--s4) 0 0; }
 .xylo .bar { flex: 1; min-width: 56px; border-radius: 14px; border: 3px solid #0002; cursor: pointer; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 10px; box-shadow: var(--edge); touch-action: none; }
 .xylo .bar span { font-weight: 800; color: #222; background: #fff9; border-radius: 99px; padding: 0 8px; font-size: 14px; }
 .xylo .bar.hit { transform: translateY(4px) scale(.97); filter: brightness(1.2); }
+
+/* 0.3.2: camera box follows the picture's shape; Cú's "where to stand" hint */
+.cam.tall { flex: 0 1 auto; width: min(100%, 56vh); max-width: 100%; margin-inline: auto; }
+.camhint { position: absolute; left: 50%; bottom: var(--s3); transform: translateX(-50%); max-width: calc(100% - 24px); padding: 8px 14px; border-radius: 999px;
+  background: #2b2620e6; color: #fff; font-weight: 700; font-size: var(--fs-md, 18px); text-align: center; box-shadow: var(--lift-hi); pointer-events: none; z-index: 2; }
+.camhint.ok { background: #2f7d4fe6; }

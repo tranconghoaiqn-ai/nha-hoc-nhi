@@ -49,6 +49,7 @@ before(async () => {
     const A = (o) => PoseCore.fromAngles({}, Object.assign({ aspect: 4 / 3, T: 0.22 }, o));
     setInterval(() => { let lm = A({});
       if (KN.dbg.clap) { const b = Beat.pos(); if (b > -0.5 && Math.abs(b - Math.round(b)) < 0.12) { lm = PoseCore.fromAngles({ aL: 30, fL: -60, aR: 30, fR: -60 }, { aspect: 4 / 3, T: 0.22 }); const I = PoseCore.I; for (const i of [I.wrL, I.wrR, 19, 20]) lm[i] = Object.assign({}, lm[i], { x: (lm[I.shL].x + lm[I.shR].x) / 2, y: lm[I.shL].y + 0.05 }); } }
+      if (window.SHIFT) lm = lm.map(p => Object.assign({}, p, { x: p.x + window.SHIFT }));
       Motion.feed([lm]); }, 40); 1`);
 });
 after(async () => { if (br) await br.close(); if (srv) srv.close(); });
@@ -134,4 +135,15 @@ test("music: echo a tune five times; clap to the beat with the camera", { skip, 
   await closeResult();
 });
 
+test("camera test: Cú tells the child where to stand", { skip, timeout: 30000 }, async () => {
+  await g("KN.go('camtest'); 1"); await click("#testStart");
+  await until(G("(document.querySelector('#testVideo').parentElement.querySelector('.camhint') || {}).className === 'camhint ok'"));
+  await g("window.SHIFT = -0.32; 1");
+  await until(G("/sang phải/.test(document.querySelector('.camhint').textContent)"));
+  await snap("k27-cam-huong-dan");
+  await g("window.SHIFT = 0; 1");
+  await until(G("JSON.parse(document.getElementById('testReport').value).hint === 'ok'"));
+  await g("KN.go('home'); 1");
+  assert.equal(await g("document.querySelectorAll('.camhint').length"), 0);
+});
 test("no page errors", { skip }, async () => { await g("KN.go('home'); 1"); assert.deepEqual(errors, []); });

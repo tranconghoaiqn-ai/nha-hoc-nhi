@@ -39,7 +39,7 @@ const Motion = (() => {
     v.srcObject = stream; v.muted = true; v.playsInline = true;
     await v.play().catch(() => {});
     try { await load(poses); } catch (e) { stats.error = String(e && e.message || e); stop(); throw new Error("load"); }
-    running = true; lastVideoT = -1; fpsT = performance.now(); fpsN = 0;
+    running = true; lastVideoT = -1; prev = []; prevT = 0; fpsT = performance.now(); fpsN = 0;
     loop();
     return true;
   }
@@ -52,8 +52,19 @@ const Motion = (() => {
     let res;
     try { res = landmarker.detectForVideo(video, t); } catch (e) { stats.error = String(e && e.message || e); return; }
     stats.inferMs = Math.round(performance.now() - t); stats.w = video.videoWidth; stats.h = video.videoHeight;
-    const poses = (res && res.landmarks || []).map(lm => PoseCore.mirror(lm));
+    const poses = smooth((res && res.landmarks || []).map(lm => PoseCore.mirror(lm)), t);
     tick(t); emit(poses, t);
+  }
+  /* less jitter on slow cameras: each point moves part of the way to the new place; the faster the camera, the less
+     smoothing (keeps jumps and claps quick). Matched by order, people sorted left to right. */
+  let prev = [], prevT = 0;
+  function smooth(poses, t) {
+    const dt = prevT ? t - prevT : 33; prevT = t;
+    const a = Math.min(1, Math.max(0.45, dt / 60));
+    poses = poses.slice().sort((p, q) => p[0].x - q[0].x);
+    const out = poses.map((lm, k) => { const o = prev[k]; if (!o || o.length !== lm.length || Math.abs(o[0].x - lm[0].x) > 0.25) return lm;
+      return lm.map((p, i) => ({ x: o[i].x + (p.x - o[i].x) * a, y: o[i].y + (p.y - o[i].y) * a, z: p.z, visibility: p.visibility })); });
+    prev = out; return out;
   }
   function tick(t) { stats.frames++; fpsN++; if (t - fpsT >= 1000) { stats.fps = Math.round(fpsN * 1000 / (t - fpsT)); fpsN = 0; fpsT = t; } }
   function emit(poses, t) { const a = aspect(); for (const f of subs) { try { f(poses, t, a); } catch (e) { console.error(e); } } }

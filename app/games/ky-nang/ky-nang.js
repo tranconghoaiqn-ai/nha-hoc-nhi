@@ -10,7 +10,7 @@
   const FAKE = params.get("fakecam") === "1";
   let screen = "home", wave2 = null, wave3 = null;
   const dbg = {};  /* what the screen is asking for now: read by the tests' pretend camera */
-  const K = Kit.init({ source: "ky-nang", key: "kyNang.v1", course: Co, version: "0.3.0",
+  const K = Kit.init({ source: "ky-nang", key: "kyNang.v1", course: Co, version: "0.4.0",
     onHello: () => { if (screen === "home") home(); }, onPause: () => stopAll(), playing: () => screen !== "home" && screen !== "camtest" && (!wave2 || wave2.playing(screen)) && (!wave3 || wave3.playing(screen)) });
   /* no child yet (loaded hidden by the hub only to answer for summaries): a blank one that is never saved */
   const kid = () => { const k = K.kid(); return k ? Co.fix(k) : Co.newKid(); };
@@ -50,12 +50,37 @@
     if (FAKE) { Motion.startFake(); return true; }
     if (note) note("Cú đang mở mắt… (lần đầu cần tải khoảng 20 MB, hãy chờ một chút)");
     const token = run;
-    try { await Motion.start($(video), { poses }); if (token !== run) { Motion.stop(); return false; } return true; }
+    try {
+      await Motion.start($(video), { poses }); if (token !== run) { Motion.stop(); return false; }
+      fitBox(box); return true;
+    }
     catch (e) {
       box.classList.add("off");
       toast(e.message === "denied" ? "Chưa được phép dùng camera: chơi bằng nút bấm nhé" : e.message === "load" ? "Không tải được bộ nhìn động tác: chơi bằng nút bấm nhé" : "Máy không có camera: chơi bằng nút bấm nhé");
       return false;
     }
+  }
+  /* the camera box takes the shape of the picture (a phone held upright gives a tall picture), so nothing is cut off
+     and the skeleton sits on the child */
+  function fitBox(box) {
+    const a = Motion.aspect(); if (!(a > 0)) return;
+    box.style.aspectRatio = String(a); box.classList.toggle("tall", a < 1);
+    for (const c of box.querySelectorAll("canvas")) { const w = 640; c.width = w; c.height = Math.round(w / a); }
+  }
+  /* Cú guides the child into the picture: a hint on the camera box until the whole body is seen for `hold` ms */
+  async function guide(box, getLatest, { token = run, hold = 700, max = 15000, say } = {}) {
+    let hint = box.querySelector(".camhint"); if (!hint) { hint = el("div", "camhint"); box.append(hint); }
+    const t0 = Date.now(); let since = null, lastKey = "", spokeAt = 0;
+    try {
+      while (token === run && Date.now() - t0 < max) {
+        const h = P.frameHint(getLatest(), Motion.aspect());
+        hint.textContent = (h.key === "ok" ? "✅ " : "👣 ") + h.vi; hint.className = "camhint " + (h.key === "ok" ? "ok" : "");
+        if (h.key !== lastKey && Date.now() - spokeAt > 2500) { lastKey = h.key; spokeAt = Date.now(); if (say) say(h.vi); Voice.say(h.en, "en"); }
+        if (h.ok) { if (since == null) since = Date.now(); if (Date.now() - since >= hold) return true; } else since = null;
+        await sleep(120);
+      }
+      return false;
+    } finally { hint.remove(); }
   }
   const bubble = (id, text, tone = "") => { const b = $(id); b.className = "bubble " + tone; b.textContent = ""; b.append(el("span", "owl", "🦉"), el("span", "words", text)); };
   function flash(id, text) { const f = $(id); f.textContent = text; f.classList.add("on"); later(() => f.classList.remove("on"), 700); }
@@ -132,8 +157,7 @@
     else cv.getContext("2d").clearRect(0, 0, cv.width, cv.height);
     let base = null;
     if (cam) {
-      say("Lùi ra xa để Cú thấy cả người con, từ đầu đến chân nhé!"); Voice.say("Lùi ra xa để Cú thấy cả người con nhé", "vi");
-      const whole = await until(() => latest && P.wholeBody(latest), { hold: 800, max: 12000, token });
+      const whole = await guide($("simonCam"), () => latest, { token, say });
       if (token !== run) return;
       if (!whole) say("Cú chưa thấy chân con, nhưng mình vẫn chơi nhé!");
       say("Đứng thẳng, hai tay xuôi. Stand still!"); await Voice.say("Stand still!", "en");
@@ -490,11 +514,14 @@
       if (token !== run) return;
       if (!ok) { $("testStats").textContent = "Không bật được camera: " + (Motion.stats.error || "không có camera") + "."; report(); return; }
       testInfo.firstFrameMs = null;
-      let people = 0, whole = false;
+      let people = 0, whole = false, hintAt = 0;
+      const box = $("testVideo").parentElement; let hint = box.querySelector(".camhint"); if (!hint) { hint = el("div", "camhint"); box.append(hint); }
+      stops.push(() => hint.remove());
       stops.push(Motion.on((poses, t, a) => {
         if (testInfo.firstFrameMs == null) testInfo.firstFrameMs = Math.round(performance.now() - t0);
         people = poses.length; whole = !!poses[0] && P.wholeBody(poses[0]);
         Motion.draw($("testCanvas"), poses);
+        if (performance.now() - hintAt > 300) { hintAt = performance.now(); const h = P.frameHint(poses[0], a); hint.textContent = (h.key === "ok" ? "✅ " : "👣 ") + h.vi; hint.className = "camhint " + (h.key === "ok" ? "ok" : ""); testInfo.hint = h.key; }
         if (!testBase && whole) { testFrames.push(poses[0]); if (testFrames.length >= 15) testBase = P.calibrate(testFrames, a); }
         if (poses[0]) { const on = Object.keys(P.DETECT).filter(d => P.detect(poses[0], d, testBase)); const m = $("testMoves"); if (m.dataset.v !== on.join()) { m.dataset.v = on.join(); m.textContent = ""; for (const d of on) m.append(el("span", "chip ok", d)); } }
       }));
@@ -533,16 +560,16 @@
     $("testInstall").hidden = a !== "downloadable";
     report();
   }
-  function report() { $("testReport").value = JSON.stringify(Object.assign({ app: "ky-nang 0.3.0", ua: navigator.userAgent, screen: window.screen.width + "x" + window.screen.height }, testInfo), null, 1); }
+  function report() { $("testReport").value = JSON.stringify(Object.assign({ app: "ky-nang 0.4.0", ua: navigator.userAgent, screen: window.screen.width + "x" + window.screen.height }, testInfo), null, 1); }
   $("testCopy").onclick = () => { const t = $("testReport"); t.select(); try { navigator.clipboard.writeText(t.value); toast("Đã chép"); } catch (e) { document.execCommand("copy"); } };
 
   const RENDER = { home, simonHome, simon, danceHome, dance, kitchen, recipe, pretend, cook, words, camtest };
   $("simonStop").onclick = () => go("simonHome"); $("danceStop").onclick = () => go("danceHome");
   if (typeof KNWave2 === "function") {
-    wave2 = KNWave2({ K, dbg, camOn, bubble, flash, result, later, sleep, until, kid, opts, allOpen, W, sayWord, stops, go, drawFigure, run: () => run });
+    wave2 = KNWave2({ K, dbg, guide, camOn, bubble, flash, result, later, sleep, until, kid, opts, allOpen, W, sayWord, stops, go, drawFigure, run: () => run });
     Object.assign(RENDER, wave2.screens);
     if (typeof KNWave3 === "function") {
-      wave3 = KNWave3({ K, dbg, camOn, bubble, flash, result, later, sleep, until, kid, opts, allOpen, W, sayWord, stops, go, drawFigure, holdBtn: wave2.holdBtn, run: () => run });
+      wave3 = KNWave3({ K, dbg, guide, camOn, bubble, flash, result, later, sleep, until, kid, opts, allOpen, W, sayWord, stops, go, drawFigure, holdBtn: wave2.holdBtn, run: () => run });
       Object.assign(RENDER, wave3.screens);
     }
   }

@@ -39,6 +39,26 @@ const PoseCore = (() => {
     return [I.nose, I.shL, I.shR, I.hipL, I.hipR, I.knL, I.knR, I.anL, I.anR].every(i => seen(lm[i], 0.5) && lm[i].y > 0.01 && lm[i].y < 0.99 && lm[i].x > 0.01 && lm[i].x < 0.99);
   }
 
+  /* where the child should move so Cú sees the whole body: { ok, key, vi, en }. aspect = video width / height */
+  function frameHint(lm, aspect = 4 / 3) {
+    const no = { ok: false, key: "none", vi: "Cú chưa thấy con. Đứng trước máy nhé!", en: "Where are you?" };
+    if (!lm || lm.length < 29 || !seen(lm[I.shL], 0.4) || !seen(lm[I.shR], 0.4)) return no;
+    if (wholeBody(lm)) {
+      const xs = [I.shL, I.shR, I.hipL, I.hipR].map(i => lm[i].x), cx = xs.reduce((a, x) => a + x, 0) / 4;
+      const top = lm[I.nose].y, bottom = Math.max(lm[I.anL].y, lm[I.anR].y), hgt = bottom - top;
+      if (hgt < 0.3) return { ok: true, key: "near", vi: "Tốt rồi! Lại gần thêm một bước cho Cú nhìn rõ.", en: "Come closer!" };
+      if (cx < 0.25) return { ok: true, key: "right", vi: "Bước sang phải một chút.", en: "Step to the right!" };
+      if (cx > 0.75) return { ok: true, key: "left", vi: "Bước sang trái một chút.", en: "Step to the left!" };
+      return { ok: true, key: "ok", vi: "Tuyệt! Cú thấy cả người con rồi.", en: "Great! I can see you!" };
+    }
+    const feet = [I.anL, I.anR].every(i => seen(lm[i], 0.5) && lm[i].y < 0.99), head = seen(lm[I.nose], 0.5) && lm[I.nose].y > 0.01;
+    const portrait = aspect < 1;
+    if (!feet || !head) return { ok: false, key: "back", vi: portrait ? "Xoay máy nằm ngang, rồi lùi ra xa để Cú thấy cả chân." : "Lùi ra xa thêm để Cú thấy cả " + (head ? "chân" : "đầu và chân") + ".", en: "Step back!" };
+    const sideIn = [I.shL, I.shR, I.hipL, I.hipR].every(i => lm[i].x > 0.01 && lm[i].x < 0.99);
+    if (!sideIn) return { ok: false, key: lm[I.nose].x < 0.5 ? "right" : "left", vi: lm[I.nose].x < 0.5 ? "Bước sang phải để vào giữa khung." : "Bước sang trái để vào giữa khung.", en: "Move to the middle!" };
+    return { ok: false, key: "back", vi: "Lùi ra xa thêm một chút.", en: "Step back!" };
+  }
+
   function angleOf(f, s) {
     const [a, b, side] = SEG[s], A = f.P[a], B = f.P[b];
     return Math.atan2((B.x - A.x) * (side === -1 ? -1 : 1), B.y - A.y) * 180 / Math.PI;
@@ -184,7 +204,7 @@ const PoseCore = (() => {
     const way = ARM.has(worst) ? (off < 0 ? "giơ cao hơn" : "hạ thấp hơn") : (Math.abs(off) > 0 ? "giống Cú hơn" : "");
     return part[0].toUpperCase() + part.slice(1) + " " + side + " " + way + " nhé";
   }
-  const api = { I, SEG, SEGS, frame, wholeBody, angles, match, diff, fromAngles, mirror, calibrate, detect, DETECT, holder, waver, counter, byX, tip };
+  const api = { I, SEG, SEGS, frame, wholeBody, frameHint, angles, match, diff, fromAngles, mirror, calibrate, detect, DETECT, holder, waver, counter, byX, tip };
   if (typeof module !== "undefined") module.exports = api;
   return api;
 })();
