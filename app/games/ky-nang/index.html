@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#ffe9c7">
+<title>Sân Kỹ Năng</title>
+<link rel="icon" href="../../icons/favicon-32.png" sizes="32x32">
+<link rel="stylesheet" href="../../fonts/fonts.css">
+<link rel="stylesheet" href="../../css/ui-kit.css">
+<link rel="stylesheet" href="../kit/kit.css">
+<link rel="stylesheet" href="ky-nang.css">
+</head>
+<body>
+<!-- Sân Kỹ Năng: skill programs of Nhà Học Nhí, every one with English. The hub opens it as
+     ./games/ky-nang/?embed=1&hub=1&child=<id>. Camera games use MediaPipe on the device (motion.js);
+     content in kn-content.js, progress and Cú's rules in kn-course.js, screens in ky-nang.js. -->
+<section id="home" class="screen">
+  <div class="head"><h1>🤸 Sân Kỹ Năng</h1><span id="who" class="pill"></span><span id="starCount" class="pill">⭐ 0</span></div>
+  <div id="coach" class="coach">
+    <span class="owl">🦉</span>
+    <div class="txt"><b>Cú Sensei gợi ý</b><div id="coachText"></div></div>
+    <div class="row"><button id="coachGo" class="btn primary"></button></div>
+  </div>
+  <div class="programs">
+    <button class="prog" data-go="simonHome" style="--c:#2f9e62"><span class="ico">🦉</span><b>Cú bảo</b><span class="en">Simon Says</span><span class="small muted">Nghe tiếng Anh rồi làm theo</span><span class="small prog-stat" id="statSimon"></span></button>
+    <button class="prog" data-go="danceHome" style="--c:#c8323c"><span class="ico">💃</span><b>Nhảy cùng Cú</b><span class="en">Dance with Cú</span><span class="small muted">Nhảy theo Cú, học từ qua lời hô</span><span class="small prog-stat" id="statDance"></span></button>
+    <button class="prog" data-go="kitchen" style="--c:#e08a00"><span class="ico">👩‍🍳</span><b>Bếp Nhí</b><span class="en">Little Chef</span><span class="small muted">Món không lửa, nấu cùng ba mẹ</span><span class="small prog-stat" id="statCook"></span></button>
+    <button class="prog" data-go="words" style="--c:#2f48aa"><span class="ico">📒</span><b>Sổ từ</b><span class="en">My Words</span><span class="small muted">Những từ tiếng Anh con đã học</span><span class="small prog-stat" id="statWords"></span></button>
+  </div>
+  <div class="opts">
+    <label><input id="optMute" type="checkbox"> Tắt tiếng Cú</label>
+    <label><input id="optNoCam" type="checkbox"> Chơi không dùng camera</label>
+    <button id="toCamTest" class="btn small">🔧 Thử camera và giọng nói</button>
+  </div>
+  <p class="small muted">Camera chỉ dùng ngay trên máy này để Cú nhìn động tác: hình ảnh không lưu và không gửi đi đâu.</p>
+</section>
+
+<!-- Cú bảo -->
+<section id="simonHome" class="screen">
+  <div class="head"><button class="btn small back" data-go="home">← Về</button><h2>🦉 Cú bảo · Simon Says</h2></div>
+  <p>Cú nói <b>"Cú says…"</b> thì con làm theo. Cú <b>không</b> nói "Cú says" thì con đứng yên nhé!</p>
+  <div id="simonLevels" class="levels"></div>
+</section>
+<section id="simon" class="screen stage-screen">
+  <div class="head"><button class="btn small" id="simonStop">← Dừng</button><h2 id="simonTitle"></h2><span id="simonDots" class="dots"></span></div>
+  <div class="stagewrap">
+    <div class="cam" id="simonCam"><video id="simonVideo" playsinline muted></video><canvas id="simonCanvas" width="640" height="480"></canvas><div id="simonFlash" class="flash"></div></div>
+    <div class="side">
+      <div id="simonCard" class="cmd"><span class="ico"></span><b class="en"></b><span class="vi small"></span></div>
+      <div class="bar"><i id="simonBar"></i></div>
+      <div id="simonBubble" class="bubble"></div>
+      <div id="simonManual" class="row" hidden><button id="simonDid" class="btn good big">✅ Con làm rồi</button><button id="simonStill" class="btn big">🧍 Con đứng yên</button></div>
+      <button id="simonViBtn" class="btn small" hidden>🇻🇳 Nghĩa tiếng Việt</button>
+    </div>
+  </div>
+</section>
+
+<!-- Nhảy cùng Cú -->
+<section id="danceHome" class="screen">
+  <div class="head"><button class="btn small back" data-go="home">← Về</button><h2>💃 Nhảy cùng Cú · Dance with Cú</h2></div>
+  <p class="small muted">Đặt máy trên giá, lùi xa khoảng 2 mét để Cú thấy cả người. Hai bạn có thể nhảy cùng lúc.</p>
+  <div id="danceList"></div>
+</section>
+<section id="dance" class="screen stage-screen">
+  <div class="head"><button class="btn small" id="danceStop">← Dừng</button><h2 id="danceTitle"></h2><span id="danceMode" class="pill"></span></div>
+  <div class="stagewrap">
+    <div class="cam" id="danceCam"><video id="danceVideo" playsinline muted></video><canvas id="danceCanvas" width="640" height="480"></canvas><div id="danceFlash" class="flash"></div><div id="danceScore" class="scores"></div></div>
+    <div class="side">
+      <canvas id="figure" class="figure" width="420" height="460"></canvas>
+      <div id="danceCall" class="call"></div>
+      <div id="beats" class="beats"></div>
+      <div id="danceBubble" class="bubble"></div>
+    </div>
+  </div>
+</section>
+
+<!-- Bếp Nhí -->
+<section id="kitchen" class="screen">
+  <div class="head"><button class="btn small back" data-go="home">← Về</button><h2>👩‍🍳 Bếp Nhí · Little Chef</h2></div>
+  <p class="small muted">Các món không cần bếp lửa, không dùng dao sắc. Bước có biểu tượng 👩 là bước ba mẹ làm hoặc ngồi cạnh con.</p>
+  <div id="recipes" class="recipes"></div>
+</section>
+<section id="recipe" class="screen">
+  <div class="head"><button class="btn small back" data-go="kitchen">← Về</button><h2 id="recipeTitle"></h2></div>
+  <div class="recipewrap">
+    <div class="card left"><h3>🧺 Nguyên liệu · Ingredients</h3><div id="ingList" class="ings"></div><h3>🥄 Dụng cụ · Tools</h3><div id="toolList" class="ings"></div></div>
+    <div class="side">
+      <div class="bubble"><span class="owl">🦉</span><span class="words">Chạm vào từng thứ để nghe tên tiếng Anh. Chơi <b>Bếp ảo</b> trước để nhớ món, rồi vào bếp thật với ba mẹ nhé!</span></div>
+      <button id="toPretend" class="btn big">🎮 Bếp ảo · Pretend kitchen</button>
+      <button id="toCook" class="btn primary big">👩‍🍳 Nấu thật · Let's cook!</button>
+      <p id="recipeStat" class="small muted"></p>
+    </div>
+  </div>
+</section>
+<section id="pretend" class="screen">
+  <div class="head"><button class="btn small back" data-go="recipe">← Về</button><h2>🎮 Bếp ảo</h2><span id="pretendDots" class="dots"></span></div>
+  <div id="pretendAsk" class="cmd"><span class="ico">🦉</span><b class="en"></b><span class="vi small"></span></div>
+  <div class="row center"><button id="pretendHear" class="btn">🔊 Nghe lại</button><button id="pretendVi" class="btn">🇻🇳 Gợi ý</button></div>
+  <div id="pot" class="pot"><span id="potIco">🥣</span><div id="potIn"></div></div>
+  <div id="tiles" class="tiles"></div>
+</section>
+<section id="cook" class="screen">
+  <div class="head"><button class="btn small back" id="cookBack">← Về</button><h2 id="cookTitle"></h2><span id="cookStep" class="pill"></span></div>
+  <div class="stepcard" id="stepCard">
+    <div class="ico" id="stepIco"></div>
+    <div class="txt"><b id="stepEn" class="en"></b><p id="stepVi"></p><p id="stepGrown" class="grown-tag" hidden>👩 Bước này ba mẹ làm hoặc ngồi cạnh con</p><div id="stepWords" class="chips"></div></div>
+  </div>
+  <div id="stepTimer" class="timer" hidden><span id="timerNum"></span><button id="timerGo" class="btn">⏱️ Đếm giờ</button></div>
+  <div class="row center cookbar">
+    <button id="stepPrev" class="btn big">◀ Lùi</button>
+    <button id="stepHear" class="btn big">🔊 Nghe lại</button>
+    <button id="stepNext" class="btn primary huge">Tiếp ▶ Next</button>
+  </div>
+  <div class="opts">
+    <label><input id="optWave" type="checkbox"> 👋 Vẫy tay trước camera để qua bước</label>
+    <label id="voiceOptBox"><input id="optVoice" type="checkbox"> 🗣️ Nói "Next" để qua bước</label>
+    <span id="handsFree" class="small muted"></span>
+  </div>
+  <div class="cam mini" id="cookCam" hidden><video id="cookVideo" playsinline muted></video><canvas id="cookCanvas" width="320" height="240"></canvas></div>
+  <div id="cookGate" class="overlay">
+    <div class="card">
+      <div class="bigstars">👩‍🍳</div>
+      <h3>Ba mẹ ơi, trước khi vào bếp</h3>
+      <label class="chk"><input id="gate1" type="checkbox"> Có người lớn ở cạnh bé suốt lúc nấu</label>
+      <label class="chk"><input id="gate2" type="checkbox"> Máy tính bảng đặt xa nước, xa bếp</label>
+      <label class="chk"><input id="gate3" type="checkbox"> Đã chuẩn bị đủ nguyên liệu (bước 👩 ba mẹ làm giúp)</label>
+      <div class="row center"><button id="gateGo" class="btn primary" disabled>Bắt đầu nấu</button><button id="gateBack" class="btn">Để sau</button></div>
+    </div>
+  </div>
+</section>
+
+<!-- Sổ từ -->
+<section id="words" class="screen">
+  <div class="head"><button class="btn small back" data-go="home">← Về</button><h2>📒 Sổ từ · My Words</h2></div>
+  <p class="small muted">⭐ = con đã thuộc (làm đúng hai ngày khác nhau). Chạm vào từ để nghe. <span id="wordsListen"></span></p>
+  <div id="wordGrid"></div>
+</section>
+
+<!-- Thử camera -->
+<section id="camtest" class="screen">
+  <div class="head"><button class="btn small back" data-go="home">← Về</button><h2>🔧 Thử camera và giọng nói</h2></div>
+  <p class="small muted">Dành cho ba mẹ: kiểm tra máy này có chạy tốt Sân Kỹ Năng không. Đứng cách máy khoảng 2 mét.</p>
+  <div class="stagewrap">
+    <div class="cam" id="testCam"><video id="testVideo" playsinline muted></video><canvas id="testCanvas" width="640" height="480"></canvas></div>
+    <div class="side">
+      <div class="row"><button id="testStart" class="btn primary">📷 Bật camera</button><button id="testTwo" class="btn">👫 Thử 2 người</button></div>
+      <div id="testStats" class="card left small"></div>
+      <div id="testMoves" class="chips"></div>
+      <div class="row"><button id="testSay" class="btn">🔊 Thử giọng Cú</button><button id="testListen" class="btn">🎤 Thử nghe tiếng Anh</button><button id="testInstall" class="btn" hidden>⬇️ Tải gói nghe trên máy</button></div>
+      <div id="testVoice" class="card left small"></div>
+      <button id="testCopy" class="btn small">📋 Chép kết quả</button>
+      <textarea id="testReport" rows="6" readonly></textarea>
+    </div>
+  </div>
+</section>
+
+<div id="result" class="overlay">
+  <div class="card">
+    <div id="resStars" class="bigstars"></div>
+    <h3 id="resText"></h3>
+    <p id="resMore"></p>
+    <div id="resWords" class="chips"></div>
+    <div id="resCu" class="bubble" hidden></div>
+    <div class="row center"><button id="resAgain" class="btn primary"></button><button id="resAsk" class="btn kidonly">💬 Cú nhận xét</button><button id="resHome" class="btn">Về</button></div>
+  </div>
+</div>
+<div id="paused" class="overlay"><div class="card"><div class="bigstars">⏰</div><h3>Hết giờ chơi rồi</h3><p class="small muted">Mai mình chơi tiếp nhé!</p></div></div>
+<div id="toast" class="toast" hidden></div>
+
+<script src="pose-core.js"></script>
+<script src="kn-content.js"></script>
+<script src="kn-course.js"></script>
+<script src="../kit/course.js"></script>
+<script src="../kit/kit.js"></script>
+<script src="motion.js"></script>
+<script src="voice.js"></script>
+<script src="beat.js"></script>
+<script src="ky-nang.js"></script>
+</body>
+</html>

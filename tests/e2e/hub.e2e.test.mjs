@@ -63,7 +63,7 @@ test("first visit: the parent sets a 4-digit PIN (typed twice), then adds the fi
   await page.eval(`$("kfName").value = "Bin"; document.querySelector("#welcomeForm form").requestSubmit(); 1`);
   await until("on('who')");
   assert.equal(await page.eval("document.querySelectorAll('#whoList .who-card').length"), 1);
-  assert.deepEqual(await page.eval("FAM.children[0].games"), ["conhi", "kana-nhi", "sudoku", "co-tuong", "co-vay"]);
+  assert.deepEqual(await page.eval("FAM.children[0].games"), ["conhi", "kana-nhi", "sudoku", "co-tuong", "co-vay", "ky-nang"]);
   await snap("2-who");
   assert.deepEqual(errors, []);
 });
@@ -71,7 +71,7 @@ test("first visit: the parent sets a 4-digit PIN (typed twice), then adds the fi
 test("a child's page shows each allowed game; opening one sends the child to the game and keeps its summary", { skip }, async () => {
   await page.eval(`document.querySelector("#whoList .who-card").click(); 1`);
   await until("on('kid')");
-  assert.equal(await page.eval("document.querySelectorAll('#kidGames .game-tile').length"), 5);
+  assert.equal(await page.eval("document.querySelectorAll('#kidGames .game-tile').length"), 6);
   assert.match(await page.eval("$('kidHello').textContent"), /Chào Bin/);
   await snap("3-kid");
   await page.eval(`document.querySelector('#kidGames [data-game="kana-nhi"]').click(); 1`);
@@ -139,7 +139,7 @@ test("parent corner: behind the PIN, overview of children × games, quiet refres
   await page.eval(`$("kfName").value = "Na"; $("kfLimit").value = "0"; document.querySelector("#kidFormBox input[value='kana-nhi']").checked = false; document.querySelector("#kidFormBox form").requestSubmit(); 1`);
   await until("FAM.children.length === 2");
   const na = await page.eval("FAM.children[1]");
-  assert.deepEqual(na.games, ["conhi", "sudoku", "co-tuong", "co-vay"]); assert.equal(na.limit, 0);
+  assert.deepEqual(na.games, ["conhi", "sudoku", "co-tuong", "co-vay", "ky-nang"]); assert.equal(na.limit, 0);
   await page.eval(`document.querySelector('#ptabs [data-tab="overview"]').click(); $("refreshBtn").click(); 1`);
   await until(`$("refreshNote").textContent === "Đã cập nhật."`, 15000);
   assert.equal(await page.eval("document.querySelectorAll('iframe.ghost').length"), 0, "hidden frames are removed");

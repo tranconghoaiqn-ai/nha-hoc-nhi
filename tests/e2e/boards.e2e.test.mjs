@@ -38,7 +38,7 @@ before(async () => {
 after(async () => { if (br) await br.close(); if (srv) srv.close(); });
 
 test("both new games are switched on once for an older family and show on the child's page", { skip }, async () => {
-  assert.deepEqual(await page.eval("FAM.children[0].games"), ["conhi", "sudoku", "co-tuong", "co-vay"]);
+  assert.deepEqual(await page.eval("FAM.children[0].games"), ["conhi", "sudoku", "co-tuong", "co-vay", "ky-nang"]);
   await page.eval("FAM.cur = 'cBin'; Screens.openKid(); 1");
   assert.ok(await page.eval("!!document.querySelector('#kidGames [data-game=co-tuong]') && !!document.querySelector('#kidGames [data-game=co-vay]')"));
 });

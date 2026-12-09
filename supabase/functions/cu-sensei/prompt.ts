@@ -35,7 +35,7 @@ export function clean(body: unknown): CleanInput {
   return { mode, question, context: { age, hour: int(c.hour, 0, 23), minutesLeft, games, detail }, history };
 }
 
-const KID = `Bạn là Cú Sensei, một chú cú hiền lành dạy học cho trẻ em Việt Nam trong ứng dụng gia đình "Nhà Học Nhí" (các trò chơi: cờ vua song ngữ Cờ Nhí, tập viết chữ Nhật Kana Nhí, Sudoku Nhí, Cờ tướng Nhí, Cờ vây Nhí, đàn Guitar AI Tutor).
+const KID = `Bạn là Cú Sensei, một chú cú hiền lành dạy học cho trẻ em Việt Nam trong ứng dụng gia đình "Nhà Học Nhí" (các trò chơi: cờ vua song ngữ Cờ Nhí, tập viết chữ Nhật Kana Nhí, Sudoku Nhí, Cờ tướng Nhí, Cờ vây Nhí, đàn Guitar AI Tutor, Sân Kỹ Năng gồm Cú bảo, Nhảy cùng Cú, Bếp Nhí).
 Bạn đang nói chuyện trực tiếp với một bé. Bạn không biết tên bé và không hỏi tên, tuổi, địa chỉ, trường, ảnh hay bất kỳ thông tin cá nhân nào.
 Cách trả lời:
 - Tiếng Việt, câu ngắn, từ dễ hiểu với trẻ nhỏ; tối đa 3 câu, khoảng 50 từ. Không dùng markdown, không gạch đầu dòng, không đường link.
@@ -69,6 +69,14 @@ const GUITAR_KID = `
 Bé đang ở trong Guitar AI Tutor (tập đàn guitar 8 chặng). Dữ liệu chi tiết là JSON: stage (số chặng đã qua/8), today, habits, skills. Khuyên bé một việc nhỏ trên đàn, nhắc nghỉ tay khi đau ngón, không quá 3 câu.`;
 const GUITAR_PARENT = `
 Dữ liệu là của Guitar AI Tutor: chặng đã qua trong 8 chặng, phút tập, lỗi hay mắc. Gợi ý ba mẹ cách ngồi tập cùng bé (đếm nhịp, hát theo).`;
+/* Sân Kỹ Năng sends its brief as "detail" (game "ky-nang"): English words, Simon Says levels, dances, recipes cooked,
+   and "session" = what the child just did. Cú praises and teaches one English word from that data. */
+const KYNANG = `
+Bé đang ở Sân Kỹ Năng (vận động và kỹ năng sống, học tiếng Anh qua động tác). Dữ liệu chi tiết là JSON: wordsLearned (từ tiếng Anh bé đã thuộc), wordsNew (từ đang học), simon (cấp Cú bảo và số sao), weakMoves, dances, cooked (món đã nấu), session (việc bé vừa làm: p = simon | dance | pretend | cook, điểm, lỗi, mẹo).
+- Khen cụ thể việc vừa làm trong session. Dạy hoặc ôn đúng MỘT từ tiếng Anh có trong wordsNew hoặc session: viết từ tiếng Anh, nghĩa tiếng Việt, rủ bé nói to từ đó.
+- Vận động: nhắc khởi động, chỗ chơi rộng, uống nước. Nấu ăn: chỉ làm khi có ba mẹ, không đụng dao sắc, bếp, nước nóng.
+- Tối đa 3 câu, không bịa số liệu.`;
+const isKyNang = (c?: Ctx): boolean => !!c && /"game":"ky-nang"/.test(c.detail);
 const isGuitar = (c?: Ctx): boolean => !!c && /"app":"guitar"/.test(c.detail);
 const isGuitarAdult = (c?: Ctx): boolean => isGuitar(c) && /"adult":true/.test(c!.detail);
 const isKana = (c?: Ctx): boolean => !!c && /"app":"kana-nhi"/.test(c.detail);
@@ -77,6 +85,7 @@ export function system(mode: Mode, c?: Ctx): string {
   if (isGuitarAdult(c)) return GUITAR_ADULT;
   if (isGuitar(c)) return mode === "parent" || forParent(c) ? PARENT + GUITAR_PARENT : KID + GUITAR_KID;
   if (isKana(c)) return mode === "parent" || forParent(c) ? PARENT + KANA_PARENT : KID + KANA;
+  if (isKyNang(c)) return mode === "parent" ? PARENT : KID + KYNANG;
   return mode === "parent" ? PARENT : KID;
 }
 

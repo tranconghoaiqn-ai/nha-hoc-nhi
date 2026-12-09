@@ -30,3 +30,8 @@ export const GTheory = require(GUITAR + "theory.js");
 export const GVary = require(GUITAR + "vary.js");
 export const GSheet = require(GUITAR + "sheet.js");
 export const GIntro = require(GUITAR + "intro.js");
+/* Sân Kỹ Năng (app/games/ky-nang): pose maths, content, progress */
+export const PoseCore = require(APP + "games/ky-nang/pose-core.js");
+export const KNContent = require(APP + "games/ky-nang/kn-content.js");
+globalThis.KNContent = KNContent;
+export const KNCourse = require(APP + "games/ky-nang/kn-course.js");

@@ -11,6 +11,20 @@ https://<tài-khoản>.github.io/vuong-quoc-co-nhi/    Cờ Nhí (từ 1.4.2)
 https://<tài-khoản>.github.io/kana-nhi/             Kana Nhí (từ 0.2.1)
 ```
 
+## Bản 0.15.0: Sân Kỹ Năng (đợt 1), vận động và kỹ năng sống, học tiếng Anh qua từng động tác
+
+Trò mới trong danh sách của bé: **🤸 Sân Kỹ Năng** (`app/games/ky-nang/`), tự bật cho các bé đang có. Ba mẹ thử trước ở "Ba mẹ chơi" (mọi cấp mở sẵn).
+
+- **🦉 Cú bảo (Simon Says)**: Cú ra lệnh bằng tiếng Anh, camera nhìn bé làm (chạm mũi, giơ tay, nhảy, đứng một chân…). Cú không nói "Cú says" thì bé phải đứng yên. 5 cấp: làm quen (có tiếng Việt), bẫy "Cú says", thêm động tác, trái và phải, đếm số. Được 2 sao thì mở cấp sau.
+- **💃 Nhảy cùng Cú**: 3 bài (Bữa tiệc thú, Người máy, Disco cầu vồng), mỗi bài 4 đoạn 8 nhịp. Học từng đoạn ở 80% tốc độ (Cú nhảy mẫu một lần, rồi tới lượt bé), rồi nhảy cả bài. Chấm độ khớp tư thế theo từng nhịp, tô xanh/vàng/đỏ trên tay chân của bé, chấm được 2 bé cùng lúc. Nhạc do app tự tạo (không có bài hát bản quyền); lời hô là từ tiếng Anh.
+- **👩‍🍳 Bếp Nhí**: 5 món không lửa, không dao sắc (salad trái cây, bánh mì kẹp, cơm nắm, nước chanh mật ong, bánh quy mặt cười). Bếp ảo trước ("Put the banana in the bowl"), rồi nấu thật: ba mẹ đánh dấu 3 ô an toàn, từng bước đọc tiếng Việt rồi tiếng Anh, đếm giờ và đếm số bằng tiếng Anh, bước có dao hoặc cơm nóng gắn 👩 ba mẹ. Tay bé bận thì **vẫy tay** trước camera hoặc **nói "Next"** để qua bước.
+- **📒 Sổ từ**: 80 từ tiếng Anh theo chủ đề; từ thuộc khi bé làm đúng ở hai ngày khác nhau. Máy nghe được tiếng Anh ngay trên máy thì bé chạm từ và nói theo.
+- **🔧 Thử camera và giọng nói** (ở trang chủ Sân Kỹ Năng): tốc độ nhìn động tác, có thấy cả người không, giọng tiếng Anh/Việt, nghe giọng trên máy; nút "Chép kết quả".
+- Riêng tư: camera xử lý ngay trên máy bằng **MediaPipe Pose** (`app/vendor/mediapipe`, khoảng 21 MB, chỉ tải khi chơi trò có camera, sau đó dùng được khi không có mạng). Đã tắt phần gửi số liệu sử dụng của thư viện về Google. Chỉ nghe giọng khi trình duyệt nhận được giọng ngay trên máy. Có "Chơi không dùng camera" (bấm nút thay cho camera). Chính sách và giấy phép đã cập nhật.
+- Cú nhận xét sau mỗi lượt qua hub (không gửi tên). `prompt.ts` có thêm phần Sân Kỹ Năng; **deploy lại hàm cu-sensei** để Cú dạy đúng một từ tiếng Anh mỗi lần (chưa deploy thì Cú vẫn trả lời theo cách chung).
+- Khung hub: khung trò chơi được phép dùng camera; `tools/stamp.mjs` có danh sách thư viện tải sau (`LAZY`); `tools/serve.mjs` phục vụ `.wasm`.
+- Kiểm thử: `tests/ky-nang.test.mjs` (góc tay chân, mọi động tác Cú bảo nhận đúng và không nhầm khi đứng yên, trái/phải, vẫy tay, nội dung, luật sao), `tests/e2e/ky-nang.e2e.test.mjs` (camera giả `?fakecam=1`: Cú bảo cấp 1 và bẫy cấp 2, không camera, nhảy hai bé, bếp ảo, nấu thật bằng vẫy tay, sổ từ, trang thử camera, tóm tắt về hub).
+
 ## Bản 0.14.1: sửa lỗi
 
 - Cờ vây Nhí: bài **Thi ăn quân** bị đơ ngay sau phần hướng dẫn (bàn cờ không vẽ được). Đã sửa; trường số quân phải ăn đổi tên thành `captures`.

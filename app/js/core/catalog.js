@@ -15,14 +15,17 @@ const CATALOG = (() => {
     { id: "co-tuong", source: "co-tuong", name: "Cờ tướng Nhí", short: "Cờ tướng", path: "./games/co-tuong/", icon: "♟️", color: "#c8323c",
       about: "Học cờ tướng từng quân, chiếu hết, đòn chiến thuật, rồi đấu máy 8 cấp.", ages: "5-14 tuổi" },
     { id: "co-vay", source: "co-vay", name: "Cờ vây Nhí", short: "Cờ vây", path: "./games/co-vay/", icon: "⚫", color: "#3b3f4c",
-      about: "Học cờ vây từ khí, ăn quân đến sống chết, rồi đấu máy trên bàn 9×9.", ages: "5-14 tuổi" }
+      about: "Học cờ vây từ khí, ăn quân đến sống chết, rồi đấu máy trên bàn 9×9.", ages: "5-14 tuổi" },
+    { id: "ky-nang", source: "ky-nang", name: "Sân Kỹ Năng", short: "Kỹ năng", path: "./games/ky-nang/", icon: "🤸", color: "#7a4fc4",
+      about: "Cú bảo, nhảy cùng Cú, Bếp Nhí: vận động và kỹ năng sống, học tiếng Anh qua từng động tác.", ages: "4-10 tuổi" }
   ];
   /* "Ba mẹ chơi": grown-up apps inside this hub, behind the parent PIN, no clock, nothing counted on a child */
   const GROWN = [
     { id: "sudoku-pro", name: "Sudoku", icon: "🧩", path: "games/sudoku/pro.html", about: "9×9 năm mức, đề hôm nay, ghi chú, gợi ý." },
     { id: "guitar", name: "Guitar AI Tutor", icon: "🎸", path: "games/guitar/", about: "Cú lập lộ trình: 7 điệu đệm, kỹ thuật, tab, âm giai, hoà âm; chấm qua micro hoặc dây pickup." },
     { id: "co-tuong-pro", name: "Cờ tướng", icon: "♟️", path: "games/co-tuong/?grown=1", about: "Đấu máy 8 cấp (cấp 8 nghĩ hơn 2 giây), xem lại ván." },
-    { id: "co-vay-pro", name: "Cờ vây", icon: "⚫", path: "games/co-vay/?grown=1", about: "Bàn 7×7, 9×9, 13×13, máy 8 cấp, đếm điểm tự động." }
+    { id: "co-vay-pro", name: "Cờ vây", icon: "⚫", path: "games/co-vay/?grown=1", about: "Bàn 7×7, 9×9, 13×13, máy 8 cấp, đếm điểm tự động." },
+    { id: "ky-nang-pro", name: "Sân Kỹ Năng", icon: "🤸", path: "games/ky-nang/?grown=1", about: "Ba mẹ thử trước: mọi cấp mở sẵn, có trang thử camera và giọng nói." }
   ];
   const get = id => GAMES.find(g => g.id === id) || null;
   const bySource = s => GAMES.find(g => g.source === s) || null;
