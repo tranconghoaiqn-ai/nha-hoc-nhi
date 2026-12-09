@@ -299,6 +299,40 @@ test("0.12.0: variations of a style, the 4-bar editor, automatic variation kept 
   assert.equal(await page.eval(G("document.getElementById('vCard').hidden")), true);
 });
 
+test("0.13.0: a whole chord page pasted into a new song, Cú's analysis and plan, playing along the chord chart", { skip, timeout: 30000 }, async () => {
+  const PAGE = "Trang chủ  Đăng nhập\nHợp âm Chiều Mưa\nĐiệu: Bolero\nTone: Bm\n999 lượt xem\nPhiên khúc\nBm          Em\nChiều nay mưa rơi\nF#7            Bm\nem đi qua phố\nĐK:\n[G]Mưa [D]rơi [Em]trên [F#7]phố [Bm]xưa\nBình luận";
+  await page.eval(G("Tabs.show('songs'); document.getElementById('addBtn').click(); document.getElementById('pasteBtn').click(); 1"));
+  assert.equal(await page.eval(G("document.getElementById('pasteBox').hidden")), false);
+  await page.eval(G("document.getElementById('pasteText').value = " + JSON.stringify(PAGE) + "; document.getElementById('pasteGo').click(); 1"));
+  await until(G("Songs.cur && Songs.cur.title === 'Chiều Mưa'"));
+  assert.deepEqual(await page.eval(G("Songs.cur.styles")), ["Bolero"]);
+  assert.match(await page.eval(G("Songs.cur.sheet")), /\[Bm\]Chiều nay \[Em\]mưa rơi/);
+  const info = await page.eval(G("document.getElementById('sInfo').textContent"));
+  assert.match(info, /Bm \(trang ghi\)/); assert.match(info, /Thế khó/); assert.match(info, /Điệp khúc/);
+  const steps = await page.eval(G("[...document.querySelectorAll('#sPlan .step b')].map(b => b.textContent).join(' | ')"));
+  assert.match(steps, /capo|Tập hợp âm khó/); assert.match(steps, /Đệm theo bảng hợp âm ở 55 BPM/);
+  /* play along the chorus */
+  await page.eval(G("[...document.querySelectorAll('#sInfo button')].filter(b => /Đệm đoạn này/.test(b.textContent)).pop().click(); 1"));
+  assert.equal(await page.eval(G("document.querySelectorAll('#alongGrid .along-chord').length")), 5);
+  await page.eval(G("Runner.inject = plan => plan.expected.map(e => e.t + 0.01); document.getElementById('alongGo').click(); 1"));
+  await until(G("Songs.cur.along && Songs.cur.along.best === 100"));
+  assert.match(await page.eval(G("document.getElementById('alongResult').textContent")), /100% ở 55 BPM/);
+  await snap("gt21-dan-bai-phan-tich");
+  /* 0.14.0: Cú makes an intro on the end of the chorus, as a melody; it fills the tab box and is graded note by note */
+  assert.equal(await page.eval(G("document.getElementById('introGen').hidden")), false);
+  assert.match(await page.eval(G("document.getElementById('inLoops').textContent")), /4 hợp âm cuối điệp khúc: D – Em – F#7 – Bm/);
+  await page.eval(G("[...document.querySelectorAll('#inLoops .chip')].find(b => /điệp khúc/.test(b.textContent)).click(); [...document.querySelectorAll('#inKinds .chip')].find(b => b.textContent === 'Giai điệu').click(); document.getElementById('inMake').click(); 1"));
+  await until(G("Songs.cur.tabGen && Songs.cur.tabGen.kind === 'melody'"));
+  assert.match(await page.eval(G("document.getElementById('sTab').value")), /^e\|/);
+  assert.equal(await page.eval(G("document.querySelectorAll('#tabSlots .slot').length")), 32);
+  await page.eval(G("Runner.inject = plan => ({ hits: plan.expected.map(e => e.t + 0.01), readings: plan.expected.flatMap(e => [{ t: e.t + 0.1, midi: e.midi }, { t: e.t + 0.15, midi: e.midi }]) }); document.getElementById('tabGo').click(); 1"));
+  await until(G("Songs.cur.tabBest === 100"));
+  assert.ok(await page.eval(G("[...document.querySelectorAll('#sPlan .step.done b')].some(b => /intro/.test(b.textContent))")));
+  await page.eval(G("document.getElementById('introGen').scrollIntoView(); 1"));
+  await snap("gt22-tao-intro");
+  await page.eval(G("Runner.inject = null; Songs.back(); 1"));
+});
+
 test("song book: Excel import, a song's sheet in another key and with a capo, chords tab", { skip, timeout: 30000 }, async () => {
   const b64 = Buffer.from(sampleBook()).toString("base64");
   await page.eval(G("DB.items = []; save(); Tabs.show('songs'); Songs.drawList(); 1"));

@@ -61,12 +61,17 @@ test("a song gets a step-by-step plan", () => {
   const song = S.item({ title: "Lạ lùng", styles: ["Ballad"], status: "can", links: ["https://youtu.be/abc"], sheet: "[Am]Lời [F]một [C]hai [G]ba [Am]bốn [F]năm" });
   const sp = C.songPlan(song, prog, [song, S.item({ kind: "lesson", title: "Ballad: quạt", styles: ["Ballad"] })]);
   assert.equal(sp.style.id, "ballad");
-  assert.deepEqual(sp.steps.map(s => s.id), ["watch", "rhythm", "sheet", "changes", "slow", "full"]);
+  assert.deepEqual(sp.steps.map(s => s.id), ["watch", "sheet", "rhythm", "hard", "changes", "along", "intro", "slow", "full"]);
+  assert.match(sp.steps.find(s => s.id === "hard").title, /capo ngăn 5 \(bấm thế Em\)/);
+  assert.equal(sp.steps.find(s => s.id === "along").bpm, 60);
+  assert.equal(sp.info.keyName, "Am");
   assert.ok(sp.steps.find(s => s.id === "sheet").done);
   assert.match(sp.steps.find(s => s.id === "changes").title, /Am ↔ F/);
   assert.equal(sp.related.length, 1); assert.equal(sp.next.id, "watch");
   const none = C.songPlan(S.item({ title: "X" }), prog, []);
   assert.equal(none.steps[0].id, "style");
+  const guess = C.songPlan(S.item({ title: "Y", sheet: "[Am]a [Dm]b [E7]c [Am]d" }), prog, []);
+  assert.equal(guess.steps[0].guess, "Bolero");
   const today = C.todayPlan(prog, [song]);
   assert.equal(today[0].type, "placement"); assert.ok(today.some(x => x.type === "song" && x.itemId === song.id));
 });

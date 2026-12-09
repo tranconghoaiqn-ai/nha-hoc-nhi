@@ -69,7 +69,8 @@ const Songs = (() => {
     $("songList").hidden = true; $("songView").hidden = false; window.scrollTo(0, 0);
     $("sTitle").value = cur.title; $("sKind").value = cur.kind; $("sStatus").value = cur.status; $("sNotes").value = cur.notes; $("sSheet").value = cur.sheet; $("sBpm").value = cur.bpm || "";
     $("sSheet").hidden = !!cur.sheet; $("editSheet").textContent = cur.sheet ? "✎ Sửa" : "✓ Xong";
-    drawStyles(); drawLinks(); drawSheet(); drawPlan(); Yt.close(); if (typeof TabUi !== "undefined") TabUi.open();
+    $("pasteBox").hidden = true; $("alongCard").hidden = true;
+    drawStyles(); drawLinks(); drawSheet(); drawPlan(); Yt.close(); if (typeof TabUi !== "undefined") TabUi.open(); if (typeof IntroUi !== "undefined") IntroUi.open();
   }
   function back() { stopScroll(); Yt.close(); cur = null; $("songView").hidden = true; $("songList").hidden = false; drawList(); }
   $("backBtn").onclick = back;
@@ -87,14 +88,15 @@ const Songs = (() => {
   function drawPlan() {
     const box = $("sPlan"); box.textContent = "";
     $("sPlanCard").hidden = cur.kind !== "song";
-    if (cur.kind !== "song") return;
+    if (cur.kind !== "song") { $("sInfoCard").hidden = true; return; }
     const sp = GCoach.songPlan(cur, DB.prog, DB.items);
     $("sPlanHead").textContent = "🦉 Lộ trình của Cú · " + sp.done + "/" + sp.total;
+    drawInfo(sp);
     sp.steps.forEach((st, k) => {
       const r = el("div", "step" + (st.done ? " done" : "") + (sp.next === st ? " next" : ""));
       const tick = el("button", "tick", st.done ? "✓" : String(k + 1));
       tick.setAttribute("aria-label", st.done ? "Bỏ đánh dấu" : "Đánh dấu xong");
-      const manual = ["watch", "changes", "slow", "full"].includes(st.id);
+      const manual = ["watch", "hard", "changes", "slow", "full"].includes(st.id);
       tick.disabled = !manual;
       tick.onclick = () => {
         mark(st.id, !st.done);
@@ -103,10 +105,13 @@ const Songs = (() => {
       };
       const t = el("div", "step-main"); t.append(el("b", null, st.title), el("div", "small muted", st.why));
       const act = el("div", "row");
-      if (st.id === "style") act.append(btn("Chọn điệu ↓", () => $("sStyles").scrollIntoView({ block: "center" })));
+      if (st.id === "style") { if (st.guess) act.append(btn("✓ Chốt " + st.guess, () => { cur.styles = cur.styles.concat(st.guess); save(); drawStyles(); drawPlan(); })); act.append(btn("Chọn điệu ↓", () => $("sStyles").scrollIntoView({ block: "center" }))); }
+      if (st.id === "hard") { if (st.capo) act.append(btn("Kẹp capo " + st.capo, () => { cur.capo = st.capo; save(); drawSheet(); toast("Bảng lời đã đổi sang thế bấm với capo ngăn " + st.capo + "."); })); if (st.drill) act.append(btn("🎯 Tập thế " + GCoach.CHORDS[st.drill.n - 1], () => Practice.openLevel("chord", st.drill.n))); }
+      if (st.id === "along") act.append(btn("🎼 Đệm theo bảng", () => Along.open(0, st.bpm)));
+      if (st.id === "intro") act.append(btn("✨ Tạo intro", () => { $("introGen").scrollIntoView({ behavior: "smooth", block: "center" }); }));
       if (st.id === "watch") { const yt = cur.links.map(GSongbook.youtubeId).find(Boolean); if (yt) act.append(btn("▶ Xem tại đây", () => { mark("watch"); save(); Yt.open(yt); drawPlan(); })); }
       if (st.id === "rhythm") act.append(btn("🎯 Luyện", () => Practice.openLevel(st.area, st.n)));
-      if (st.id === "sheet" && !st.done) act.append(btn("✎ Dán lời", () => { $("sSheet").hidden = false; $("editSheet").textContent = "✓ Xong"; $("sSheet").focus(); }));
+      if (st.id === "sheet" && !st.done) act.append(btn("📋 Dán cả trang", openPaste));
       if (st.id === "changes") act.append(btn("🥁 Metronome 60", () => { Object.assign(DB.set.metro, { bpm: 60, sub: 1, style: "" }); save(); Metro.fill(); Tabs.show("metro"); }));
       if (st.id === "full" && sp.style) act.append(btn(cur.perf ? "🎤 Biểu diễn lại (" + "⭐".repeat(cur.perf.stars) + " " + cur.perf.best + "%)" : "🎤 Biểu diễn 8 ô nhịp", perform));
       if (st.id === "slow") { const yt = cur.links.map(GSongbook.youtubeId).find(Boolean); if (yt) act.append(btn("▶ Mở video, chọn 0.75×", () => Yt.open(yt))); }
@@ -135,6 +140,58 @@ const Songs = (() => {
     return r;
   }
   const btn = (t, f) => { const b = el("button", "btn small", t); b.onclick = f; return b; };
+  /* ---------- Cú's analysis of the song ---------- */
+  function drawInfo(sp) {
+    const an = sp.info, box = $("sInfo"); box.textContent = "";
+    $("sInfoCard").hidden = !an; if (!an) return;
+    const row = (k, v) => { const r = el("div", "info-row"); r.append(el("span", "muted", k), typeof v === "string" ? el("b", null, v) : v); box.append(r); return r; };
+    row("Giọng", an.keyName + (an.key && an.key.from === "page" ? " (trang ghi)" : " (Cú đoán từ hợp âm)"));
+    const st = sp.style;
+    row("Điệu", st ? st.name + (an.style && an.style.from === "page" ? " (trang ghi)" : "") : an.style ? "chưa chốt · Cú đoán " + an.style.name + ": " + an.style.why : "chưa chốt");
+    row("Tempo", sp.bpm ? sp.bpm + " BPM" + (cur.bpm ? "" : " (gợi ý, sửa ở ô Tempo bên dưới)") : "–");
+    const chords = el("span", "chips");
+    an.chords.forEach(c => { const b = el("button", "chip" + (an.hard.includes(c) ? " hard" : ""), c + " ×" + an.count[c]); b.title = an.hard.includes(c) ? "thế khó" : ""; b.onclick = () => showShape(c); chords.append(b); });
+    row("Hợp âm", chords);
+    const shape = el("div", "shape-row"); shape.id = "infoShape"; box.append(shape);
+    if (an.hard.length) {
+      const capo = an.capo.fret && an.capo.hard < an.hard.length;
+      const r = row("Thế khó", an.hard.join(", ") + (capo ? " · capo ngăn " + an.capo.fret + " thì bấm thế " + an.capo.shapeKey + ", còn " + an.capo.hard + " thế khó" : ""));
+      if (capo) { const b = btn(cur.capo === an.capo.fret ? "✓ Đang kẹp capo " + an.capo.fret : "Kẹp capo " + an.capo.fret, () => { cur.capo = cur.capo === an.capo.fret ? 0 : an.capo.fret; save(); drawSheet(); drawPlan(); }); r.append(b); }
+    }
+    if (an.changes.length) row("Đổi thế khó nhất", an.changes.map(x => x.pair.join(" ↔ ")).join(", "));
+    for (const [i, sec] of an.sections.entries()) {
+      const r = row(sec.name, sec.loop.join(" – ") + (sec.chords.length > sec.loop.length ? " …" : ""));
+      if (st) r.append(btn("🎼 Đệm đoạn này", () => Along.open(i)));
+    }
+  }
+  function showShape(c) { if (typeof Diagram === "undefined") return; const box = $("infoShape"); Diagram.draw(box, GMusic.shown(c, cur.shift || 0, cur.capo || 0, null)); }
+
+  /* ---------- paste a whole page ---------- */
+  function openPaste() { $("pasteBox").hidden = false; $("pasteText").value = ""; $("pasteBox").scrollIntoView({ block: "center" }); $("pasteText").focus(); }
+  $("pasteBtn").onclick = () => { if ($("pasteBox").hidden) openPaste(); else $("pasteBox").hidden = true; };
+  $("pasteCancel").onclick = () => { $("pasteBox").hidden = true; };
+  $("pasteClip").onclick = async () => {
+    try { $("pasteText").value = await navigator.clipboard.readText(); } catch (e) { toast("Trình duyệt không cho đọc bộ nhớ. Bấm vào ô rồi Ctrl+V."); $("pasteText").focus(); }
+  };
+  $("bmLink").href = GSheet.BOOKMARKLET;
+  $("bmLink").onclick = e => { e.preventDefault(); toast("Kéo nút này lên thanh dấu trang, đừng bấm ở đây."); };
+  function applyPaste(raw) {
+    if (!cur) return null;
+    const r = GSheet.clean(raw);
+    if (!GMusic.chordsOf(GMusic.parseSheet(r.text)).length) { toast("Không thấy hợp âm trong đoạn đã dán."); return null; }
+    cur.sheet = r.text; cur.info = Object.assign({}, r.meta);
+    if (r.title && (!cur.title || cur.title === "Bài mới")) cur.title = r.title.replace(new RegExp("\\s*[-–]\\s*" + (r.meta.author || "@@").replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "$"), "");
+    if (r.meta.style && !GCoach.songStyle(cur)) cur.styles = cur.styles.concat(r.meta.style);
+    if (r.meta.bpm && !cur.bpm) cur.bpm = r.meta.bpm;
+    if (r.meta.capo) cur.notes = (cur.notes ? cur.notes + "\n" : "") + "Trang bài ghi capo ngăn " + r.meta.capo + " (hợp âm trên trang là thế bấm).";
+    cur.capo = 0; cur.shift = 0;
+    save(); open(cur.id);
+    const an = GCoach.songInfo(cur);
+    toast("Đã tách " + an.total + " hợp âm" + (r.dropped ? ", bỏ " + r.dropped + " dòng thừa" : "") + ". Giọng " + an.keyName + (an.style ? ", điệu " + an.style.name : "") + ".");
+    return r;
+  }
+  $("pasteGo").onclick = () => applyPaste($("pasteText").value);
+
   function drawStyles() {
     const box = $("sStyles"); box.textContent = "";
     for (const n of GSongbook.STYLE_NAMES) {
@@ -185,7 +242,7 @@ const Songs = (() => {
     }
     if (!cur.sheet) box.append(el("p", "small muted", "Chưa có lời. Bấm ✎ Sửa để dán lời có hợp âm."));
   }
-  const bump = (k, d, lo, hi) => () => { if (!cur) return; cur[k] = Math.max(lo, Math.min(hi, (cur[k] || 0) + d)); save(); drawSheet(); };
+  const bump = (k, d, lo, hi) => () => { if (!cur) return; cur[k] = Math.max(lo, Math.min(hi, (cur[k] || 0) + d)); save(); drawSheet(); if (typeof IntroUi !== "undefined") IntroUi.open(); };
   $("keyDown").onclick = bump("shift", -1, -11, 11); $("keyUp").onclick = bump("shift", 1, -11, 11);
   $("capoDown").onclick = bump("capo", -1, 0, 9); $("capoUp").onclick = bump("capo", 1, 0, 9);
   $("fontDown").onclick = () => { fontPx = Math.max(13, fontPx - 2); drawSheet(); };
@@ -204,7 +261,65 @@ const Songs = (() => {
 
   Tabs.on("songs", () => { if (!cur) drawList(); });
   drawList();
-  return { drawList, open, back, importXlsx, get cur() { return cur; }, drawSheet, drawPlan, perform };
+  return { drawList, open, back, importXlsx, get cur() { return cur; }, drawSheet, drawPlan, perform, applyPaste };
+})();
+
+/* "Đệm theo bảng hợp âm": a section's chords, one (or two) bars each, lit in time with the clicks while the learner plays
+   the song's style; the take is scored like any pattern and read bar by bar */
+const Along = (() => {
+  let sec = 0, bpm = 60, two = false, item = null, an = null;
+  const st = () => GCoach.songStyle(item);
+  function exOf() {
+    const s = st(), n = DB.prog.dir === "finger" ? 2 : 4, base = GCoach.exercise(DB.prog, s.id, n);
+    const chords = an.sections[sec].chords.slice(0, 16), bars = Math.min(32, chords.length * (two ? 2 : 1));
+    return Object.assign({}, base, { bars, chords, name: "Đệm " + an.sections[sec].name });
+  }
+  function open(i = 0, atBpm) {
+    item = Songs.cur; if (!item || !st()) { toast("Chốt điệu của bài trước."); return; }
+    an = GCoach.songInfo(item); if (!an || !an.sections.length) { toast("Dán lời có hợp âm trước."); return; }
+    sec = Math.min(i, an.sections.length - 1);
+    bpm = atBpm || Math.max(40, Math.round((item.bpm || an.bpm || st().bpm) * 0.8 / 5) * 5);
+    $("alongCard").hidden = false; draw(); $("alongCard").scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+  function draw() {
+    const s = st(), ex = exOf();
+    $("alongHow").textContent = "Điệu " + s.name + " (" + ex.text + "), mỗi " + (two ? "2 ô nhịp" : "ô nhịp") + " một hợp âm. Đếm vào 1 ô nhịp rồi đệm theo ô đang sáng." + (item.capo ? " Đang kẹp capo " + item.capo + ": bảng ghi thế bấm." : "");
+    const secs = $("alongSecs"); secs.textContent = "";
+    an.sections.forEach((x, i) => { const b = el("button", "chip" + (i === sec ? " on" : ""), x.name); b.onclick = () => { sec = i; draw(); }; secs.append(b); });
+    const g = $("alongGrid"); g.textContent = "";
+    ex.chords.forEach(c => g.append(el("span", "along-chord" + (two ? " two" : ""), GMusic.shown(c, item.shift || 0, item.capo || 0, null))));
+    $("alongBpm").textContent = bpm; $("alongTwo").checked = two;
+    $("alongResult").textContent = item.along ? "Tốt nhất " + item.along.best + "% ở " + item.along.bpm + " BPM." : ""; $("alongDetail").textContent = "";
+  }
+  function light(plan, t) {
+    const kids = $("alongGrid").children, bar = t < 0 ? -1 : Math.floor(t / plan.bar) - 1, k = bar < 0 ? -1 : Math.floor(bar / (two ? 2 : 1));
+    for (let i = 0; i < kids.length; i++) kids[i].classList.toggle("now", i === k);
+  }
+  async function go() {
+    if (Runner.busy) { Runner.stop(); return; }
+    const ex = exOf(), plan = Runner.planOf(ex, bpm), it = item;
+    $("alongGo").textContent = "⏹ Dừng"; $("alongResult").textContent = "Đếm vào 1 ô nhịp..."; $("alongDetail").textContent = "";
+    const out = await Runner.run(ex, bpm, t => light(plan, t));
+    $("alongGo").textContent = "▶ Bắt đầu";
+    if (!out) { $("alongResult").textContent = ""; return; }
+    const r = out.res;
+    GCoach.addTime(DB.prog, out.seconds);
+    const songBpm = it.bpm || an.bpm || st().bpm;
+    if (!it.along || r.score > it.along.best || (r.score >= 85 && bpm > it.along.bpm)) it.along = { best: Math.max(r.score, (it.along || {}).best || 0), bpm: Math.max(bpm, (it.along || {}).bpm || 0), at: Date.now() };
+    if (r.stars >= 2 && bpm >= songBpm && sec === an.sections.length - 1) it.plan = Object.assign({}, it.plan, { full: true, at: Date.now() });
+    save();
+    $("alongResult").textContent = "⭐".repeat(r.stars) + " " + r.score + "% ở " + bpm + " BPM" + (r.pass && bpm < songBpm ? ". Đạt rồi, thử " + Math.min(songBpm, bpm + 5) + " BPM." : r.pass ? ". Đã đúng tempo bài!" : ".");
+    const d = VaryUi.detail($("alongDetail"), out.plan, r, ex, null);
+    if (d.focus != null) $("alongDetail").append(el("p", "small", "Ô nhịp " + (d.focus + 1) + " là hợp âm " + ex.chords[Math.floor(d.focus / (two ? 2 : 1))] + ": tập đổi sang thế này trước nửa phách."));
+    if (Songs.cur === it) Songs.drawPlan();
+    return r;
+  }
+  $("alongGo").onclick = go;
+  $("alongClose").onclick = () => { if (Runner.busy) Runner.stop(); $("alongCard").hidden = true; };
+  $("alongMinus").onclick = () => { bpm = Math.max(30, bpm - 5); $("alongBpm").textContent = bpm; };
+  $("alongPlus").onclick = () => { bpm = Math.min(220, bpm + 5); $("alongBpm").textContent = bpm; };
+  $("alongTwo").onchange = e => { two = e.target.checked; draw(); };
+  return { open, go, get bpm() { return bpm; } };
 })();
 
 /* YouTube inside the page: speed and an A-B loop for the hard bar. Needs the network (the player comes from YouTube). */

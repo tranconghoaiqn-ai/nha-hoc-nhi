@@ -240,6 +240,24 @@
       <h3 id="sPlanHead">🦉 Lộ trình của Cú</h3>
       <div id="sPlan" class="steps"></div>
     </div>
+    <div id="sInfoCard" class="card" hidden>
+      <h3>🔎 Cú phân tích bài</h3>
+      <div id="sInfo" class="song-info"></div>
+    </div>
+    <div id="alongCard" class="card" hidden>
+      <div class="row between"><h3>🎼 Đệm theo bảng hợp âm</h3><button id="alongClose" class="btn small">Đóng</button></div>
+      <p id="alongHow" class="small muted"></p>
+      <div id="alongSecs" class="chips"></div>
+      <div id="alongGrid" class="along-grid"></div>
+      <div class="row">
+        <button id="alongMinus" class="btn round">−5</button><b class="pill"><span id="alongBpm">60</span> BPM</b><button id="alongPlus" class="btn round">+5</button>
+        <label class="check"><input id="alongTwo" type="checkbox"> 2 ô nhịp mỗi hợp âm</label>
+        <button id="alongGo" class="btn primary">▶ Bắt đầu</button>
+        <button class="btn take-play" hidden>🎧 Nghe lại</button>
+      </div>
+      <p id="alongResult" class="result" aria-live="polite"></p>
+      <div id="alongDetail" class="detail"></div>
+    </div>
     <div class="card">
       <h3>🔗 Link</h3>
       <div id="sLinks" class="links"></div>
@@ -265,13 +283,27 @@
       </div>
       <div id="tabSlots" class="slots"></div>
       <p id="tabResult" class="small"></p>
+      <div id="introGen" class="intro-gen">
+        <p class="small"><b>✨ Cú tạo intro</b> trên một vòng hợp âm của bài. Nhạc tạo theo luật nên luôn đúng hợp âm. Tạo xong thì nghe, rồi chơi và chấm như tab tự dán.</p>
+        <div id="inLoops" class="chips"></div>
+        <div class="row"><div id="inKinds" class="chips"></div>
+          <select id="inLevel" aria-label="Độ khó"><option value="1">dễ</option><option value="2" selected>vừa</option><option value="3">khó</option></select>
+          <button id="inMake" class="btn small primary">✨ Tạo intro</button><button id="inUndo" class="btn small" hidden>↶ Lấy lại tab cũ</button></div>
+        <p id="inInfo" class="small muted"></p>
+      </div>
     </div>
     <div class="card">
       <h3>📝 Ghi chú</h3>
       <textarea id="sNotes" rows="3" placeholder="Kiểu rải, kiểu quạt, tone, capo..."></textarea>
     </div>
     <div class="card">
-      <div class="row between"><h3>🎵 Lời và hợp âm</h3><button id="editSheet" class="btn small">✎ Sửa</button></div>
+      <div class="row between"><h3>🎵 Lời và hợp âm</h3><span class="row"><button id="pasteBtn" class="btn small">📋 Dán cả trang</button><button id="editSheet" class="btn small">✎ Sửa</button></span></div>
+      <div id="pasteBox" class="paste-box" hidden>
+        <p class="small muted">Mở trang hợp âm của bài, chọn tất cả (Ctrl+A), chép (Ctrl+C) rồi dán vào đây. App tự bỏ phần thừa của trang, tách lời và hợp âm (kiểu [Am] trong lời hay hợp âm nằm trên dòng lời), đọc tone, điệu, tempo nếu trang có ghi. Lời chỉ lưu trên máy này.</p>
+        <textarea id="pasteText" rows="8" placeholder="Dán cả trang bài hát vào đây"></textarea>
+        <div class="row"><button id="pasteClip" class="btn small">📋 Dán từ bộ nhớ</button><button id="pasteGo" class="btn small primary">✨ Làm sạch và lưu</button><button id="pasteCancel" class="btn small">Huỷ</button></div>
+        <p class="small muted">Nút đánh dấu trang: kéo <a id="bmLink" class="bm-link" href="#">🎸 Chép bài sang Guitar</a> lên thanh dấu trang của trình duyệt. Trên trang hợp âm, bấm nút đó (bôi đen trước nếu chỉ muốn lấy một đoạn), rồi về đây bấm Dán từ bộ nhớ.</p>
+      </div>
       <textarea id="sSheet" rows="10" hidden placeholder="Dán lời có hợp âm trong ngoặc vuông, ví dụ:&#10;[Dm] Gượng cười lên đi lấp [C] che bao niềm [Dm] đau"></textarea>
       <div class="row sheet-tools">
         <span class="small">Tone</span><button id="keyDown" class="btn small">−½</button><b id="keyName" class="pill">–</b><button id="keyUp" class="btn small">+½</button>
@@ -360,6 +392,8 @@
 <script src="core/songbook.js"></script>
 <script src="core/theory.js"></script>
 <script src="core/patterns.js"></script>
+<script src="core/sheet.js"></script>
+<script src="core/intro.js"></script>
 <script src="core/coach.js"></script>
 <script src="core/vary.js"></script>
 <script src="seed.js"></script>

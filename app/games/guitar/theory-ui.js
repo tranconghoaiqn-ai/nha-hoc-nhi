@@ -60,13 +60,54 @@ const TabUi = (() => {
     drawSlots($("tabSlots"), e, r.rows);
     const solo = (item.styles || []).includes("Solo") || /solo/i.test(item.title);
     GCoach.skill(DB.prog, solo ? "solo" : "intro", r.score); GCoach.addTime(DB.prog, out.seconds);
-    item.tabBest = Math.max(item.tabBest || 0, r.score); save();
+    item.tabBest = Math.max(item.tabBest || 0, r.score); save(); if (Songs.cur === item) Songs.drawPlan();
     $("tabResult").textContent = "⭐".repeat(r.stars) + " " + r.score + "% · " + GCoach.comment(r, e);
     refresh();
     return r;
   };
   function open() { const i = cur(); if (!i) return; $("sTab").value = i.tab || ""; $("tabBpm").value = i.tabBpm || 70; $("tabSub").value = i.tabSub || 2; $("tabResult").textContent = ""; refresh(); }
   return { open, ex, refresh };
+})();
+
+/* "Cú tạo intro": loops from the song (end of the chorus, its own intro, first line) and the usual loops of its key;
+   an intro picked, as a melody or as a bass walk, made by GIntro and put in the tab box above */
+const IntroUi = (() => {
+  let loop = 0, kind = "arp", list = [], an = null;
+  const cur = () => Songs.cur;
+  function open() {
+    const i = cur(); if (!i) return;
+    an = GCoach.songInfo(i); list = GIntro.loops(an);
+    $("introGen").hidden = !list.length;
+    if (!list.length) return;
+    loop = Math.min(loop, list.length - 1); draw();
+  }
+  function draw() {
+    const i = cur(), lb = $("inLoops"); lb.textContent = "";
+    list.forEach((l, k) => { const b = el("button", "chip" + (k === loop ? " on" : ""), l.label + ": " + l.chords.map(c => GMusic.shown(c, i.shift || 0, i.capo || 0, null)).join(" – ")); b.title = l.why; b.onclick = () => { loop = k; draw(); }; lb.append(b); });
+    const kb = $("inKinds"); kb.textContent = "";
+    GIntro.KINDS.forEach(x => { const b = el("button", "chip" + (x.id === kind ? " on" : ""), x.name); b.onclick = () => { kind = x.id; draw(); }; kb.append(b); });
+    $("inUndo").hidden = !i.tabPrev;
+    $("inInfo").textContent = i.tabGen ? "Tab đang là intro Cú tạo (" + (GIntro.KINDS.find(x => x.id === i.tabGen.kind) || {}).name + ", vòng " + i.tabGen.chords.join(" – ") + ")." : "";
+  }
+  function make() {
+    const i = cur(); if (!i || !list.length) return null;
+    const shift = i.shift || 0, capo = i.capo || 0, l = list[loop];
+    const chords = l.chords.map(c => GMusic.shown(c, shift, capo, null));
+    const key = an.key ? { root: GMusic.mod(an.key.root + shift - capo), minor: an.key.minor } : null;
+    const st = GCoach.songStyle(i), meter = st ? st.meter : 4;
+    const r = GIntro.make(chords, { kind, level: +$("inLevel").value || 2, meter, key, seed: Date.now() });
+    if (!r) { toast("Chưa tạo được intro cho vòng này."); return null; }
+    if (i.tab && !i.tabGen) i.tabPrev = i.tab;
+    i.tab = r.tab; i.tabGen = { kind, level: r.level, chords }; i.tabSub = r.sub;
+    const bpm = i.bpm || (an && an.bpm) || 70; i.tabBpm = Math.max(40, Math.round(bpm * (r.sub > 1 ? 0.7 : 0.9) / 5) * 5);
+    save(); TabUi.open(); draw();
+    toast("Đã tạo intro " + r.notes.length + " nốt, " + chords.length + " ô nhịp. Bấm 🔊 Nghe, rồi 🎯 Chơi và chấm.");
+    return r;
+  }
+  $("inMake").onclick = make;
+  $("inUndo").onclick = () => { const i = cur(); if (!i || !i.tabPrev) return; i.tab = i.tabPrev; delete i.tabPrev; delete i.tabGen; save(); TabUi.open(); draw(); };
+  $("sTab").addEventListener("input", () => { const i = cur(); if (i && i.tabGen) { delete i.tabGen; save(); draw(); } });
+  return { open, make, get list() { return list; }, set kind(k) { kind = k; } };
 })();
 
 /* Tai & hoà âm: rounds of 10 questions; the result feeds Hoà âm (key, degree, scale) or Luyện tai (ear) */

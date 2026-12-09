@@ -182,3 +182,15 @@ html.kid .tn-note { color: var(--blue); }
 .detail .bc.worst b { color: var(--red); }
 .detail .tips { margin: 6px 0; padding-left: 18px; } .detail .tips li { margin: 2px 0; }
 .vgrid.long .vcell { height: 30px; font-size: 13px; }
+
+/* Sổ bài: Cú's analysis, paste box, play along the chord chart */
+.song-info .info-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 4px 0; border-bottom: 1px dashed var(--line); }
+.song-info .info-row > .muted { min-width: 120px; }
+.song-info .chip.hard { border-color: var(--red); color: var(--red); }
+.paste-box { margin: 8px 0; } .paste-box textarea { width: 100%; }
+.bm-link { display: inline-block; padding: 2px 10px; border: 2px dashed var(--amber); border-radius: 10px; font-weight: 700; text-decoration: none; }
+.along-grid { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+.along-chord { min-width: 64px; height: 52px; display: inline-flex; align-items: center; justify-content: center; border: 2px solid var(--line); border-radius: 12px; background: #fff; font-weight: 800; font-size: 20px; }
+.along-chord.two { min-width: 128px; }
+.along-chord.now { background: var(--amber); border-color: var(--amber); color: #fff; }
+.intro-gen { margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--line); }

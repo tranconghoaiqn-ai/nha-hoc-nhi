@@ -11,6 +11,19 @@ https://<tài-khoản>.github.io/vuong-quoc-co-nhi/    Cờ Nhí (từ 1.4.2)
 https://<tài-khoản>.github.io/kana-nhi/             Kana Nhí (từ 0.2.1)
 ```
 
+## Bản 0.14.0: Guitar AI Tutor 0.8.0, Cú gợi ý vòng intro và tạo intro ra tab
+
+- core/intro.js (`GIntro`): vòng cho intro lấy từ bài (Intro trang ghi, 4 hợp âm cuối điệp khúc, câu đầu phiên khúc) rồi các vòng quen của giọng; thế tay cho mọi hợp âm (thế mở hoặc chặn); tạo intro 3 kiểu (rải theo điệu, giai điệu nốt hợp âm ở phách mạnh và kết về nốt chủ, đi bass dẫn sang hợp âm sau), 3 độ khó, ra tab 6 dòng.
+- Trong thẻ Tab của bài (IntroUi ở theory-ui.js): chọn vòng, kiểu, độ khó, "✨ Tạo intro", "↶ Lấy lại tab cũ". Tab tạo ra nghe, chơi và chấm từng nốt như tab tự dán; tính theo capo đang kẹp.
+- Lộ trình bài thêm bước "Tạo và tập intro" (xong khi tab đạt 85%).
+
+## Bản 0.13.0: Guitar AI Tutor 0.7.0, Sổ bài tự tách lời và hợp âm, Cú phân tích từng bài
+
+- "📋 Dán cả trang" (core/sheet.js, `GSheet.clean`): dán nguyên trang bài hát, app bỏ phần thừa của trang, đổi hợp âm nằm trên dòng lời thành kiểu [Am] trong lời, tách Intro / Phiên khúc / Điệp khúc, đọc tên bài, tone, điệu, tempo, capo nếu trang ghi. Nút đánh dấu trang chép bài vào bộ nhớ. Lời chỉ lưu trên máy.
+- "🔎 Cú phân tích bài" (`GSheet.analyse`, `GCoach.songInfo`): giọng, điệu (trang ghi hoặc Cú đoán kèm lý do), tempo, hợp âm và thế khó, capo đề nghị, cặp đổi thế khó nhất, vòng hợp âm từng đoạn.
+- Lộ trình bài theo phân tích: chốt điệu Cú đoán, bước capo / thế khó, phiên khúc rải và điệp khúc quạt, bước "Đệm theo bảng hợp âm" ở 80% tempo.
+- "🎼 Đệm theo bảng hợp âm" (Along trong songs.js): hợp âm từng đoạn sáng theo click, chấm như bài luyện, đọc từng ô nhịp.
+
 ## Bản 0.12.0: Guitar AI Tutor 0.6.0, biến tấu điệu và Cú đọc từng ô nhịp
 
 - Mỗi điệu có 6 đến 8 mẫu biến tấu từ dễ đến khó (core/vary.js, `GVary.LIB`), lấy trước các mẫu trong sổ của người học.

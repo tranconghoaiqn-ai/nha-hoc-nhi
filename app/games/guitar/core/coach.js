@@ -11,6 +11,7 @@ const GCoach = (() => {
   const P = (typeof GPatterns !== "undefined") ? GPatterns : require("./patterns.js");
   const M = (typeof GMusic !== "undefined") ? GMusic : require("./music.js");
   const T = (typeof GTheory !== "undefined") ? GTheory : require("./theory.js");
+  const SH = (typeof GSheet !== "undefined") ? GSheet : require("./sheet.js");
   /* clean chords: pluck each string of the shape, the app hears which one buzzes or is muted */
   const CHORDS = ["Em", "Am", "C", "G", "D", "E", "Dm", "A", "F", "Bm"];
   /* the beginners' exercises (mother and child): open strings on the beat, then eighths, three folk/children's tunes
@@ -176,25 +177,53 @@ const GCoach = (() => {
     return [...count.entries()].sort((x, y) => y[1] - x[1]).slice(0, top).map(([k]) => k.split("↔"));
   }
   function songStyle(item) { for (const n of item.styles || []) { const s = P.byName(n); if (s) return s; } return null; }
+  /* the song's own analysis (key, capo, hard chords, sections, style guess) when it has chords */
+  function songInfo(item) {
+    if (!item.sheet) return null;
+    const a = SH.analyse(item.sheet, item.info || {});
+    return a.total ? a : null;
+  }
   function songPlan(item, prog, items = []) {
-    const p = item.plan || {}, st = songStyle(item), steps = [];
-    if (!st) steps.push({ id: "style", title: "Chọn điệu của bài", why: "Cú cần biết điệu để chọn bài luyện rải, quạt phù hợp.", done: false });
+    const p = item.plan || {}, st = songStyle(item), steps = [], an = songInfo(item);
+    const bpm = item.bpm || (an && an.bpm) || (st ? st.bpm : null);
+    if (!st) {
+      const g = an && an.style;
+      steps.push({ id: "style", title: "Chọn điệu của bài", guess: g ? g.name : null,
+        why: g ? "Cú đoán " + g.name + " (" + g.why + "). Bấm để chốt, hoặc chọn điệu khác ở dưới." : "Cú cần biết điệu để chọn bài luyện rải, quạt phù hợp.", done: false });
+    }
     steps.push({ id: "watch", title: "Xem, nghe bản mẫu", why: item.links.length ? "Nghe vài lần, để ý điệu, tone và chỗ chuyển đoạn." : "Thêm một link video hoặc bản thu để nghe.", done: !!p.watch });
+    steps.push({ id: "sheet", title: "Dán lời và hợp âm", why: "Mở trang hợp âm (link trong bài), chép cả trang rồi bấm 📋 Dán cả trang: app tự tách lời, hợp âm, tone và điệu.", done: !!an });
     if (st) {
       const kind = prog.dir === "finger" ? [1, 2] : [3, 4];
       const n = [kind[0], kind[1]].find(m => !passed(prog, st.id, m)) || null;
+      const split = an && an.sections.some(x => x.name === "Phiên khúc") && an.sections.some(x => x.name === "Điệp khúc");
       steps.push({ id: "rhythm", title: "Luyện điệu " + st.name + (n ? ": " + levelName(st.id, n) : ""), area: st.id, n: n || kind[1],
-        why: n ? "Chấm bằng micro, đạt 85% là qua." : "Đã qua, giữ tay bằng cách ôn lại khi cần.", done: !n });
+        why: (n ? "Chấm bằng micro, đạt 85% là qua." : "Đã qua, giữ tay bằng cách ôn lại khi cần.") +
+          (split && prog.dir !== "finger" ? " Bài có phiên khúc và điệp khúc: phiên khúc rải cho nhẹ, điệp khúc quạt cho lên." : "") +
+          (bpm ? " Bài khoảng " + bpm + " BPM." : ""), done: !n });
     }
-    steps.push({ id: "sheet", title: "Dán lời và hợp âm", why: "Lấy từ trang hợp âm (link trong bài), dán vào ô Lời và hợp âm.", done: !!(item.sheet && M.chordsOf(M.parseSheet(item.sheet)).length) });
-    const pairs = item.sheet ? chordPairs(item.sheet) : [];
+    if (an && an.hard.length) {
+      const capo = an.capo.fret && an.capo.hard < an.hard.length;
+      const drill = an.hard.map(c => CHORDS.indexOf(c) + 1).filter(n => n > 0);
+      steps.push({ id: "hard", title: capo ? "Kẹp capo ngăn " + an.capo.fret + " (bấm thế " + an.capo.shapeKey + ")" : "Tập hợp âm khó: " + an.hard.join(", "),
+        why: capo ? "Bớt hợp âm chặn: " + an.hard.join(", ") + " thành " + an.capo.shapes.filter((c, i) => an.chords[i] && an.hard.includes(an.chords[i])).join(", ") + ". Hoặc giữ tone gốc và tập riêng các thế khó." :
+          "Bấm từng thế cho sạch tiếng trước khi ghép vào bài.", capo: capo ? an.capo.fret : 0, drill: drill[0] ? { area: "chord", n: drill[0] } : null,
+        done: !!p.hard || (drill.length > 0 && drill.length === an.hard.length && drill.every(n => passed(prog, "chord", n))) });
+    }
+    const pairs = an ? an.changes.map(x => x.pair) : item.sheet ? chordPairs(item.sheet) : [];
     steps.push({ id: "changes", title: pairs.length ? "Đổi hợp âm: " + pairs.map(x => x.join(" ↔ ")).join(", ") : "Đổi các cặp hợp âm khó",
-      why: "Mỗi cặp 1 phút theo metronome chậm, đổi đúng phách 1, không nhìn tay.", pairs, done: !!p.changes });
+      why: "Mỗi cặp 1 phút, đổi đúng phách 1, không nhìn tay. Cặp khó nhất xếp trước.", pairs, done: !!p.changes });
+    if (st && an) {
+      const slow = Math.max(40, Math.round((bpm || st.bpm) * 0.8 / 5) * 5);
+      steps.push({ id: "along", title: "Đệm theo bảng hợp âm ở " + slow + " BPM", bpm: slow,
+        why: "Bảng hợp âm chạy theo click, mỗi ô nhịp một hợp âm. Đạt 85% thì tăng dần lên tempo bài.", done: !!(item.along && item.along.best >= 85) });
+    }
+    if (an && an.key) steps.push({ id: "intro", title: item.tab ? "Tập intro của bài" : "Tạo và tập intro", why: item.tab ? "Chơi tab intro và chấm từng nốt; đạt 85% là xong." : "Cú gợi ý vòng hợp âm cho intro (câu cuối điệp khúc hoặc vòng quen của giọng " + an.keyName + ") và tạo tab rải, giai điệu hoặc đi bass.", done: (item.tabBest || 0) >= 85 });
     steps.push({ id: "slow", title: "Đệm theo bản mẫu ở 0.75×", why: "Video YouTube trong app: chậm lại, lặp A–B đoạn khó.", done: !!p.slow });
     steps.push({ id: "full", title: "Đệm trọn bài không dừng", why: "Đạt thì Cú chuyển bài sang \"Tạm ổn\".", done: !!p.full || item.status === "ok" || item.status === "known" });
     const related = items.filter(i => i.kind === "lesson" && st && (i.styles || []).includes(st.name)).slice(0, 6);
     const done = steps.filter(s => s.done).length;
-    return { style: st, steps, next: steps.find(s => !s.done) || null, done, total: steps.length, related };
+    return { style: st, info: an, bpm, steps, next: steps.find(s => !s.done) || null, done, total: steps.length, related };
   }
 
   /* ---------- today ---------- */
@@ -366,7 +395,7 @@ const GCoach = (() => {
     const L = (prog.log || []).filter(x => now - x.at < 7 * DAY), passes = Object.values(prog.levels).filter(r => r.passes.some(d => now - new Date(d).getTime() < 7 * DAY)).length;
     return "7 ngày qua: tập " + days.length + " ngày, " + mins + " phút, " + L.length + " lần chơi có chấm, qua " + passes + " cấp." + (habits(prog)[0] ? " Cần chú ý: " + habits(prog)[0].text : "");
   }
-  const api = { logTake, adultMap, NHI, STAGES, stage, session, wrapUp, ASK, answer, brief, summary, weekNote, habits, CHORDS, quiz, SKILLS, levelsOf, changes, tuned, QUESTIONS, SELF, DIRS, dayKey, newProg, key, state, passed, solid, exercise, levelName, skill, skillV, stale, record, addTime, streak, place, chordPairs, songStyle, songPlan, todayPlan, comment };
+  const api = { songInfo, logTake, adultMap, NHI, STAGES, stage, session, wrapUp, ASK, answer, brief, summary, weekNote, habits, CHORDS, quiz, SKILLS, levelsOf, changes, tuned, QUESTIONS, SELF, DIRS, dayKey, newProg, key, state, passed, solid, exercise, levelName, skill, skillV, stale, record, addTime, streak, place, chordPairs, songStyle, songPlan, todayPlan, comment };
   if (typeof module !== "undefined") module.exports = api;
   return api;
 })();
