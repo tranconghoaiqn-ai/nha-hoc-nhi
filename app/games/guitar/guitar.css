@@ -168,3 +168,17 @@ html.kid .tn-note { color: var(--blue); }
 .map-row { display: grid; grid-template-columns: 1fr 140px 76px; gap: 10px; align-items: center; }
 .map-row .bar { height: 10px; background: var(--line); border-radius: 5px; overflow: hidden; } .map-row .bar i { display: block; height: 100%; background: var(--blue); }
 @media (max-width: 600px) { .map-row { grid-template-columns: 1fr 70px 64px; } }
+
+/* Biến tấu: the 4-bar editor and the bar-by-bar reading */
+.vgrid { display: grid; gap: 4px; margin: 10px 0; }
+.vgrid .vcell { min-width: 0; height: 40px; font-size: 15px; padding: 0; cursor: pointer; position: relative; }
+.vgrid .vcell[data-bar]::before { content: attr(data-bar); position: absolute; top: -2px; left: 3px; font-size: 9px; color: var(--muted); font-weight: 600; }
+.chips.tools .chip.tool { min-width: 40px; justify-content: center; font-weight: 800; }
+.detail .barchart { display: flex; gap: 8px; align-items: flex-end; margin: 8px 0; }
+.detail .bc { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 52px; }
+.detail .bc-col { display: flex; align-items: flex-end; width: 26px; height: 60px; background: #f3ece0; border-radius: 6px; overflow: hidden; }
+.detail .bc-col i { display: block; width: 100%; }
+.detail .bc-col i.good { background: var(--green); } .detail .bc-col i.off { background: #c9a227; } .detail .bc-col i.miss { background: var(--red); }
+.detail .bc.worst b { color: var(--red); }
+.detail .tips { margin: 6px 0; padding-left: 18px; } .detail .tips li { margin: 2px 0; }
+.vgrid.long .vcell { height: 30px; font-size: 13px; }

@@ -154,8 +154,9 @@ const Practice = (() => {
     $("pPattern").value = ex.melodic ? "" : ex.text;
     $("pHow").textContent = area === "chord" ? "Bấm thế, gảy từng dây từ dây trầm nhất lên, mỗi click một dây. App nghe dây nào rè hoặc tắt." : ex.melodic ? "Mỗi click một nốt, dây:ngăn (6·5 = dây 6 ngăn 5). Chấm cả đúng lúc và đúng nốt." :
       "B bass · 1–6 dây · X quạt xuống · L quạt lên · Đ chặn · P palm · S slap · - nghỉ. " + ex.meter + " phách, mỗi phách " + ex.sub + " ô.";
-    $("pResult").textContent = ""; $("pComment").textContent = "";
+    $("pResult").textContent = ""; $("pComment").textContent = ""; $("pDetail").textContent = "";
     drawSlots($("pSlots"), ex, null); drawBpm();
+    if (typeof VaryUi !== "undefined") VaryUi.setStyle(P.style(area) ? area : null);
   }
   function drawBpm() {
     $("pBpm").textContent = bpm;
@@ -193,7 +194,7 @@ const Practice = (() => {
     finish(out);
   }
   const planCache = () => Runner.planOf(ex, bpm);
-  function finish({ res, seconds }) {
+  function finish({ plan, res, seconds }) {
     last = res; res.bpm = bpm;
     const counted = bpm >= ex.bpm;
     const r = C.record(prog(), area, level, res, { counted, seconds });
@@ -202,6 +203,7 @@ const Practice = (() => {
     $("pResult").textContent = "⭐".repeat(res.stars) + " " + res.score + "% · trúng " + res.ok + "/" + res.n + (res.avg != null ? " · lệch TB " + res.avg + " ms" : "") + (counted ? "" : " · tập chậm");
     $("pComment").textContent = "🦉 " + C.comment(res, ex) + (r.firstPass ? " Đã qua cấp! Hôm khác qua lần nữa là vững." : r.solidNow ? " Cấp này đã vững ★." : "") +
       (r.unlocked.length ? " Mở: " + r.unlocked.map(k => { const [a, m] = k.split(":"); return (areas().find(x => x.id === a) || { name: a }).name + " cấp " + m; }).join(", ") + "." : "");
+    if (typeof VaryUi !== "undefined" && plan) VaryUi.detail($("pDetail"), plan, res, ex, P.style(area) ? b => VaryUi.focus(ex, b, bpm) : null);
     drawAreas(); drawLevels(); drawBpm(); Today.draw(); Hub.sendSummary(); if (typeof Cu !== "undefined") Cu.draw();
   }
   $("pGo").onclick = go;

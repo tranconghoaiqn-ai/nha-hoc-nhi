@@ -11,6 +11,12 @@ https://<tài-khoản>.github.io/vuong-quoc-co-nhi/    Cờ Nhí (từ 1.4.2)
 https://<tài-khoản>.github.io/kana-nhi/             Kana Nhí (từ 0.2.1)
 ```
 
+## Bản 0.12.0: Guitar AI Tutor 0.6.0, biến tấu điệu và Cú đọc từng ô nhịp
+
+- Mỗi điệu có 6 đến 8 mẫu biến tấu từ dễ đến khó (core/vary.js, `GVary.LIB`), lấy trước các mẫu trong sổ của người học.
+- Thẻ "🎛 Biến tấu" dưới Luyện (vary-ui.js): bảng soạn 4 ô nhịp (chọn nét rồi chạm ô), lưu mẫu riêng (`prog.vary.mine`), tự biến tấu 3 mức giữ khung của điệu (ô đầu và tiếng bass), mẫu tự biến tấu chơi đạt thì được giữ lại, xoay vòng 4 mẫu thành 16 ô nhịp.
+- Sau mỗi lần chơi: biểu đồ từng ô nhịp, chỗ yếu nhất, chậm dần hay vội dần, quạt lên trễ hơn quạt xuống, loại tiếng hay sót (`GVary.analyse`), và nút "Tập riêng ô nhịp N" đưa ô đó vào bảng soạn ở tốc độ chậm hơn 15%.
+
 ## Bản 0.11.0: Guitar AI Tutor 0.5.0, tập trung cho người lớn
 
 - Guitar không còn trong danh sách trò chơi của bé (chế độ cho bé vẫn giữ trong mã, chưa mở). Người lớn vào qua "Ba mẹ chơi".

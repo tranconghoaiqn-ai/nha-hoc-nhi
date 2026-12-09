@@ -264,6 +264,41 @@ test("0.4.0: the 15-minute session, Hỏi Cú (rules without an account), the no
   await until(G("typeof Cu !== 'undefined' && DB.prog.kid === false"));
 });
 
+test("0.12.0: variations of a style, the 4-bar editor, automatic variation kept after a pass, the bar-by-bar reading and practising the weak bar", { skip, timeout: 30000 }, async () => {
+  await page.eval(G("Practice.openLevel('ballad', 3); 1"));
+  assert.equal(await page.eval(G("document.getElementById('vCard').hidden")), false);
+  assert.ok(await page.eval(G("document.querySelectorAll('#vLib .chip').length")) >= 6);
+  assert.equal(await page.eval(G("document.querySelectorAll('#vGrid .vcell').length")), 32);
+  /* paint: the X tool on bar 4's last off-beat, then save under a name */
+  await page.eval(G("[...document.querySelectorAll('#vTools .chip')].find(b => b.textContent === 'Đ').click(); document.querySelectorAll('#vGrid .vcell')[26].click(); 1"));
+  assert.equal(await page.eval(G("VaryUi.cur.text.split(' ')[26]")), "Đ");
+  await page.eval(G("document.getElementById('vName').value = 'Ballad chặn cuối'; document.getElementById('vSave').click(); 1"));
+  assert.equal(await page.eval(G("DB.prog.vary.mine.ballad[0].name")), "Ballad chặn cuối");
+  /* the main exercise is read bar by bar; bar 3 sloppy -> "Tập riêng ô nhịp 3" loads that bar into the editor, slower */
+  await page.eval(G("Runner.inject = plan => plan.expected.filter(e => !(e.bar === 2 && e.tok === 'L')).map(e => e.t + 0.01); document.getElementById('pGo').click(); 1"));
+  await until(G("document.querySelector('#pDetail .barchart') !== null"));
+  assert.match(await page.eval(G("document.getElementById('pDetail').textContent")), /Ô nhịp 3 yếu nhất/);
+  await page.eval(G("[...document.querySelectorAll('#pDetail button')].pop().click(); 1"));
+  assert.match(await page.eval(G("VaryUi.cur.name")), /Tập riêng ô nhịp 3/);
+  assert.ok(await page.eval(G("VaryUi.bpm < 54")));
+  /* automatic variation: a passed take keeps it in the learner's library */
+  await page.eval(G("[...document.querySelectorAll('#vLib .chip')][0].click(); document.getElementById('vAuto').click(); 1"));
+  assert.equal(await page.eval(G("VaryUi.cur.src")), "auto");
+  await page.eval(G("Runner.inject = plan => plan.expected.map(e => e.t + 0.01); document.getElementById('vGo').click(); 1"));
+  await until(G("DB.prog.vary.mine.ballad.length === 2"));
+  assert.match(await page.eval(G("document.getElementById('vResult').textContent")), /Đã giữ mẫu này/);
+  /* rotation: 16 bars */
+  await page.eval(G("document.getElementById('vRot').click(); 1"));
+  assert.equal(await page.eval(G("document.querySelectorAll('#vGrid .vcell').length")), 128);
+  await page.eval(G("Runner.inject = plan => plan.expected.map(e => e.t + (e.bar > 10 ? 0.07 : 0.005)); document.getElementById('vGo').click(); 1"));
+  await until(G("document.querySelector('#vDetail .barchart') !== null"));
+  assert.equal(await page.eval(G("document.querySelectorAll('#vDetail .bc').length")), 16);
+  await snap("gt20-bien-tau");
+  /* not for scales */
+  await page.eval(G("Runner.inject = null; Practice.openLevel('scale', 1); 1"));
+  assert.equal(await page.eval(G("document.getElementById('vCard').hidden")), true);
+});
+
 test("song book: Excel import, a song's sheet in another key and with a capo, chords tab", { skip, timeout: 30000 }, async () => {
   const b64 = Buffer.from(sampleBook()).toString("base64");
   await page.eval(G("DB.items = []; save(); Tabs.show('songs'); Songs.drawList(); 1"));

@@ -366,7 +366,7 @@ const GCoach = (() => {
     const L = (prog.log || []).filter(x => now - x.at < 7 * DAY), passes = Object.values(prog.levels).filter(r => r.passes.some(d => now - new Date(d).getTime() < 7 * DAY)).length;
     return "7 ngày qua: tập " + days.length + " ngày, " + mins + " phút, " + L.length + " lần chơi có chấm, qua " + passes + " cấp." + (habits(prog)[0] ? " Cần chú ý: " + habits(prog)[0].text : "");
   }
-  const api = { adultMap, NHI, STAGES, stage, session, wrapUp, ASK, answer, brief, summary, weekNote, habits, CHORDS, quiz, SKILLS, levelsOf, changes, tuned, QUESTIONS, SELF, DIRS, dayKey, newProg, key, state, passed, solid, exercise, levelName, skill, skillV, stale, record, addTime, streak, place, chordPairs, songStyle, songPlan, todayPlan, comment };
+  const api = { logTake, adultMap, NHI, STAGES, stage, session, wrapUp, ASK, answer, brief, summary, weekNote, habits, CHORDS, quiz, SKILLS, levelsOf, changes, tuned, QUESTIONS, SELF, DIRS, dayKey, newProg, key, state, passed, solid, exercise, levelName, skill, skillV, stale, record, addTime, streak, place, chordPairs, songStyle, songPlan, todayPlan, comment };
   if (typeof module !== "undefined") module.exports = api;
   return api;
 })();

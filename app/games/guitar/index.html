@@ -99,9 +99,32 @@
       </div>
       <p id="pResult" class="result" aria-live="polite"></p>
       <p id="pComment"></p>
+      <div id="pDetail" class="detail"></div>
     </div>
     <div id="pEditRow" class="row"><label class="field">Mẫu của anh/chị <input id="pPattern" aria-label="Mẫu"></label><button id="pReset" class="btn small">Mẫu gốc</button></div>
     <p class="small muted">Đạt 85% ở đúng tốc độ là qua cấp; qua thêm một lần vào hôm khác là vững ★. Ô xanh: đúng lúc (±60 ms), vàng: lệch, đỏ: sót.</p>
+  </div>
+  <div class="card" id="vCard" hidden>
+    <div class="row between"><h3>🎛 Biến tấu <span id="vStyle"></span></h3><span class="small muted" id="vInfo"></span></div>
+    <p class="small muted">Chọn một mẫu (• dễ, ••• khó), hoặc tự soạn 4 ô nhịp: chọn nét bên dưới rồi chạm vào ô để vẽ, chạm lại để xoá.</p>
+    <div id="vLib" class="chips"></div>
+    <div id="vTools" class="chips tools" aria-label="Nét vẽ"></div>
+    <div id="vGrid" class="vgrid"></div>
+    <div class="row">
+      <button id="vMinus" class="btn round">−5</button><b class="pill"><span id="vBpm">72</span> BPM</b><button id="vPlus" class="btn round">+5</button>
+      <button id="vListen" class="btn">🔊 Nghe</button>
+      <button id="vGo" class="btn primary">▶ Chơi và chấm</button>
+      <button class="btn take-play" hidden>🎧 Nghe lại</button>
+    </div>
+    <div class="row">
+      <button id="vAuto" class="btn">🎲 Tự biến tấu</button>
+      <select id="vLevel" aria-label="Mức biến tấu"><option value="1">nhẹ</option><option value="2" selected>vừa</option><option value="3">nhiều</option></select>
+      <button id="vRot" class="btn">🔁 Xoay vòng 4 mẫu</button>
+      <button id="vCopy" class="btn small">Chép ô 1 ra cả 4</button>
+    </div>
+    <div class="row"><label class="field">Tên mẫu <input id="vName" placeholder="vd: Ballad dồn cuối câu"></label><button id="vSave" class="btn small">💾 Lưu mẫu</button><button id="vDel" class="btn small" hidden>🗑 Xoá mẫu</button></div>
+    <p id="vResult" class="result" aria-live="polite"></p>
+    <div id="vDetail" class="detail"></div>
   </div>
   <div class="card">
     <h3>⏱ Một phút đổi thế</h3>
@@ -338,6 +361,7 @@
 <script src="core/theory.js"></script>
 <script src="core/patterns.js"></script>
 <script src="core/coach.js"></script>
+<script src="core/vary.js"></script>
 <script src="seed.js"></script>
 <script src="audio.js"></script>
 <script src="main.js"></script>
@@ -347,6 +371,7 @@
 <script src="chords.js"></script>
 <script src="setup.js"></script>
 <script src="practice.js"></script>
+<script src="vary-ui.js"></script>
 <script src="theory-ui.js"></script>
 <script src="cu.js"></script>
 </body>

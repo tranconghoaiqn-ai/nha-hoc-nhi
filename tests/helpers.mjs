@@ -27,3 +27,4 @@ export const GPatterns = require(GUITAR + "patterns.js");
 globalThis.GPatterns = GPatterns; globalThis.GMusic = GMusic;
 export const GCoach = require(GUITAR + "coach.js");
 export const GTheory = require(GUITAR + "theory.js");
+export const GVary = require(GUITAR + "vary.js");
