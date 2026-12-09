@@ -502,7 +502,7 @@
         const s = Motion.stats;
         testInfo.cam = { loadMs: s.loadMs, delegate: s.delegate, fps: s.fps, inferMs: s.inferMs, size: s.w + "x" + s.h, people, whole };
         $("testStats").textContent = "";
-        for (const [a, b] of [["Tải bộ nhìn", s.loadMs + " ms (" + s.delegate + ")"], ["Khung hình đầu", (testInfo.firstFrameMs || "…") + " ms"], ["Tốc độ", s.fps + " hình/giây"], ["Mỗi hình", s.inferMs + " ms"], ["Camera", s.w + "×" + s.h], ["Số người thấy", people], ["Thấy cả người", whole ? "có ✅" : "chưa (lùi xa hơn)"], ["Đánh giá", s.fps >= 20 ? "Tốt cho nhảy ✅" : s.fps >= 12 ? "Đủ cho Cú bảo, nhảy hơi giật" : "Chậm: nên dùng chế độ không camera"]]) {
+        for (const [a, b] of [["Tải bộ nhìn", s.loadMs + " ms (" + s.delegate + ")"], ["Khung hình đầu", (testInfo.firstFrameMs || "…") + " ms"], ["Tốc độ", s.fps + " hình/giây"], ["Mỗi hình", s.inferMs + " ms"], ["Camera", s.w + "×" + s.h], ["Số người thấy", people], ["Thấy cả người", whole ? "có ✅" : s.h > s.w ? "chưa (xoay máy nằm ngang và lùi xa khoảng 2 mét)" : "chưa (lùi xa hơn)"], ["Đánh giá", s.fps >= 20 ? "Tốt cho nhảy ✅" : s.fps >= 12 ? "Đủ cho Cú bảo, nhảy hơi giật" : "Chậm: nên dùng chế độ không camera"]]) {
           const r = el("div"); r.append(el("b", null, a + ": "), document.createTextNode(String(b))); $("testStats").append(r);
         }
         report();

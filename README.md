@@ -11,6 +11,11 @@ https://<tài-khoản>.github.io/vuong-quoc-co-nhi/    Cờ Nhí (từ 1.4.2)
 https://<tài-khoản>.github.io/kana-nhi/             Kana Nhí (từ 0.2.1)
 ```
 
+## Bản 0.18.1: sửa nhỏ sau khi thử trên Z Fold
+
+- Kiểm tra "máy nghe được tiếng Anh không" chỉ hỏi trình duyệt một lần mỗi phiên (trên vài điện thoại lần hỏi này chậm, làm màn hình giật khi bấm "Thử nghe tiếng Anh").
+- Trang thử camera: khi máy dựng đứng mà chưa thấy cả người, Cú nhắc xoay máy nằm ngang và lùi xa khoảng 2 mét.
+
 ## Bản 0.18.0: Sân Kỹ Năng (đợt 3), đủ 15 chương trình
 
 Thêm 6 chương trình (khoảng 70 từ tiếng Anh mới; Sổ từ thêm chủ đề Hình, Chăm sóc, Khoa học, Âm nhạc). Không đổi `prompt.ts`, không cần deploy lại cu-sensei.

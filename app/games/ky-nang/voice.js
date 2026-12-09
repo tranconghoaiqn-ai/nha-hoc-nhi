@@ -51,7 +51,10 @@ const Voice = (() => {
   /* ---------- listening on the device ---------- */
   const SR = typeof window !== "undefined" && (window.SpeechRecognition || window.webkitSpeechRecognition);
   /* "on-device" | "downloadable" | "none": only "on-device" is ever used */
-  async function canListen(lang = "en-US") {
+  /* asked once per language: on some phones the check is slow and made the screen stutter when repeated */
+  const canCache = {};
+  function canListen(lang = "en-US") { return canCache[lang] || (canCache[lang] = check(lang)); }
+  async function check(lang) {
     if (!SR) return "none";
     try {
       if (typeof SR.available === "function") {
@@ -62,7 +65,7 @@ const Voice = (() => {
     return "none";
   }
   /* asks the browser to download the on-device speech pack (the browser may ask the user) */
-  async function install(lang = "en-US") { try { return SR && typeof SR.install === "function" ? !!(await SR.install({ langs: [lang], processLocally: true })) : false; } catch (e) { return false; } }
+  async function install(lang = "en-US") { delete canCache[lang]; try { return SR && typeof SR.install === "function" ? !!(await SR.install({ langs: [lang], processLocally: true })) : false; } catch (e) { return false; } }
   /* listen until stop(); onText(text, final) for every result. Returns stop() or null when on-device listening is not there */
   async function listen({ lang = "en-US", onText, continuous = true } = {}) {
     if ((await canListen(lang)) !== "on-device") return null;
