@@ -10,12 +10,13 @@
 const KNCourse = (() => {
   const C = typeof KNContent !== "undefined" ? KNContent : require("./kn-content.js");
   const C2 = typeof KNContent2 !== "undefined" ? KNContent2 : require("./kn-content2.js");
+  const C3 = typeof KNContent3 !== "undefined" ? KNContent3 : require("./kn-content3.js");
   const DAY = 864e5;
   const dayKey = (t = Date.now()) => { const d = new Date(t); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
   const newKid = (name = "") => fix({ name, sec: {}, days: [], stars: 0, words: {}, simon: {}, dance: {}, cook: {}, log: [], created: Date.now() });
   const starsOf = acc => acc >= 0.9 ? 3 : acc >= 0.7 ? 2 : acc >= 0.4 ? 1 : 0;
   const danceStars = s => s >= 0.78 ? 3 : s >= 0.6 ? 2 : s >= 0.35 ? 1 : 0;
-  function fix(k) { for (const f of ["words", "simon", "dance", "cook", "sec", "yoga", "moves", "chores", "safe", "polite", "shop"]) if (!k[f] || typeof k[f] !== "object") k[f] = {}; if (!Array.isArray(k.days)) k.days = []; if (!Array.isArray(k.log)) k.log = []; if (!Array.isArray(k.books)) k.books = []; k.stars = k.stars || 0; return k; }
+  function fix(k) { for (const f of ["words", "simon", "dance", "cook", "sec", "yoga", "moves", "chores", "safe", "polite", "shop", "hunt", "care", "shapes", "feel", "sci", "echo", "clap"]) if (!k[f] || typeof k[f] !== "object") k[f] = {}; if (!Array.isArray(k.days)) k.days = []; if (!Array.isArray(k.log)) k.log = []; if (!Array.isArray(k.books)) k.books = []; if (!Array.isArray(k.gallery)) k.gallery = []; k.stars = k.stars || 0; return k; }
 
   /* ---------- words ---------- */
   function word(k, key, ok = false, now = Date.now()) {
@@ -154,6 +155,87 @@ const KNCourse = (() => {
     return { first };
   }
 
+  /* ---------- đợt 3 ---------- */
+  const levelRec = (o, lv) => o[lv] || (o[lv] = { best: 0, plays: 0 });
+  function bestUp(k, rec, stars) { if (stars > (rec.best || 0)) { k.stars += stars - (rec.best || 0); rec.best = stars; } }
+  const huntOpen = (k, lv) => lv === 1 || ((k.hunt[lv - 1] || {}).best || 0) >= 2;
+  /* results: [{ w, ok }] ok = found (not skipped) */
+  function huntDone(k, lv, results, now = Date.now()) {
+    const acc = results.length ? results.filter(r => r.ok).length / results.length : 0, stars = starsOf(acc), h = levelRec(k.hunt, lv);
+    h.plays++; h.at = now; bestUp(k, h, stars);
+    for (const r of results) word(k, r.w, r.ok, now);
+    log(k, "hunt", lv, acc, now);
+    return { stars, opened: stars >= 2 && lv < C3.HUNT.length ? lv + 1 : 0 };
+  }
+  /* a routine done today (once a day counts): 1 star; the first time ever 2 more */
+  function careDone(k, id, now = Date.now()) {
+    const c = C3.care(id); if (!c) return {};
+    const rec = k.care[id] || (k.care[id] = { days: [], times: 0 }), d = dayKey(now);
+    if (rec.days.includes(d)) return { again: true, streak: dayStreak(rec.days, now) };
+    rec.days.push(d); rec.days = rec.days.slice(-60); rec.times++;
+    const first = rec.times === 1; k.stars += first ? 3 : 1;
+    for (const st of c.steps) for (const w of st.words) word(k, w, true, now);
+    log(k, "care", id, 1, now);
+    return { first, streak: dayStreak(rec.days, now) };
+  }
+  /* days in a row up to today */
+  function dayStreak(days, now = Date.now()) { let n = 0; while (days.includes(dayKey(now - n * DAY))) n++; return n; }
+  const shapeStars = sc => sc >= 0.8 ? 3 : sc >= 0.6 ? 2 : sc >= 0.4 ? 1 : 0;
+  function shapeDone(k, id, score, now = Date.now()) {
+    const s = C3.shape(id); if (!s) return {};
+    const rec = k.shapes[id] || (k.shapes[id] = { best: 0, plays: 0 }), stars = shapeStars(score);
+    rec.plays++; bestUp(k, rec, stars); word(k, s.word, stars >= 2, now);
+    log(k, "shape", id, score, now);
+    return { stars };
+  }
+  /* a drawing kept in the gallery (6 newest, small JPEG data URLs) */
+  function artSave(k, img, prompt, now = Date.now()) {
+    if (typeof img !== "string" || !img.startsWith("data:image/") || img.length > 120000) return { saved: false };
+    k.gallery.unshift({ img, prompt: prompt ? String(prompt).slice(0, 80) : "", at: now }); k.gallery.length = Math.min(k.gallery.length, 6);
+    const first = !k.feel.drew; if (first) { k.feel.drew = 1; k.stars += 2; }
+    log(k, "draw", "free", 1, now);
+    return { saved: true, first };
+  }
+  function feelDone(k, results, now = Date.now()) {
+    const acc = results.length ? results.filter(r => r.ok).length / results.length : 0, stars = starsOf(acc), rec = k.feel.quiz || (k.feel.quiz = { best: 0, plays: 0 });
+    rec.plays++; bestUp(k, rec, stars);
+    for (const r of results) { const sc = C3.FEEL_SCENES.find(x => x.id === r.id); if (sc) for (const w of sc.words) word(k, w, r.ok, now); }
+    log(k, "feel", "quiz", acc, now);
+    return { stars };
+  }
+  /* how the child feels today (a diary of the last 30 days) */
+  function feelToday(k, f, now = Date.now()) {
+    if (!C3.FEELS.includes(f)) return {};
+    const diary = k.feel.diary || (k.feel.diary = {}); diary[dayKey(now)] = f;
+    const ks = Object.keys(diary).sort(); while (ks.length > 30) delete diary[ks.shift()];
+    word(k, f, true, now); log(k, "checkin", f, null, now);
+    return { ok: true };
+  }
+  /* an experiment done with a grown-up: what the child guessed and what happened */
+  function sciDone(k, id, data, now = Date.now()) {
+    const e = C3.sci(id); if (!e) return {};
+    const rec = k.sci[id] || (k.sci[id] = { times: 0 }), first = !rec.times;
+    rec.times++; rec.at = now; rec.data = data && typeof data === "object" ? JSON.parse(JSON.stringify(data)) : null;
+    if (first) k.stars += 3;
+    for (const w of e.words) word(k, w, true, now);
+    log(k, "sci", id, 1, now);
+    return { first };
+  }
+  const echoOpen = (k, lv) => lv === 1 || ((k.echo[lv - 1] || {}).best || 0) >= 2;
+  function echoDone(k, lv, results, now = Date.now()) {
+    const acc = results.length ? results.filter(r => r.ok).length / results.length : 0, stars = starsOf(acc), rec = levelRec(k.echo, lv);
+    rec.plays++; bestUp(k, rec, stars); word(k, "music", true, now); word(k, "again", acc > 0, now);
+    log(k, "echo", lv, acc, now);
+    return { stars, opened: stars >= 2 && lv < C3.MLEVELS.length ? lv + 1 : 0 };
+  }
+  /* clap on the beat: share of beats with a clap near them (camera) */
+  function clapDone(k, acc, now = Date.now()) {
+    const stars = acc == null ? 0 : starsOf(acc); bestUp(k, k.clap, stars); k.clap.plays = (k.clap.plays || 0) + 1;
+    word(k, "clap", acc != null && acc >= 0.5, now); word(k, "drum", true, now);
+    log(k, "clap", "beat", acc, now);
+    return { stars };
+  }
+
   /* ---------- what Cú suggests ---------- */
   function recommend(k, now = Date.now()) {
     const today = k.log.filter(x => dayKey(x.at) === dayKey(now));
@@ -173,6 +255,8 @@ const KNCourse = (() => {
     if (!did("cook") && !did("pretend") && !(k.cook[recipeNext.id] && k.cook[recipeNext.id].cooked)) return { kind: "cook", id: recipeNext.id, why: "Vận động xong rồi! Vào Bếp Nhí làm món " + recipeNext.title + " nhé." };
     if (!did("chore") && C2.choresFor(dayKey(now)).some(id => !(k.chores[dayKey(now)] || []).includes(id))) return { kind: "chores", why: "Siêu nhân ơi, hôm nay có nhiệm vụ việc nhà cho con nè!" };
     if (!did("yoga") && !did("move")) return { kind: "yoga", why: "Thư giãn với Yoga thú nhé: làm hươu cao cổ, làm cây!" };
+    if (!did("care")) return { kind: "care", why: "Đến giờ tự chăm sóc rồi: rửa tay, đánh răng cùng Cú nhé!" };
+    if (!did("checkin")) return { kind: "feel", why: "Hôm nay con thấy thế nào? Kể cho Cú nghe: How do you feel?" };
     if (!did("shop") && !did("story")) return Object.keys(k.shop).length <= Object.keys(k.books).length ? { kind: "shop", why: "Ra chợ mua đồ bằng tiếng Anh nào: How much is it?" } : { kind: "story", why: "Cùng Cú làm một cuốn truyện song ngữ nhé!" };
     const due = heardList(k).slice(0, 3);
     return { kind: "words", why: due.length ? "Ôn mấy từ mới: " + due.map(w => C.WORDS[w].en).join(", ") + "." : "Hôm nay con giỏi lắm! Nghỉ ngơi thôi." };
@@ -184,7 +268,8 @@ const KNCourse = (() => {
   const minutes = (k, now = Date.now(), days = 1) => { let s = 0; for (let i = 0; i < days; i++) s += k.sec[dayKey(now - i * DAY)] || 0; return Math.round(s / 60); };
   function streak(k, now = Date.now()) { let n = 0; for (let i = 0; i < 400; i++) { if (k.days.includes(dayKey(now - i * DAY))) n++; else if (i > 0) break; } return n; }
   const TOTAL = C.SIMON.length + C.DANCES.reduce((a, d) => a + d.phrases.length + 1, 0) + C.RECIPES.length
-    + C2.YLEVELS.length + C2.CHALLENGES.length + 2 + C2.SHOP.length + 1;
+    + C2.YLEVELS.length + C2.CHALLENGES.length + 2 + C2.SHOP.length + 1
+    + C3.HUNT.length + C3.CARE.length + C3.SHAPES.length + 1 + C3.SCI.length + C3.MLEVELS.length + 1;
   function doneCount(k) {
     let n = C.SIMON.filter(L => ((k.simon[L.lv] || {}).best || 0) >= 2).length;
     for (const d of C.DANCES) { const r = k.dance[d.id]; if (!r) continue; n += d.phrases.filter((_, i) => (r.ph[i] || 0) >= 2).length + (r.full >= 2 ? 1 : 0); }
@@ -194,6 +279,13 @@ const KNCourse = (() => {
     n += ((k.safe.best || 0) >= 3 ? 1 : 0) + ((k.polite.best || 0) >= 2 ? 1 : 0);
     n += C2.SHOP.filter(L => ((k.shop[L.lv] || {}).best || 0) >= 2).length;
     n += k.books.length ? 1 : 0;
+    n += C3.HUNT.filter(L => ((k.hunt[L.lv] || {}).best || 0) >= 2).length;
+    n += C3.CARE.filter(c => k.care[c.id] && k.care[c.id].times > 0).length;
+    n += C3.SHAPES.filter(s => ((k.shapes[s.id] || {}).best || 0) >= 2).length;
+    n += ((k.feel.quiz || {}).best || 0) >= 2 ? 1 : 0;
+    n += C3.SCI.filter(e => k.sci[e.id] && k.sci[e.id].times > 0).length;
+    n += C3.MLEVELS.filter(L => ((k.echo[L.lv] || {}).best || 0) >= 2).length;
+    n += (k.clap.best || 0) >= 2 ? 1 : 0;
     return n;
   }
   function summary(childId, k, now = Date.now()) {
@@ -210,11 +302,14 @@ const KNCourse = (() => {
       dances: Object.fromEntries(Object.entries(k.dance).map(([id, d]) => [id, { phrases: Object.values(d.ph), full: d.full }])),
       cooked: Object.keys(k.cook).filter(id => k.cook[id].cooked), yoga: Object.fromEntries(Object.entries(k.yoga).map(([lv, y]) => [lv, y.best])),
       records: Object.fromEntries(Object.entries(k.moves).map(([id, m]) => [id, m.best])), choresWeek: choreWeek(k, now).reduce((a, d) => a + d.ids.length, 0),
-      safety: k.safe.best || 0, manners: k.polite.best || 0, shop: Object.fromEntries(Object.entries(k.shop).map(([lv, s]) => [lv, s.best])), books: k.books.length, recent: k.log.slice(0, 5).map(x => x.p + ":" + x.what + (x.score == null ? "" : "@" + x.score)),
+      safety: k.safe.best || 0, manners: k.polite.best || 0, shop: Object.fromEntries(Object.entries(k.shop).map(([lv, s]) => [lv, s.best])), books: k.books.length,
+      hunt: Object.fromEntries(Object.entries(k.hunt).map(([lv, h]) => [lv, h.best])), care: Object.fromEntries(Object.entries(k.care).map(([id, c]) => [id, dayStreak(c.days, now)])),
+      shapes: Object.fromEntries(Object.entries(k.shapes).map(([id, s]) => [id, s.best])), drawings: k.gallery.length, feelToday: (k.feel.diary || {})[dayKey(now)] || null,
+      experiments: Object.keys(k.sci), music: Object.fromEntries(Object.entries(k.echo).map(([lv, e]) => [lv, e.best])), clap: k.clap.best || 0, recent: k.log.slice(0, 5).map(x => x.p + ":" + x.what + (x.score == null ? "" : "@" + x.score)),
       suggestion: recommend(k, now).why };
   }
   const api = { newKid, fix, word, learned, learnedList, heardList, starsOf, danceStars, simonOpen, simonDone, simonWeak, danceOpen, fullOpen, danceDone,
-    pretendDone, cooked, yogaOpen, yogaDone, moveDone, choreDone, choreWeek, safeDone, shopOpen, shopDone, bookDone, recommend, addTime, minutes, streak, summary, context, doneCount, TOTAL, dayKey,
+    pretendDone, cooked, yogaOpen, yogaDone, moveDone, choreDone, choreWeek, safeDone, shopOpen, shopDone, bookDone, huntOpen, huntDone, careDone, dayStreak, shapeStars, shapeDone, artSave, feelDone, feelToday, sciDone, echoOpen, echoDone, clapDone, recommend, addTime, minutes, streak, summary, context, doneCount, TOTAL, dayKey,
     open: () => true, cpuOpen: () => true };
   if (typeof module !== "undefined") module.exports = api;
   return api;

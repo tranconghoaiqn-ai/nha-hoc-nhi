@@ -79,5 +79,9 @@ test("Cú suggests the new programs after moving and cooking", () => {
   k.log.push({ p: "chore", at: t0 });
   assert.equal(Co.recommend(k, t0).kind, "yoga");
   k.log.push({ p: "yoga", at: t0 });
+  assert.equal(Co.recommend(k, t0).kind, "care");
+  k.log.push({ p: "care", at: t0 });
+  assert.equal(Co.recommend(k, t0).kind, "feel");
+  k.log.push({ p: "checkin", at: t0 });
   assert.ok(["shop", "story"].includes(Co.recommend(k, t0).kind));
 });

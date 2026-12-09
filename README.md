@@ -11,6 +11,18 @@ https://<tài-khoản>.github.io/vuong-quoc-co-nhi/    Cờ Nhí (từ 1.4.2)
 https://<tài-khoản>.github.io/kana-nhi/             Kana Nhí (từ 0.2.1)
 ```
 
+## Bản 0.18.0: Sân Kỹ Năng (đợt 3), đủ 15 chương trình
+
+Thêm 6 chương trình (khoảng 70 từ tiếng Anh mới; Sổ từ thêm chủ đề Hình, Chăm sóc, Khoa học, Âm nhạc). Không đổi `prompt.ts`, không cần deploy lại cu-sensei.
+
+- **🔍 Săn đồ**: Cú gọi một màu, một hình hay một đồ vật bằng tiếng Anh, bé đi tìm trong nhà; ba mẹ **giữ nút 2 giây** khi bé tìm đúng. 3 cấp (màu, hình và tính chất, đồ trong nhà chỉ có tiếng Anh, có nút Gợi ý).
+- **🪥 Tự chăm sóc**: rửa tay (đếm 20 giây bằng tiếng Anh), đánh răng (hàm trên, hàm dưới 30 giây), tự mặc đồ, đi ngủ. Mỗi việc làm trong ngày 1 ⭐, lần đầu 3 ⭐, đếm số ngày liền.
+- **🎨 Họa sĩ nhí**: vẽ theo đề của Cú mỗi ngày ("Draw a big yellow sun") hoặc vẽ tự do, 10 màu gọi tên tiếng Anh, tô 6 hình (đường thẳng, tròn, vuông, tam giác, sao, trái tim) có chấm điểm độ phủ, phòng tranh 6 bức mới nhất (ảnh nhỏ, chỉ lưu trên máy).
+- **😊 Cảm xúc của con**: mỗi ngày chọn khuôn mặt "How do you feel today?" (nhật ký 7 ngày), đoán cảm xúc qua 10 tình huống kèm cách xử lý, **Góc bình tĩnh** (thổi bóng, đếm đến 5, ôm, nắm và thả).
+- **🔬 Nhà khoa học nhí**: nổi hay chìm, đá tan ở đâu nhanh, nhật ký hạt đậu nảy mầm, pha màu, chơi với cái bóng. Mỗi thí nghiệm: đoán trước, làm cùng ba mẹ, ghi kết quả, Cú giải thích.
+- **🎵 Nhạc cùng Cú**: đàn 8 thanh màu (mỗi thanh gọi tên màu), "nghe và đánh lại" 3 cấp (3, 4, 5 nốt), **vỗ tay theo nhịp** trước camera (hoặc bấm nút khi không có camera).
+- Cú gợi ý thêm "Tự chăm sóc" và "Kể cảm xúc" mỗi ngày.
+
 ## Bản 0.17.0: Sân Kỹ Năng (đợt 2), thêm 6 chương trình
 
 Trang chủ Sân Kỹ Năng chia 3 nhóm: Vận động, Kỹ năng sống, Sáng tạo. Mọi chương trình đều dạy từ tiếng Anh (Sổ từ thêm khoảng 90 từ và 7 chủ đề mới).

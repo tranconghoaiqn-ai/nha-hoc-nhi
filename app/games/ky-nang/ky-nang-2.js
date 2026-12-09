@@ -427,6 +427,6 @@ const KNWave2 = h => {
     $("statStory").textContent = k.books.length ? k.books.length + " truyện trong tủ sách" : "Chưa có truyện";
   }
 
-  return { screens: { yogaHome, yoga, moveHome, move, chores, safetyMenu, safety, shopHome, shop, storyHome, story }, stats, playing: s => s !== "chores" && s !== "safetyMenu" };
+  return { holdBtn, screens: { yogaHome, yoga, moveHome, move, chores, safetyMenu, safety, shopHome, shop, storyHome, story }, stats, playing: s => s !== "chores" && s !== "safetyMenu" };
 };
 if (typeof module !== "undefined") module.exports = KNWave2;

@@ -35,10 +35,16 @@
     <button class="prog" data-go="chores" style="--c:#c8323c"><span class="ico">🦸</span><b>Siêu nhân việc nhà</b><span class="en">Super Helper</span><span class="small muted">3 nhiệm vụ mỗi ngày, ba mẹ xác nhận</span><span class="small prog-stat" id="statChores"></span></button>
     <button class="prog" data-go="safetyMenu" style="--c:#2f9e62"><span class="ico">🛟</span><b>An toàn và lễ phép</b><span class="en">Safe &amp; Polite</span><span class="small muted">Chào hỏi, cảm ơn, biết nói "Không!"</span><span class="small prog-stat" id="statSafety"></span></button>
     <button class="prog" data-go="shopHome" style="--c:#e08a00"><span class="ico">🛒</span><b>Bé đi chợ</b><span class="en">Little Shopper</span><span class="small muted">Đếm tiền, trả tiền, hỏi "How much?"</span><span class="small prog-stat" id="statShop"></span></button>
+    <button class="prog" data-go="careHome" style="--c:#1e88e5"><span class="ico">🪥</span><b>Tự chăm sóc</b><span class="en">Take care of me</span><span class="small muted">Rửa tay, đánh răng, mặc đồ, đi ngủ</span><span class="small prog-stat" id="statCare"></span></button>
+    <button class="prog" data-go="huntHome" style="--c:#7a4fc9"><span class="ico">🔍</span><b>Săn đồ</b><span class="en">Treasure Hunt</span><span class="small muted">Tìm đồ trong nhà theo lời Cú</span><span class="small prog-stat" id="statHunt"></span></button>
+    <button class="prog" data-go="feelHome" style="--c:#f0a020"><span class="ico">😊</span><b>Cảm xúc của con</b><span class="en">My Feelings</span><span class="small muted">Gọi tên cảm xúc, góc bình tĩnh</span><span class="small prog-stat" id="statFeel"></span></button>
   </div>
   <h3 class="group">🎨 Sáng tạo · Create</h3>
   <div class="programs">
     <button class="prog" data-go="storyHome" style="--c:#b0478a"><span class="ico">📖</span><b>Kể chuyện cùng Cú</b><span class="en">Story Time</span><span class="small muted">Con chọn nhân vật, Cú kể truyện song ngữ</span><span class="small prog-stat" id="statStory"></span></button>
+    <button class="prog" data-go="artHome" style="--c:#e05a8a"><span class="ico">🎨</span><b>Họa sĩ nhí</b><span class="en">Little Artist</span><span class="small muted">Vẽ theo lời Cú, tô hình, học màu</span><span class="small prog-stat" id="statArt"></span></button>
+    <button class="prog" data-go="musicHome" style="--c:#2f48aa"><span class="ico">🎵</span><b>Nhạc cùng Cú</b><span class="en">Music with Cú</span><span class="small muted">Đàn màu, nghe và đánh lại, vỗ tay theo nhịp</span><span class="small prog-stat" id="statMusic"></span></button>
+    <button class="prog" data-go="sciHome" style="--c:#0f8a8a"><span class="ico">🔬</span><b>Nhà khoa học nhí</b><span class="en">Little Scientist</span><span class="small muted">Đoán, thử cùng ba mẹ, ghi kết quả</span><span class="small prog-stat" id="statSci"></span></button>
     <button class="prog" data-go="words" style="--c:#2f48aa"><span class="ico">📒</span><b>Sổ từ</b><span class="en">My Words</span><span class="small muted">Những từ tiếng Anh con đã học</span><span class="small prog-stat" id="statWords"></span></button>
   </div>
   <div class="opts">
@@ -267,6 +273,124 @@
   <div id="storyPrintable" class="printable"></div>
 </section>
 
+<!-- Săn đồ -->
+<section id="huntHome" class="screen">
+  <div class="head"><button class="btn small back" data-go="home">← Về</button><h2>🔍 Săn đồ · Treasure Hunt</h2></div>
+  <p class="small muted">Cú gọi tên một thứ, con chạy đi tìm rồi mang về khoe ba mẹ. Ba mẹ <b>giữ nút 2 giây</b> khi con tìm đúng. Chỉ tìm trong nhà, không leo trèo nhé!</p>
+  <div id="huntLevels" class="levels"></div>
+</section>
+<section id="hunt" class="screen">
+  <div class="head"><button class="btn small" data-go="huntHome">← Dừng</button><h2 id="huntTitle"></h2><span id="huntDots" class="dots"></span></div>
+  <div id="huntCard" class="cmd"><span class="ico"></span><b class="en"></b><span class="vi small"></span></div>
+  <div class="row center"><button id="huntHear" class="btn">🔊 Nghe lại</button><button id="huntVi" class="btn">🇻🇳 Gợi ý</button></div>
+  <div id="huntTime" class="bignum small-num"></div>
+  <div class="row center"><button id="huntFound" class="btn good big holdbtn"><i></i><span>👩 Ba mẹ giữ 2 giây: tìm đúng rồi!</span></button><button id="huntSkip" class="btn big">⏭ Bỏ qua</button></div>
+  <div id="huntBubble" class="bubble"></div>
+</section>
+
+<!-- Tự chăm sóc -->
+<section id="careHome" class="screen">
+  <div class="head"><button class="btn small back" data-go="home">← Về</button><h2>🪥 Tự chăm sóc · Take care of me</h2></div>
+  <p class="small muted">Mở trên máy tính bảng đặt xa bồn nước. Cú đọc từng bước, đếm giờ bằng tiếng Anh. Mỗi việc làm xong trong ngày được 1 ⭐.</p>
+  <div id="careList" class="recipes"></div>
+</section>
+<section id="care" class="screen">
+  <div class="head"><button class="btn small back" data-go="careHome">← Về</button><h2 id="careTitle"></h2><span id="careStep" class="pill"></span></div>
+  <div class="stepcard"><div class="ico" id="careIco"></div><div class="txt"><b id="careEn" class="en"></b><p id="careVi"></p><div id="careWords" class="chips"></div></div></div>
+  <div id="careTimer" class="timer" hidden><span id="careNum"></span><button id="careGo" class="btn">⏱️ Đếm cùng Cú</button></div>
+  <div class="row center cookbar"><button id="carePrev" class="btn big">◀ Lùi</button><button id="careHear" class="btn big">🔊 Nghe lại</button><button id="careNext" class="btn primary huge">Tiếp ▶ Next</button></div>
+</section>
+
+<!-- Họa sĩ nhí -->
+<section id="artHome" class="screen">
+  <div class="head"><button class="btn small back" data-go="home">← Về</button><h2>🎨 Họa sĩ nhí · Little Artist</h2></div>
+  <div id="artPrompt" class="coach"><span class="owl">🦉</span><div class="txt"><b>Cú đố con vẽ</b><div id="artPromptText"></div></div><div class="row"><button id="artPromptGo" class="btn primary">🖌️ Vẽ</button></div></div>
+  <div class="row"><button id="artFree" class="btn big">🖍️ Vẽ tự do</button></div>
+  <h3>✏️ Tô hình · Trace a shape</h3>
+  <div id="shapeList" class="levels"></div>
+  <h3>🖼️ Tranh của con · My pictures</h3>
+  <div id="gallery" class="gallery"></div>
+</section>
+<section id="art" class="screen">
+  <div class="head"><button class="btn small back" data-go="artHome">← Về</button><h2 id="artTitle"></h2></div>
+  <div class="artwrap">
+    <canvas id="artCanvas" class="paper" width="900" height="640"></canvas>
+    <div class="tools">
+      <div id="palette" class="palette"></div>
+      <div class="row"><button class="btn small" data-size="6">•</button><button class="btn small" data-size="14">●</button><button class="btn small" data-size="30">⬤</button></div>
+      <div class="row"><button id="artUndo" class="btn small">↶ Lùi</button><button id="artClear" class="btn small">🧽 Xoá hết</button></div>
+      <button id="artSave" class="btn primary big">💾 Cất tranh</button>
+      <div id="artBubble" class="bubble"></div>
+    </div>
+  </div>
+</section>
+
+<!-- Cảm xúc -->
+<section id="feelHome" class="screen">
+  <div class="head"><button class="btn small back" data-go="home">← Về</button><h2>😊 Cảm xúc của con · My Feelings</h2></div>
+  <div class="card left"><h3>Hôm nay con thấy thế nào? How do you feel today?</h3><div id="feelFaces" class="faces"></div><div id="feelWeek" class="week"></div></div>
+  <div class="programs">
+    <button class="prog" id="toFeelQuiz" style="--c:#f0a020"><span class="ico">🎭</span><b>Đoán cảm xúc</b><span class="en">How do they feel?</span><span class="small muted">Nghe chuyện, chọn khuôn mặt đúng</span><span class="small prog-stat" id="statFeelQuiz"></span></button>
+    <button class="prog" data-go="calm" style="--c:#2f9e62"><span class="ico">🧘</span><b>Góc bình tĩnh</b><span class="en">Calm corner</span><span class="small muted">Khi buồn hay giận: thở, đếm, ôm</span><span class="small prog-stat"></span></button>
+  </div>
+</section>
+<section id="feel" class="screen">
+  <div class="head"><button class="btn small back" data-go="feelHome">← Về</button><h2>🎭 Đoán cảm xúc</h2><span id="feelDots" class="dots"></span></div>
+  <div id="feelCard" class="cmd"><span class="ico"></span><b class="vi-big"></b><span class="q">How do you feel?</span></div>
+  <div id="feelChoices" class="faces"></div>
+  <div id="feelWhy" class="bubble" hidden></div>
+  <div class="row center"><button id="feelNext" class="btn primary big" hidden>Tiếp ▶</button></div>
+</section>
+<section id="calm" class="screen">
+  <div class="head"><button class="btn small back" data-go="feelHome">← Về</button><h2>🧘 Góc bình tĩnh · Calm corner</h2></div>
+  <div id="calmTools" class="programs"></div>
+  <div id="calmStage" class="breath big-breath" hidden><div class="ball"></div><b id="calmTxt"></b></div>
+</section>
+
+<!-- Khoa học -->
+<section id="sciHome" class="screen">
+  <div class="head"><button class="btn small back" data-go="home">← Về</button><h2>🔬 Nhà khoa học nhí · Little Scientist</h2></div>
+  <p class="small muted">Mỗi thí nghiệm: con <b>đoán</b> trước, rồi <b>làm cùng ba mẹ</b>, rồi ghi lại điều đã xảy ra. Không dùng lửa, không nếm thử.</p>
+  <div id="sciList" class="recipes"></div>
+</section>
+<section id="sci" class="screen">
+  <div class="head"><button class="btn small back" data-go="sciHome">← Về</button><h2 id="sciTitle"></h2><span id="sciPhase" class="pill"></span></div>
+  <div id="sciNeed" class="bubble"></div>
+  <div id="sciCard" class="cmd"><span class="ico"></span><b class="vi-big"></b><span class="q"></span></div>
+  <div id="sciChoices" class="choices row-choices"></div>
+  <div id="sciBoard" class="sciboard"></div>
+  <div class="row center"><button id="sciNext" class="btn primary big" hidden>Tiếp ▶</button></div>
+</section>
+
+<!-- Nhạc -->
+<section id="musicHome" class="screen">
+  <div class="head"><button class="btn small back" data-go="home">← Về</button><h2>🎵 Nhạc cùng Cú · Music with Cú</h2></div>
+  <p class="small muted">Chạm thanh màu để chơi đàn. Mỗi thanh gọi tên một màu tiếng Anh.</p>
+  <div id="xylo" class="xylo"></div>
+  <h3>🔁 Nghe và đánh lại · Play it again</h3>
+  <div id="echoLevels" class="levels"></div>
+  <h3>👏 Vỗ tay theo nhịp · Clap to the beat</h3>
+  <div class="row"><button id="toClap" class="btn big">🥁 Bắt đầu</button><span id="statClap" class="small muted"></span></div>
+</section>
+<section id="echo" class="screen">
+  <div class="head"><button class="btn small" data-go="musicHome">← Dừng</button><h2 id="echoTitle"></h2><span id="echoDots" class="dots"></span></div>
+  <div id="echoBubble" class="bubble"></div>
+  <div id="echoXylo" class="xylo"></div>
+  <div class="row center"><button id="echoHear" class="btn">🔊 Nghe lại</button></div>
+</section>
+<section id="clap" class="screen stage-screen">
+  <div class="head"><button class="btn small" data-go="musicHome">← Dừng</button><h2>👏 Vỗ tay theo nhịp · Clap to the beat</h2></div>
+  <div class="stagewrap">
+    <div class="cam" id="clapCam"><video id="clapVideo" playsinline muted></video><canvas id="clapCanvas" width="640" height="480"></canvas><div id="clapFlash" class="flash"></div></div>
+    <div class="side">
+      <div id="clapBeats" class="beats"></div>
+      <div id="clapCall" class="call"></div>
+      <div id="clapBubble" class="bubble"></div>
+      <button id="clapTap" class="btn good huge" hidden>👏 Clap!</button>
+    </div>
+  </div>
+</section>
+
 <!-- Sổ từ -->
 <section id="words" class="screen">
   <div class="head"><button class="btn small back" data-go="home">← Về</button><h2>📒 Sổ từ · My Words</h2></div>
@@ -308,6 +432,7 @@
 <script src="pose-core.js"></script>
 <script src="kn-content.js"></script>
 <script src="kn-content2.js"></script>
+<script src="kn-content3.js"></script>
 <script src="kn-course.js"></script>
 <script src="../kit/course.js"></script>
 <script src="../kit/kit.js"></script>
@@ -315,6 +440,7 @@
 <script src="voice.js"></script>
 <script src="beat.js"></script>
 <script src="ky-nang-2.js"></script>
+<script src="ky-nang-3.js"></script>
 <script src="ky-nang.js"></script>
 </body>
 </html>
