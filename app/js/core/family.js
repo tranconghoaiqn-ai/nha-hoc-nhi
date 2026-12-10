@@ -9,9 +9,13 @@ const Family = (() => {
   const AGES = [3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
   /* how a child gets in: tap their picture; look at the camera (picture still works if the owl is unsure);
      or camera first and, when it fails, the picture plus the child's own code (or the parent PIN) */
-  const LOGINS = ["tap", "face", "face-strict"];
+  /* face (the default since 0.20.0): the camera opens by itself and a child gets in only by being recognised;
+     if the owl cannot tell, a parent unlocks (PIN or a parent's face) and picks the child, or the child types their own code.
+     tap: the parent turned the camera off and children tap their picture. ("face-strict" from older versions is now face.) */
+  const LOGINS = ["face", "tap"];
+  const LOGIN_V = 2;
 
-  function newFamily() { return { v: 1, children: [], pin: null, cur: null, usage: {}, extra: {}, summaries: {}, login: "tap", faceConsent: null, terms: null, log: [], created: Date.now() }; }
+  function newFamily() { return { v: 1, children: [], pin: null, cur: null, usage: {}, extra: {}, summaries: {}, login: "face", loginV: LOGIN_V, parents: [], faceConsent: null, terms: null, log: [], created: Date.now() }; }
 
   function dayKey(t = Date.now()) { const d = new Date(t); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
   const cleanName = s => String(s || "").replace(/\s+/g, " ").trim().slice(0, 20);
@@ -27,7 +31,10 @@ const Family = (() => {
       if (!Array.isArray(c.games)) c.games = []; if (!LIMITS.includes(c.limit)) c.limit = 30; if (!c.av) c.av = AVATARS[0];
       if (!AGES.includes(c.age)) c.age = null; if (!c.kidPin || !c.kidPin.hash) c.kidPin = null; if (typeof c.faceAt !== "number") c.faceAt = 0;
     }
-    if (!LOGINS.includes(out.login)) out.login = "tap";
+    /* families from before 0.20.0 move to face sign-in once: children no longer pick a profile by tapping */
+    if ((f.loginV | 0) < LOGIN_V) { out.login = "face"; out.loginV = LOGIN_V; }
+    if (!LOGINS.includes(out.login)) out.login = "face";
+    out.parents = Array.isArray(f.parents) ? f.parents.filter(p => p && /^parent:\w+$/.test(p.id)).slice(0, MAX_PARENTS).map(p => ({ id: p.id, name: cleanName(p.name) || "Ba mẹ", faceAt: typeof p.faceAt === "number" ? p.faceAt : 0 })) : [];
     if (!Array.isArray(out.log)) out.log = [];
     if (out.faceConsent && typeof out.faceConsent.at !== "number") out.faceConsent = null;
     if (!out.terms || typeof out.terms.at !== "number" || typeof out.terms.v !== "string") out.terms = null;
@@ -42,6 +49,7 @@ const Family = (() => {
     if (!d || !Array.isArray(d.children)) throw new Error("not a backup");
     const f = repair(d);
     for (const c of f.children) c.faceAt = 0;
+    for (const p of f.parents) p.faceAt = 0;
     f.faceConsent = null;
     if (!f.pin) f.pin = pin || null;
     return f;
@@ -160,6 +168,29 @@ const Family = (() => {
   }
   async function checkKidPin(f, id, pin) { const c = child(f, id); return !!(c && c.kidPin && validPin(pin) && await hashPin(pin, c.kidPin.salt) === c.kidPin.hash); }
 
+  /* the child whose own code this is, when exactly one child has it (codes are kept unique when set) */
+  async function kidByPin(f, pin) {
+    if (!validPin(pin)) return null;
+    const hits = []; for (const c of f.children) if (c.kidPin && await hashPin(pin, c.kidPin.salt) === c.kidPin.hash) hits.push(c.id);
+    return hits.length === 1 ? hits[0] : null;
+  }
+  /* is this code already another child's? */
+  async function pinTaken(f, pin, exceptId) {
+    for (const c of f.children) if (c.id !== exceptId && c.kidPin && validPin(pin) && await hashPin(pin, c.kidPin.salt) === c.kidPin.hash) return true;
+    return false;
+  }
+
+  /* grown-ups whose face opens the parent menu (at most 2: "Ba", "Mẹ"); ids "parent:<n>" in the face store */
+  const MAX_PARENTS = 2;
+  function addParent(f, name) {
+    if (f.parents.length >= MAX_PARENTS) throw new Error("limit");
+    let n = 1; while (f.parents.some(p => p.id === "parent:" + n)) n++;
+    const p = { id: "parent:" + n, name: cleanName(name) || "Ba mẹ", faceAt: 0 }; f.parents.push(p); return p;
+  }
+  const parent = (f, id) => f.parents.find(p => p.id === id) || null;
+  const isParentId = id => typeof id === "string" && id.startsWith("parent:");
+  function removeParent(f, id) { f.parents = f.parents.filter(p => p.id !== id); }
+
   /* who came in, when and how (face, tap, code, parent): the last 100, for the parent corner */
   const HOW = ["face", "tap", "code", "parent"];
   function logIn(f, id, how, now = Date.now()) {
@@ -170,13 +201,13 @@ const Family = (() => {
   }
   /* what this child may use to get in when the camera is unsure */
   function fallbackFor(f, id) {
-    if (f.login !== "face-strict") return "tap";
+    if (f.login === "tap") return "tap";
     const c = child(f, id); return c && c.kidPin ? "code" : "parent";
   }
 
   const api = { AVATARS, LIMITS, MAX_CHILDREN, newFamily, repair, dayKey, addChild, updateChild, removeChild, child, gamesOf, addUsage, usedSec, weekSec, grant, remaining,
     cleanSummary, putSummary, summary, percent, overview, byGame, validPin, setPin, checkPin, norm,
-    AGES, LOGINS, setKidPin, checkKidPin, logIn, fallbackFor, TERMS_V, agree, agreed, fromBackup };
+    AGES, LOGINS, setKidPin, checkKidPin, kidByPin, pinTaken, addParent, removeParent, parent, isParentId, MAX_PARENTS, logIn, fallbackFor, TERMS_V, agree, agreed, fromBackup };
   if (typeof module !== "undefined") module.exports = api;
   return api;
 })();

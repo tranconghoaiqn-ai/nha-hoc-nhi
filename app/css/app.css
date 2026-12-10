@@ -196,3 +196,9 @@ input:focus, select:focus { outline: none; border-color: var(--blue); box-shadow
 
 /* no empty gap under Cú's chips while there is nothing to show in the "Vào học" row */
 .sensei-body > .row:has(#senseiTag:empty):not(:has(#senseiGo:not([hidden]))) { display: none; }
+
+/* 0.20.0 face sign-in: the help buttons under the camera are for the child, so they stay easy to see */
+#who .help-row { margin-top: var(--s3); }
+#who .help-row .btn { background: var(--card); color: var(--ink); box-shadow: var(--edge); font-size: var(--fs-md); min-height: 52px; }
+#unlock .who-list { margin: var(--s4) 0; }
+#parentFaces .row { gap: var(--s2); }

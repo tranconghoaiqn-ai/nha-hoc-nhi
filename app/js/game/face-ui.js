@@ -1,43 +1,55 @@
 "use strict";
-/* Face sign-in for children.
-   Who-is-learning screen: when the parent turned it on and at least one child is enrolled, a big "Cho Cú nhìn mặt con"
-   button shows; the camera opens only when it is pressed (a parent opening the app is never scanned), and
-   Cú Sensei says hello by name once several frames agree. After 25 s without a match the camera closes again. A face it does not know gets no profile: only parents add
-   children. If the owl is unsure the child taps their picture (and, in strict mode, types their own code or a parent does).
-   Parent corner: enrol a child (5 shots, parent consent first), check the face is not already another child's, delete. */
+/* Face sign-in.
+   Who-is-learning screen (login "face", the default): the camera opens by itself and a child gets in only by being
+   recognised; children cannot pick a profile by tapping. A parent's face (taught in the parent corner) opens the parent
+   menu without the PIN. If the owl cannot tell: "Nhờ ba mẹ mở" (PIN, then the parent picks the child) or the child's own
+   code. After 60 s without a match the camera rests until someone taps the owl. A face it does not know gets no profile.
+   login "tap": the parent switched the camera off; children tap their picture.
+   Parent corner: enrol a child or a parent (5 shots, parent consent first), check the face is not someone else's, delete. */
 const FaceUI = (() => {
   const video = $("faceVideo");
-  let loop = 0, gen = 0, enrolled = {};
-  const enabled = () => FAM.login !== "tap" && !!FAM.faceConsent && FAM.children.some(c => c.faceAt) && FaceCam.supported();
+  let loop = 0, gen = 0, enrolled = {}, quietParentUntil = 0;
+  const people = () => FAM.children.map(c => c.id).concat(FAM.parents.map(p => p.id));
+  const enrolledAny = () => FAM.children.some(c => c.faceAt) || FAM.parents.some(p => p.faceAt);
+  const enabled = () => FAM.login === "face" && !!FAM.faceConsent && enrolledAny() && FaceCam.supported();
   const say = (t, cls) => { const s = $("faceSay"); s.textContent = t; s.className = "face-say " + (cls || ""); };
 
   /* ---------- sign-in on the who screen ---------- */
-  /* who screen opens: offer the camera, do not start it */
   function startLogin() {
     stopLogin();
-    $("faceBox").hidden = !enabled();
-    $("faceStart").hidden = false; $("faceLive").hidden = true;
+    const face = FAM.login === "face";
+    $("faceBox").hidden = !face; $("kidHelp").hidden = !face || !FAM.children.length;
+    $("kidCode").hidden = !face || !FAM.children.some(c => c.kidPin);
+    if (!face) return;
+    if (!enabled()) {
+      $("faceStart").hidden = true; $("faceLive").hidden = false; $("faceCam").hidden = true; $("faceRetry").hidden = true;
+      say(!FaceCam.supported() ? "Máy này chưa mở được camera. Con nhờ ba mẹ mở cho nhé."
+        : "Cú chưa biết mặt bạn nào. Ba mẹ vào Góc phụ huynh, thẻ Các bé, để dạy Cú nhận ra từng bé nhé.", "warn");
+      return;
+    }
+    scan();
   }
   async function scan() {
     stopLogin();
-    if (!enabled()) return;
+    if (!enabled() || !on("who")) return;
     const my = ++gen;
-    $("faceStart").hidden = true; $("faceLive").hidden = false; $("faceStop").hidden = false;
+    $("faceStart").hidden = true; $("faceLive").hidden = false; $("faceCam").hidden = false;
     $("faceRetry").hidden = true; say("Con nhìn vào Cú Sensei nhé…");
     try {
-      enrolled = await FaceStore.all(FAM.children.map(c => c.id));
-      if (!Object.keys(enrolled).length) { $("faceBox").hidden = true; return; }
+      enrolled = await FaceStore.all(people());
+      if (!Object.keys(enrolled).length) { if (my === gen) { $("faceCam").hidden = true; say("Cú chưa biết mặt bạn nào. Ba mẹ vào Góc phụ huynh để dạy Cú nhé.", "warn"); } return; }
       await FaceCam.load();
       if (my !== gen || !on("who")) return;
       await FaceCam.start(video);
     } catch (e) {
       if (my !== gen) return;
-      say(e && e.name === "NotAllowedError" ? "Chưa được dùng camera. Con chạm vào ảnh của mình nhé." : "Camera chưa sẵn sàng. Con chạm vào ảnh của mình nhé.", "warn");
-      $("faceRetry").hidden = false; $("faceStop").hidden = false; return;
+      $("faceCam").hidden = true;
+      say(e && e.name === "NotAllowedError" ? "Chưa được dùng camera. Con nhờ ba mẹ mở cho nhé." : "Camera chưa sẵn sàng. Thử lại, hoặc nhờ ba mẹ mở cho con nhé.", "warn");
+      $("faceRetry").hidden = false; return;
     }
     const vote = Faces.Vote(), t0 = Date.now();
     const step = async () => {
-      if (my !== gen || !on("who")) return stopLogin();
+      if (my !== gen || !on("who") || document.querySelector(".overlay.on")) return my === gen && on("who") ? (loop = setTimeout(step, 400)) : stopLogin();
       let r = null;
       try { r = await FaceCam.read(video); } catch (e) {}
       if (my !== gen) return;
@@ -46,14 +58,20 @@ const FaceUI = (() => {
       else if (r.count > 1) { v = vote.push(null); say("Từng bạn một nhé! Mỗi lần một khuôn mặt thôi."); }
       else if (r.small) { v = vote.push(null); say("Con lại gần thêm một chút nào."); }
       else v = vote.push(Faces.decide(r.desc, enrolled));
-      if (v.state === "known") return welcome(v.id);
+      if (v.state === "known") {
+        if (!Family.isParentId(v.id)) return welcome(v.id);
+        if (Date.now() >= quietParentUntil) return welcomeParent(v.id);
+        const p = Family.parent(FAM, v.id); say("Chào " + (p ? p.name : "ba mẹ") + "! Cú đang chờ các bé.", "ok"); vote.reset();
+      }
       if (v.state === "almost") say("Ồ, hình như Cú biết con…", "warm");
-      if (v.state === "stranger") { say("Cú chưa biết bạn này. Nhờ bố mẹ thêm con vào Góc phụ huynh nhé, hoặc chạm vào ảnh của con.", "warn"); vote.reset(); }
-      if (Date.now() - t0 > 25000) { stopLogin(); say("Cú chưa nhận ra. Con chạm vào ảnh của mình, hoặc thử lại nhé.", "warn"); $("faceRetry").hidden = false; return; }
+      if (v.state === "stranger") { say("Cú chưa biết bạn này. Nhờ ba mẹ thêm con trong Góc phụ huynh nhé.", "warn"); vote.reset(); }
+      if (Date.now() - t0 > 60000) { rest("Cú nghỉ mắt một chút. Chạm vào Cú để Cú nhìn lại nhé."); return; }
       loop = setTimeout(step, 200);
     };
     step();
   }
+  /* the camera rests; the owl button wakes it */
+  function rest(msg) { stopLogin(); $("faceLive").hidden = true; $("faceStart").hidden = false; $("faceStartSay").textContent = msg; }
   function stopLogin() { gen++; clearTimeout(loop); FaceCam.stop(); try { video.srcObject = null; } catch (e) {} }
   function welcome(id) {
     stopLogin();
@@ -62,24 +80,36 @@ const FaceUI = (() => {
     FAM.cur = id; Family.logIn(FAM, id, "face"); save();
     setTimeout(() => { if (on("who")) Screens.openKid(); }, 700);
   }
+  /* a parent's face: the parent menu, no PIN. Their face is then ignored for a while, so closing the menu does not reopen it */
+  function welcomeParent(id) {
+    stopLogin();
+    const p = Family.parent(FAM, id);
+    quietParentUntil = Date.now() + 90000;
+    say("Chào " + (p ? p.name : "ba mẹ") + "! 👋", "ok");
+    Screens.openUnlock(p ? p.name : "ba mẹ");
+  }
+  const quietParent = () => { quietParentUntil = Date.now() + 90000; };
   $("faceStart").onclick = () => scan();
   $("faceRetry").onclick = () => scan();
-  $("faceStop").onclick = () => startLogin();
-  /* a grown-up heading for the parent corner or "Ba mẹ chơi" closes the camera first */
-  for (const b of ["parentBtn", "grownBtn"]) $(b).addEventListener("click", () => { if (on("who")) startLogin(); }, true);
-
-  /* a tap on a picture: straight in, or (strict mode with faces in use) the child's code or a parent's PIN */
-  async function tap(c) {
+  /* "Nhờ ba mẹ mở": the PIN, then the parent picks the child */
+  $("kidHelp").onclick = async () => {
     stopLogin();
-    let how = "tap";
-    if (FAM.login === "face-strict" && enabled()) {
-      const fb = Family.fallbackFor(FAM, c.id);
-      const ok = fb === "code"
-        ? await Pin.ask("Mã riêng của " + c.name, async p => (await Family.checkKidPin(FAM, c.id, p)) || (await Family.checkPin(FAM, p)))
-        : await Pin.ask("Bố mẹ nhập PIN để " + c.name + " vào học");
-      if (!ok) { startLogin(); return false; }
-      how = fb;
-    }
+    if (await Pin.ask("Ba mẹ nhập PIN để mở cho bé")) { quietParent(); Screens.openUnlock(null); } else startLogin();
+  };
+  /* the child's own code: it says which child it is (codes are unique) */
+  $("kidCode").onclick = async () => {
+    stopLogin();
+    let id = null;
+    const ok = await Pin.ask("Con nhập mã riêng của con", async p => !!(id = await Family.kidByPin(FAM, p)));
+    if (!ok || !id) return startLogin();
+    FAM.cur = id; Family.logIn(FAM, id, "code"); save(); Screens.openKid();
+  };
+  /* a grown-up heading for the parent corner or "Ba mẹ chơi" closes the camera first */
+  for (const b of ["parentBtn", "grownBtn"]) $(b).addEventListener("click", () => { if (on("who")) { stopLogin(); quietParent(); } }, true);
+
+  /* camera switched off by the parent (login "tap"): a tap on the picture goes straight in */
+  async function tap(c, how = "tap") {
+    stopLogin();
     FAM.cur = c.id; Family.logIn(FAM, c.id, how); save();
     return true;
   }
@@ -105,7 +135,7 @@ const FaceUI = (() => {
   function drawDots(n) { const d = $("enrollDots"); d.textContent = ""; for (let i = 0; i < Faces.SAMPLES; i++) d.append(el("i", i < n ? "on" : "")); }
   async function camOn() {
     $("enrollStart").disabled = true; $("enrollMsg").textContent = "Đang mở camera…";
-    try { await FaceCam.load(); await FaceCam.start(ev); $("enrollMsg").textContent = "Cho bé ngồi trước máy, đủ sáng, rồi bấm Bắt đầu."; $("enrollStart").disabled = false; }
+    try { await FaceCam.load(); await FaceCam.start(ev); $("enrollMsg").textContent = (Family.isParentId(enrollChild && enrollChild.c.id) ? "Ba mẹ ngồi trước máy" : "Cho bé ngồi trước máy") + ", đủ sáng, rồi bấm Bắt đầu."; $("enrollStart").disabled = false; }
     catch (e) { $("enrollMsg").textContent = e && e.name === "NotAllowedError" ? "Trình duyệt chưa cho dùng camera. Bật quyền camera cho trang này rồi thử lại." : "Không mở được camera hoặc mô hình nhận diện (" + (e && e.message || e) + ")."; }
   }
   /* takes SAMPLES good shots, each a little different from the one before */
@@ -130,7 +160,7 @@ const FaceUI = (() => {
     const shots = enrollChild.shots && force ? enrollChild.shots : await capture();
     if (!shots) return;
     enrollChild.shots = shots;
-    const others = await FaceStore.all(FAM.children.map(x => x.id));
+    const others = await FaceStore.all(people());
     const dup = Faces.duplicateOf(shots, others, c.id);
     if (dup && !force) {
       const o = Family.child(FAM, dup);
@@ -154,7 +184,7 @@ const FaceUI = (() => {
   $("enrollClose").onclick = closeEnroll; $("enrollCancel2").onclick = closeEnroll;
 
   async function forget(c) { await FaceStore.remove(c.id); c.faceAt = 0; save(); }
-  async function forgetAll() { await FaceStore.wipe(); for (const c of FAM.children) c.faceAt = 0; FAM.faceConsent = null; if (FAM.login !== "tap") FAM.login = "tap"; save(); }
+  async function forgetAll() { await FaceStore.wipe(); for (const c of FAM.children) c.faceAt = 0; for (const p of FAM.parents) p.faceAt = 0; FAM.faceConsent = null; save(); }
 
   /* after the tablet sat dark for a while, ask again who is learning (a sibling may have picked it up) */
   let hiddenAt = 0;
@@ -164,5 +194,5 @@ const FaceUI = (() => {
     if (FAM.login !== "tap" && hiddenAt && away > 3 * 60000 && (on("kid") || on("play"))) { if (on("play")) Play.leave(); FAM.cur = null; save(); Screens.openWho(); }
     else if (on("who")) startLogin();
   });
-  return { startLogin, scan, stopLogin, tap, openEnroll, closeEnroll, forget, forgetAll, enabled, welcome };
+  return { startLogin, scan, stopLogin, tap, openEnroll, closeEnroll, forget, forgetAll, enabled, welcome, welcomeParent, quietParent };
 })();

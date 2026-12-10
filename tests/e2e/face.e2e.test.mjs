@@ -51,7 +51,10 @@ after(async () => { if (br) await br.close(); if (srv) srv.close(); });
 const id = name => page.eval(`FAM.children.find(c => c.name === "${name}").id`);
 
 test("teaching the owl a face: parent consent first, then 5 shots from the camera, stored encrypted on this device only", { skip, timeout: 180000 }, async () => {
-  assert.equal(await page.eval("$('faceBox').hidden"), true, "no camera before any face is enrolled");
+  /* face sign-in is the default; before any face is taught there is no camera, no picture to tap, only "Nhờ ba mẹ mở" */
+  assert.equal(await page.eval("FAM.login"), "face");
+  assert.equal(await page.eval("FaceCam.running()"), false, "no camera before any face is enrolled");
+  assert.equal(await page.eval("$('whoList').hidden && !$('kidHelp').hidden && !$('kidCode').hidden"), true);
   await page.eval("Parent.open(); 1"); await pin("1357");
   await until("on('parent')"); await page.eval("Parent.setTab('kids'); 1");
   const bin = await id("Bin");
@@ -106,18 +109,15 @@ test("the same face on a second child's profile is caught (one child, one profil
   assert.ok(dist > await page.eval("Faces.THRESHOLD"), "two different people are far apart: " + dist);
 });
 
-test("who is learning: the camera recognises Bin, opens Bin's page and logs it", { skip, timeout: 120000 }, async () => {
-  await page.eval("Parent.setTab('settings'); document.querySelector('input[name=login][value=face]').click(); 1");
-  assert.equal(await page.eval("FAM.login"), "face");
+test("who is learning: the camera opens by itself, recognises Bin, opens Bin's page and logs it", { skip, timeout: 120000 }, async () => {
+  await page.eval("Parent.setTab('settings'); 1");
+  assert.equal(await page.eval("document.querySelector('input[name=login][value=face]').checked"), true);
   await snap("f4-settings");
   await page.eval("$('parentClose').click(); 1");
   await until("on('who') && !$('faceBox').hidden");
-  /* a parent opening the app is not scanned: the camera waits for the owl button */
-  await sleep(600);
-  assert.equal(await page.eval("FaceCam.running()"), false, "no camera until a child presses the owl button");
-  assert.equal(await page.eval("!$('faceStart').hidden && $('faceLive').hidden"), true);
-  await snap("f4b-who-owl-button");
-  await page.eval("$('faceStart').click(); 1");
+  assert.equal(await page.eval("$('whoList').hidden"), true, "no pictures for a child to tap");
+  await until("FaceCam.running()", 60000);
+  await snap("f4b-who-scanning");
   await until("on('kid')", 90000);
   assert.equal(await page.eval("kid().name"), "Bin");
   assert.deepEqual(await page.eval("FAM.log.slice(-1).map(e => [Family.child(FAM, e.child).name, e.how])[0]"), ["Bin", "face"]);
@@ -162,41 +162,62 @@ test("parent note: written by the AI path when available, rules otherwise", { sk
   assert.match(await page.eval("$('ovNote').textContent"), /Kana Nhí: Qua \d+\/10 màn/, "the rules use the summary the game just sent");
 });
 
-test("a face the owl does not know gets no profile; strict mode asks for the child's own code", { skip, timeout: 150000 }, async () => {
-  const bin = await id("Bin");
-  await page.eval(`(async () => { await FaceUI.forget(FAM.children.find(c => c.name === "Bin")); FAM.login = "face-strict"; save(); return 1; })()`);
-  const kids = await page.eval("FAM.children.length");
+test("a parent's face opens the parent menu without the PIN, then the owl waits for the children", { skip, timeout: 150000 }, async () => {
+  /* the camera shows face A: make it a parent's face (Mẹ) instead of Bin's */
+  await page.eval(`(async () => { const bin = FAM.children.find(c => c.name === "Bin"); const s = await FaceStore.get(bin.id);
+    const p = Family.addParent(FAM, "Mẹ"); await FaceStore.put(p.id, s); p.faceAt = Date.now(); await FaceUI.forget(bin); save(); return 1; })()`);
   await page.eval("$('parentClose').click(); 1");
-  await until("on('who') && !$('faceBox').hidden");
-  await page.eval("$('faceStart').click(); 1");
+  await until("$('unlock').classList.contains('on')", 90000);
+  assert.equal(await page.eval("$('unlockTitle').textContent"), "Chào Mẹ 👋");
+  assert.equal(await page.eval("document.querySelectorAll('#unlockKids .who-card').length"), 2);
+  assert.equal(await page.eval("FaceCam.running()"), false, "camera off while the menu is open");
+  await snap("f7-parent-menu");
+  await page.eval("$('unlockParent').click(); 1");
+  await until("on('parent')");
+  assert.equal(await page.eval("$('pinPad').classList.contains('on')"), false, "no PIN after a parent's face");
+  await page.eval("Parent.setTab('settings'); 1");
+  assert.match(await page.eval("$('parentFaces').textContent"), /Mẹ · đã có khuôn mặt/);
+  /* back on the who screen the same face does not reopen the menu at once */
+  await page.eval("$('parentClose').click(); 1");
+  await until("/Cú đang chờ các bé/.test($('faceSay').textContent)", 90000);
+  assert.equal(await page.eval("$('unlock').classList.contains('on')"), false);
+});
+
+test("a face the owl does not know gets no profile; then a parent opens it or the child types their own code", { skip, timeout: 150000 }, async () => {
+  await page.eval(`(async () => { const p = FAM.parents[0]; await FaceUI.forget(p); Family.removeParent(FAM, p.id); save(); Screens.openWho(); return 1; })()`);
+  const kids = await page.eval("FAM.children.length");
   await until("/chưa biết bạn này/.test($('faceSay').textContent)", 90000);
+  assert.equal(await page.eval("$('whoList').hidden"), true);
   /* the parent corner button closes the camera first */
   await page.eval("$('parentBtn').click(); 1");
-  assert.equal(await page.eval("FaceCam.running() || !$('faceLive').hidden"), false);
+  assert.equal(await page.eval("FaceCam.running()"), false);
   await until("$('pinPad').classList.contains('on')"); await page.eval("$('padCancel').click(); 1");
   assert.equal(await page.eval("FAM.children.length"), kids, "no new child");
   assert.equal(await page.eval("on('who')"), true);
-  await snap("f7-stranger");
-  const na = await id("Na");
-  await page.eval(`document.querySelector('#whoList [data-child="${na}"]').click(); 1`);
-  await until("$('pinPad').classList.contains('on')");
-  assert.match(await page.eval("$('padTitle').textContent"), /Mã riêng của Na/);
+  await snap("f8-stranger");
+  /* the child's own code says who it is */
+  await page.eval("$('kidCode').click(); 1"); await until("$('pinPad').classList.contains('on')");
+  assert.match(await page.eval("$('padTitle').textContent"), /mã riêng của con/);
   await pin("1111"); assert.equal(await page.eval("on('who')"), true);
   await pin("2468"); await until("on('kid')");
   assert.equal(await page.eval("kid().name"), "Na");
   assert.equal(await page.eval("FAM.log[FAM.log.length - 1].how"), "code");
-  /* Bin has no code: a parent opens it */
+  /* Bin has no code: a parent opens it with the PIN and picks Bin */
   await page.eval("$('kidBack').click(); 1"); await until("on('who')");
-  await page.eval(`document.querySelector('#whoList [data-child="${bin}"]').click(); 1`);
-  await until("$('pinPad').classList.contains('on')");
-  assert.match(await page.eval("$('padTitle').textContent"), /Bố mẹ nhập PIN/);
-  await pin("1357"); await until("on('kid')");
+  await page.eval("$('kidHelp').click(); 1"); await until("$('pinPad').classList.contains('on')");
+  assert.match(await page.eval("$('padTitle').textContent"), /mở cho bé/);
+  await pin("1357"); await until("$('unlock').classList.contains('on')");
+  assert.equal(await page.eval("$('unlockTitle').textContent"), "Ba mẹ mở cho bé");
+  const bin = await id("Bin");
+  await page.eval(`document.querySelector('#unlockKids [data-child="${bin}"]').click(); 1`);
+  await until("on('kid')");
+  assert.equal(await page.eval("kid().name"), "Bin");
   assert.equal(await page.eval("FAM.log[FAM.log.length - 1].how"), "parent");
 });
 
 test("wiping all faces removes them and the key, and turns the camera sign-in off", { skip }, async () => {
   await page.eval("FaceUI.forgetAll()");
   assert.deepEqual(await page.eval("FaceStore.ids()"), []);
-  assert.equal(await page.eval("FAM.login"), "tap"); assert.equal(await page.eval("FAM.faceConsent"), null);
+  assert.equal(await page.eval("FAM.login"), "face", "children still cannot pick a profile"); assert.equal(await page.eval("FAM.faceConsent"), null);
   assert.deepEqual(errors, []);
 });

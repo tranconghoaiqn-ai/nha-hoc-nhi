@@ -11,6 +11,13 @@ https://<tài-khoản>.github.io/vuong-quoc-co-nhi/    Cờ Nhí (từ 1.4.2)
 https://<tài-khoản>.github.io/kana-nhi/             Kana Nhí (từ 0.2.1)
 ```
 
+## Bản 0.20.0: bé vào bằng khuôn mặt, không tự chọn hồ sơ
+
+- Màn hình "Ai đang học" không còn danh sách ảnh cho bé chạm. Mở app là camera tự quét và vào thẳng hồ sơ đúng bé.
+- Khuôn mặt ba mẹ (tối đa 2, dạy trong Góc phụ huynh → Cài đặt → Khuôn mặt ba mẹ): Cú nhận ra thì mở menu phụ huynh, không cần PIN. Nút Phụ huynh vẫn hỏi PIN.
+- Camera không nhận ra bé: "Nhờ ba mẹ mở cho con" (PIN hoặc mặt ba mẹ, rồi ba mẹ chọn bé) hoặc "Con nhập mã riêng" (mã 4 số riêng của từng bé, không trùng nhau, không trùng PIN).
+- Gia đình từ bản cũ tự chuyển sang chế độ khuôn mặt một lần. Ba mẹ vẫn có thể chọn lại "Chạm vào ảnh" nếu không muốn dùng camera.
+
 ## Bản 0.19.1: Cú nhận diện động tác chặt hơn
 
 - Nhảy cùng Cú và Yoga: mỗi phần tay phải đúng (lệch quá 15 độ là bắt đầu trừ điểm, lệch 42 độ là sai), và tay sai nhiều nhất quyết định phần lớn điểm, nên một tay đúng không bù được tay kia sai. Tay Cú không nhìn thấy cũng tính là sai.

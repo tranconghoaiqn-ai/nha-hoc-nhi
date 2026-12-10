@@ -28,11 +28,12 @@ const Screens = (() => {
     const row = el("div", "row"), ok = el("button", "btn primary", c ? "Lưu" : "Thêm bé"); ok.type = "submit"; row.append(ok);
     if (cancel) { const no = el("button", "btn", "Huỷ"); no.type = "button"; no.onclick = cancel; row.append(no); }
     f.append(name, age, el("p", "small muted", "Ảnh đại diện"), avs, el("p", "small muted", "Trò chơi bé được chơi"), games, el("p", "small muted", "Giờ chơi mỗi ngày"), lim,
-      el("p", "small muted", "Mã riêng: bé gõ khi camera chưa nhận ra (chế độ chặt). Cú Sensei biết tuổi để nói cho hợp, không biết tên."), code, err, row);
+      el("p", "small muted", "Mã riêng: bé gõ khi camera chưa nhận ra, mỗi bé một mã khác nhau. Cú Sensei biết tuổi để nói cho hợp, không biết tên."), code, err, row);
     f.onsubmit = async e => {
       e.preventDefault();
       const data = { name: name.value, av, games: [...games.querySelectorAll("input:checked")].map(i => i.value), limit: Number(lim.value), age: age.value ? Number(age.value) : null };
       if (code.value && !Family.validPin(code.value)) { err.hidden = false; err.textContent = "Mã riêng gồm đúng 4 chữ số."; return; }
+      if (code.value && (await Family.pinTaken(FAM, code.value, c && c.id) || await Family.checkPin(FAM, code.value))) { err.hidden = false; err.textContent = "Mã này đã dùng rồi (của bé khác hoặc PIN ba mẹ). Chọn mã khác nhé."; return; }
       try {
         const saved = c ? Family.updateChild(FAM, c.id, data) : Family.addChild(FAM, data);
         if (code.value) await Family.setKidPin(FAM, saved.id, code.value);
@@ -63,18 +64,35 @@ const Screens = (() => {
   function openWho() {
     if (!FAM.pin) return openWelcome();
     show("who");
+    /* with the camera on (login "face") children do not pick a profile: no pictures to tap here */
     const box = $("whoList"); box.textContent = "";
-    for (const c of FAM.children) {
-      const b = el("button", "who-card"), left = Family.remaining(FAM, c.id);
-      b.dataset.child = c.id;
-      b.append(el("span", "av", c.av), el("span", "nm", c.name), el("span", "st small", left === Infinity ? "" : left > 0 ? minutesText(left) : "Hết giờ hôm nay"));
-      b.onclick = async () => { if (await FaceUI.tap(c)) openKid(); };
-      box.append(b);
-    }
+    box.hidden = FAM.login !== "tap";
+    if (FAM.login === "tap") for (const c of FAM.children) box.append(card(c, async () => { if (await FaceUI.tap(c)) openKid(); }));
     $("whoEmpty").hidden = FAM.children.length > 0;
-    $("whoHint").textContent = FAM.login === "tap" ? "" : FAM.login === "face-strict" ? "Chạm vào ảnh của con (cần mã riêng của con), hoặc bấm nút Cú để nhìn camera." : "Chạm vào ảnh của con, hoặc bấm nút Cú để nhìn camera.";
+    $("whoHint").textContent = "";
+    $("unlock").classList.remove("on");
     FaceUI.startLogin();
   }
+  function card(c, onPick) {
+    const b = el("button", "who-card"), left = Family.remaining(FAM, c.id);
+    b.dataset.child = c.id;
+    b.append(el("span", "av", c.av), el("span", "nm", c.name), el("span", "st small", left === Infinity ? "" : left > 0 ? minutesText(left) : "Hết giờ hôm nay"));
+    b.onclick = onPick;
+    return b;
+  }
+  /* the parent menu: opened by a parent's face (name) or after the PIN (null). Closes by itself after a minute */
+  let unlockT = 0;
+  function openUnlock(name) {
+    const box = $("unlockKids"); box.textContent = "";
+    for (const c of FAM.children) box.append(card(c, () => { closeUnlock(false); FAM.cur = c.id; Family.logIn(FAM, c.id, "parent"); save(); openKid(); }));
+    $("unlockTitle").textContent = name ? "Chào " + name + " 👋" : "Ba mẹ mở cho bé";
+    $("unlock").classList.add("on");
+    clearTimeout(unlockT); unlockT = setTimeout(() => { if ($("unlock").classList.contains("on")) closeUnlock(true); }, 60000);
+  }
+  function closeUnlock(again) { clearTimeout(unlockT); $("unlock").classList.remove("on"); if (again && on("who")) FaceUI.startLogin(); }
+  $("unlockClose").onclick = () => closeUnlock(true);
+  $("unlockParent").onclick = () => { closeUnlock(false); Parent.open(true); };
+  $("unlockGrown").onclick = () => { closeUnlock(false); Parent.grownPick(); };
 
   function hello(c) {
     const h = new Date().getHours(), part = h < 11 ? "buổi sáng" : h < 14 ? "buổi trưa" : h < 18 ? "buổi chiều" : "buổi tối";
@@ -113,5 +131,5 @@ const Screens = (() => {
     $("kidNone").hidden = list.length > 0;
   }
   $("kidBack").onclick = () => { FAM.cur = null; save(); openWho(); };
-  return { openWelcome, openWho, openKid, childForm };
+  return { openWelcome, openWho, openKid, childForm, openUnlock, closeUnlock };
 })();

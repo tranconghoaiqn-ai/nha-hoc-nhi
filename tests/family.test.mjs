@@ -100,14 +100,17 @@ test("child code, sign-in log and fallback by login mode", async () => {
   await Family.setKidPin(f, a.id, "2468");
   assert.ok(await Family.checkKidPin(f, a.id, "2468")); assert.equal(await Family.checkKidPin(f, a.id, "1111"), false); assert.equal(await Family.checkKidPin(f, b.id, "2468"), false);
   assert.doesNotMatch(JSON.stringify(f), /2468/);
-  assert.equal(Family.fallbackFor(f, a.id), "tap");
-  f.login = "face-strict";
+  assert.equal(f.login, "face", "new families sign children in by face");
   assert.equal(Family.fallbackFor(f, a.id), "code"); assert.equal(Family.fallbackFor(f, b.id), "parent");
+  f.login = "tap"; assert.equal(Family.fallbackFor(f, a.id), "tap");
+  /* the code says which child it is; a code is never shared */
+  assert.equal(await Family.kidByPin(f, "2468"), a.id); assert.equal(await Family.kidByPin(f, "1111"), null);
+  assert.equal(await Family.pinTaken(f, "2468", b.id), true); assert.equal(await Family.pinTaken(f, "2468", a.id), false);
   for (let i = 0; i < 105; i++) Family.logIn(f, i % 2 ? a.id : b.id, "face");
   assert.equal(f.log.length, 100); assert.equal(Family.logIn(f, a.id, "magic"), null);
   Family.removeChild(f, b.id); assert.ok(f.log.every(e => e.child === a.id));
   const r = Family.repair({ children: [{ id: "x", name: "X", kidPin: {} }], login: "laser" });
-  assert.equal(r.login, "tap"); assert.equal(r.children[0].kidPin, null); assert.equal(r.children[0].faceAt, 0);
+  assert.equal(r.login, "face"); assert.equal(r.children[0].kidPin, null); assert.equal(r.children[0].faceAt, 0);
 });
 
 test("privacy agreement: recorded with the policy version; a missing or old one does not count", () => {
@@ -127,4 +130,22 @@ test("a backup from another device keeps the children but not their faces", () =
   assert.equal(g.children[0].id, a.id); assert.equal(g.children[0].faceAt, 0); assert.equal(g.faceConsent, null);
   assert.equal(g.login, "face"); assert.equal(Family.agreed(g), true); assert.deepEqual(g.pin, { salt: "s", hash: "h" });
   assert.throws(() => Family.fromBackup({ hello: 1 }));
+});
+
+test("families from before 0.20.0 move to face sign-in once; a parent who then picks tap keeps it", () => {
+  for (const login of ["tap", "face", "face-strict"]) { const r = Family.repair({ children: [], login }); assert.equal(r.login, "face"); assert.equal(r.loginV, 2); }
+  const kept = Family.repair({ children: [], login: "tap", loginV: 2 }); assert.equal(kept.login, "tap");
+});
+
+test("parents' faces: at most two, ids in the face store's own space, kept through repair, faces not carried by a backup", () => {
+  const f = Family.newFamily();
+  const p = Family.addParent(f, "  Mẹ  "), q = Family.addParent(f, "");
+  assert.deepEqual([p.id, p.name, q.id, q.name], ["parent:1", "Mẹ", "parent:2", "Ba mẹ"]);
+  assert.throws(() => Family.addParent(f, "Bà"));
+  assert.ok(Family.isParentId(p.id)); assert.equal(Family.isParentId("c123"), false);
+  p.faceAt = 5;
+  const r = Family.repair(JSON.parse(JSON.stringify(f))); assert.equal(Family.parent(r, "parent:1").faceAt, 5);
+  assert.equal(Family.fromBackup(JSON.parse(JSON.stringify(f)), null).parents[0].faceAt, 0);
+  Family.removeParent(f, p.id); assert.deepEqual(f.parents.map(x => x.id), ["parent:2"]);
+  assert.deepEqual(Family.repair({ children: [], parents: [{ id: "evil", name: "x" }] }).parents, []);
 });

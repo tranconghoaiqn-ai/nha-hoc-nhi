@@ -43,13 +43,14 @@
     <div class="logo"><span class="logo-h">🏡</span> Nhà Học Nhí</div>
     <p class="lead">Ai đang học hôm nay?</p>
     <div id="faceBox" class="face-box" hidden>
-      <!-- the camera only opens when a child asks for it, so a parent opening the app is never scanned -->
-      <button id="faceStart" class="face-start" type="button"><span class="fs-owl">🦉</span><span><b>Cho Cú nhìn mặt con</b><small>Bấm vào đây rồi nhìn vào camera</small></span></button>
-      <div id="faceLive" class="face-live" hidden>
-        <div class="face-cam"><video id="faceVideo" muted playsinline></video><span class="face-owl">🦉</span></div>
-        <p id="faceSay" class="face-say">Con nhìn vào Cú Sensei nhé…</p>
-        <div class="row center"><button id="faceRetry" class="btn small" hidden>📷 Thử lại</button><button id="faceStop" class="btn small" type="button">Đóng camera</button></div>
+      <!-- login "face": the camera opens by itself; a child gets in only by being recognised, a parent's face opens the parent menu -->
+      <div id="faceLive" class="face-live">
+        <div id="faceCam" class="face-cam big"><video id="faceVideo" muted playsinline></video><span class="face-owl">🦉</span></div>
+        <p id="faceSay" class="face-say" aria-live="polite">Con nhìn vào Cú Sensei nhé…</p>
+        <div class="row center"><button id="faceRetry" class="btn small" hidden>📷 Thử lại</button></div>
       </div>
+      <button id="faceStart" class="face-start" type="button" hidden><span class="fs-owl">🦉</span><span><b>Cho Cú nhìn mặt con</b><small id="faceStartSay">Chạm vào đây rồi nhìn vào camera</small></span></button>
+      <div class="row center help-row"><button id="kidHelp" class="btn" type="button" hidden>🙋 Nhờ ba mẹ mở cho con</button><button id="kidCode" class="btn" type="button" hidden>🔢 Con nhập mã riêng</button></div>
     </div>
     <p id="whoHint" class="small muted"></p>
     <div id="whoList" class="who-list"></div>
@@ -97,6 +98,16 @@
 </section>
 
 <!-- Ba mẹ chơi: the grown-up apps, after the parent PIN -->
+<!-- opened by a parent's face or the PIN: pick the child to let in, or go to the parent corner / Ba mẹ chơi -->
+<div id="unlock" class="overlay" role="dialog" aria-modal="true" aria-labelledby="unlockTitle">
+  <div class="card big">
+    <h3 id="unlockTitle">Ba mẹ mở cho bé</h3>
+    <p class="small muted">Chọn bé sẽ học. Tiến độ sẽ ghi vào đúng hồ sơ bé đó.</p>
+    <div id="unlockKids" class="who-list"></div>
+    <div class="row center"><button id="unlockParent" class="btn">🔒 Góc phụ huynh</button><button id="unlockGrown" class="btn">👪 Ba mẹ chơi</button><button id="unlockClose" class="btn">Đóng</button></div>
+  </div>
+</div>
+
 <div id="grownPick" class="overlay">
   <div class="card big">
     <h3>Ba mẹ chơi gì?</h3>
@@ -134,12 +145,14 @@
     <div class="card">
       <h3>Cách bé vào app</h3>
       <div class="stack radios">
-        <label class="check"><input type="radio" name="login" value="tap"><span><b>Chạm vào ảnh</b> · đơn giản, nhưng bé có thể chạm nhầm ảnh của anh chị em.</span></label>
-        <label class="check"><input type="radio" name="login" value="face"><span><b>Nhìn camera</b> · Cú Sensei nhận ra bé; chưa chắc thì bé chạm ảnh của mình.</span></label>
-        <label class="check"><input type="radio" name="login" value="face-strict"><span><b>Nhìn camera, chặt</b> · chạm ảnh phải gõ mã riêng của bé (hoặc PIN bố mẹ). Hợp khi có anh chị em hay đổi hồ sơ.</span></label>
+        <label class="check"><input type="radio" name="login" value="face"><span><b>Nhìn camera (khuyên dùng)</b> · mở app là Cú tự nhìn và vào thẳng đúng hồ sơ của bé; bé không tự chọn hồ sơ. Cú chưa nhận ra thì bé nhờ ba mẹ mở (PIN hoặc mặt ba mẹ) hoặc nhập mã riêng.</span></label>
+        <label class="check"><input type="radio" name="login" value="tap"><span><b>Chạm vào ảnh, không dùng camera</b> · bé tự chọn hồ sơ, dễ chạm nhầm sang hồ sơ của anh chị em.</span></label>
       </div>
       <p id="faceState" class="small muted"></p>
       <p class="small muted">Khuôn mặt chỉ lưu trên máy này, dưới dạng 128 con số đã mã hoá (không lưu ảnh), không sao lưu, không gửi lên mạng. Màn hình tắt hơn 3 phút thì app hỏi lại ai đang học.</p>
+      <h3 class="mt">Khuôn mặt ba mẹ</h3>
+      <p class="small muted">Ba mẹ nhìn camera ở màn hình mở app là vào được Góc phụ huynh, Ba mẹ chơi, hoặc mở cho bé, không cần gõ PIN. Tối đa 2 người.</p>
+      <div id="parentFaces" class="stack"></div>
       <button id="faceWipe" class="btn small danger">Xoá mọi khuôn mặt trên máy này</button>
       <h3 class="mt">Ai vào gần đây</h3>
       <ul id="loginLog" class="log small"></ul>

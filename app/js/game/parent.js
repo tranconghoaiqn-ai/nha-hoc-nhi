@@ -2,9 +2,10 @@
 /* Parent corner, behind the PIN: overview (children × games), one game at a time, children, settings. */
 const Parent = (() => {
   let tab = "overview", gameId = CATALOG.GAMES[0].id;
-  async function open() {
-    if (!(await Pin.ask())) return;
-    show("parent"); setTab(tab);
+  /* trusted: already unlocked by a parent's face or PIN on the who screen */
+  async function open(trusted = false) {
+    if (trusted !== true && !(await Pin.ask())) return false;
+    show("parent"); setTab(tab); return true;
   }
   function setTab(t) {
     tab = t;
@@ -103,17 +104,37 @@ const Parent = (() => {
     const n = FAM.children.filter(c => c.faceAt).length;
     $("faceState").textContent = !FaceCam.supported() ? "Máy này không hỗ trợ camera cho trang web." :
       (FAM.faceConsent ? "Bố mẹ đã đồng ý ngày " + new Date(FAM.faceConsent.at).toLocaleDateString("vi-VN") + ". " : "Chưa có sự đồng ý của bố mẹ. ") +
-      n + "/" + FAM.children.length + " bé đã có khuôn mặt." + (FAM.login !== "tap" && !n ? " Chưa bé nào có khuôn mặt, nên camera chưa bật: vào thẻ Các bé để dạy Cú." : "");
-    $("faceWipe").hidden = !n && !FAM.faceConsent;
+      n + "/" + FAM.children.length + " bé đã có khuôn mặt." + (FAM.login === "face" && !n ? " Chưa bé nào có khuôn mặt: các bé cần ba mẹ mở cho mỗi lần vào. Vào thẻ Các bé để dạy Cú." : "");
+    $("faceWipe").hidden = !n && !FAM.faceConsent && !FAM.parents.some(p => p.faceAt);
+    drawParentFaces();
     const log = $("loginLog"); log.textContent = "";
     for (const e of FAM.log.slice(-12).reverse()) { const c = Family.child(FAM, e.child); if (c) log.append(el("li", null, c.av + " " + c.name + " · " + HOW[e.how] + " · " + agoText(e.at))); }
     if (!log.children.length) log.append(el("li", "muted", "Chưa có."));
     drawTerms(); drawAccount();
   }
   for (const r of document.querySelectorAll("input[name=login]")) r.onchange = () => {
-    if (r.value !== "tap" && !FAM.faceConsent) toast("Bố mẹ đồng ý ở bước dạy Cú khuôn mặt đầu tiên (thẻ Các bé).");
+    if (r.value === "face" && !FAM.faceConsent) toast("Ba mẹ đồng ý ở bước dạy Cú khuôn mặt đầu tiên (thẻ Các bé). Đến lúc đó các bé cần ba mẹ mở cho.");
     FAM.login = r.value; save(); drawSettings();
   };
+  /* parents' faces: add (name), teach, forget */
+  function drawParentFaces() {
+    const box = $("parentFaces"); box.textContent = "";
+    for (const p of FAM.parents) {
+      const row = el("div", "row");
+      row.append(el("span", null, "👤 " + p.name + (p.faceAt ? " · đã có khuôn mặt" : " · chưa dạy Cú")));
+      const teach = el("button", "btn small face-btn", p.faceAt ? "📷 Chụp lại" : "📷 Dạy Cú nhận ra " + p.name);
+      teach.onclick = () => { if (!FaceCam.supported()) { toast("Máy hoặc trình duyệt này không hỗ trợ camera."); return; } FaceUI.openEnroll(p, drawSettings); };
+      const del = el("button", "btn small", "Xoá");
+      del.onclick = async () => { await FaceUI.forget(p); Family.removeParent(FAM, p.id); save(); drawSettings(); };
+      row.append(teach, del); box.append(row);
+    }
+    if (FAM.parents.length < Family.MAX_PARENTS) {
+      const f = el("form", "row"), name = el("input"); name.placeholder = "Ba, Mẹ, Bà…"; name.maxLength = 20; name.id = "parentName";
+      const add = el("button", "btn small", "➕ Thêm"); add.type = "submit";
+      f.onsubmit = e => { e.preventDefault(); const p = Family.addParent(FAM, name.value || (FAM.parents.length ? "Mẹ" : "Ba")); save(); drawSettings(); if (FaceCam.supported()) FaceUI.openEnroll(p, drawSettings); };
+      f.append(name, add); box.append(f);
+    }
+  }
   $("faceWipe").onclick = async () => {
     const b = $("faceWipe");
     if (!b.dataset.sure) { b.dataset.sure = "1"; b.textContent = "Bấm lần nữa để xoá hết"; return; }
@@ -182,7 +203,7 @@ const Parent = (() => {
   };
   const leave = () => Screens.openWho();
   $("parentClose").onclick = leave; $("lockBtn").onclick = leave;
-  $("parentBtn").onclick = open;
+  $("parentBtn").onclick = async () => { if (!(await open()) && on("who")) FaceUI.startLogin(); };
   /* Ba mẹ chơi: PIN, then pick a grown-up app */
   function grownPick() {
     const box = $("grownList"); box.textContent = "";
@@ -198,6 +219,7 @@ const Parent = (() => {
     $("grownPick").classList.add("on");
   }
   $("grownClose").onclick = () => $("grownPick").classList.remove("on");
-  $("grownBtn").onclick = async () => { if (await Pin.ask("Ba mẹ chơi")) grownPick(); };
-  return { open, setTab, drawOverview };
+  $("grownBtn").onclick = async () => { if (await Pin.ask("Ba mẹ chơi")) grownPick(); else if (on("who")) FaceUI.startLogin(); };
+  $("grownClose").addEventListener("click", () => { if (on("who")) FaceUI.startLogin(); });
+  return { open, setTab, drawOverview, grownPick };
 })();

@@ -62,15 +62,24 @@ test("first visit: the parent sets a 4-digit PIN (typed twice), then adds the fi
   assert.ok(await page.eval("FAM.pin && FAM.pin.hash.length === 64 && !localStorage.getItem('nhaHocNhi.v1').includes('1357')"));
   await page.eval(`$("kfName").value = "Bin"; document.querySelector("#welcomeForm form").requestSubmit(); 1`);
   await until("on('who')");
-  assert.equal(await page.eval("document.querySelectorAll('#whoList .who-card').length"), 1);
+  /* a new family signs children in by face: nothing for a child to tap, the owl says faces are not taught yet */
+  assert.equal(await page.eval("FAM.login"), "face");
+  assert.equal(await page.eval("$('whoList').hidden && document.querySelectorAll('#whoList .who-card').length === 0"), true);
+  assert.equal(await page.eval("!$('kidHelp').hidden && /chưa biết mặt/.test($('faceSay').textContent)"), true);
+  assert.equal(await page.eval("FaceCam.running()"), false);
   assert.deepEqual(await page.eval("FAM.children[0].games"), ["conhi", "kana-nhi", "sudoku", "co-tuong", "co-vay", "ky-nang"]);
   await snap("2-who");
   assert.deepEqual(errors, []);
 });
 
 test("a child's page shows each allowed game; opening one sends the child to the game and keeps its summary", { skip }, async () => {
-  await page.eval(`document.querySelector("#whoList .who-card").click(); 1`);
+  /* "Nhờ ba mẹ mở": the PIN, then the parent picks the child */
+  await page.eval(`$("kidHelp").click(); 1`); await until("$('pinPad').classList.contains('on')");
+  await pin("1357"); await until("$('unlock').classList.contains('on')");
+  await snap("2b-unlock");
+  await page.eval(`document.querySelector("#unlockKids .who-card").click(); 1`);
   await until("on('kid')");
+  assert.equal(await page.eval("FAM.log[FAM.log.length - 1].how"), "parent");
   assert.equal(await page.eval("document.querySelectorAll('#kidGames .game-tile').length"), 6);
   assert.match(await page.eval("$('kidHello').textContent"), /Chào Bin/);
   await snap("3-kid");
@@ -161,7 +170,7 @@ test("parent corner: behind the PIN, overview of children × games, quiet refres
 
 test("phone layout and the offline cache", { skip }, async () => {
   await page.size(390, 844, true);
-  await page.eval(`document.querySelector("#whoList .who-card").click(); 1`);
+  await page.eval(`FAM.login = "tap"; save(); Screens.openWho(); document.querySelector("#whoList .who-card").click(); 1`);
   await until("on('kid')");
   assert.ok(await page.eval("document.documentElement.scrollWidth <= innerWidth + 1"));
   await snap("8-phone-kid");
