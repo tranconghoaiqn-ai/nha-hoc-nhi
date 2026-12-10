@@ -8,6 +8,12 @@ const SongAi = (() => {
   const cur = () => Songs.cur;
   const btn = (t, f, c = "btn small") => { const b = el("button", c, t); b.onclick = f; return b; };
   const ERR = {
+    "no-hub": "Mở Guitar từ Nhà Học Nhí (Ba mẹ chơi) thì mới dùng được Cú AI.",
+    "signed-out": "Cú AI cần tài khoản gia đình: mở Nhà Học Nhí → Cài đặt → Tài khoản và đăng nhập (máy này chưa đăng nhập). Không có AI thì dán trang hợp âm (📋 Dán cả trang), Cú vẫn tự phân tích được.",
+    "ai-off": "Cú AI đang tắt: mở Nhà Học Nhí → Cài đặt và bật Cú AI.",
+    terms: "Cần đồng ý chính sách trong Nhà Học Nhí → Cài đặt → Quyền riêng tư trước khi dùng Cú AI.",
+    "no-cloud": "Bản này chưa nối máy chủ Cú.",
+    auth: "Phiên đăng nhập đã hết hạn: vào Nhà Học Nhí → Cài đặt, đăng xuất rồi đăng nhập lại.",
     off: "Cú AI cần tài khoản gia đình: mở Nhà Học Nhí → Cài đặt → đăng nhập và bật Cú AI. Không có AI thì dán trang hợp âm (📋 Dán cả trang), Cú vẫn tự phân tích được.",
     "bad-input": "Cú trên máy chủ chưa có tính năng này: cần cập nhật (deploy lại) hàm cu-sensei.",
     "daily-limit": "Hôm nay đã hỏi Cú nhiều rồi, mai hỏi tiếp nhé.",

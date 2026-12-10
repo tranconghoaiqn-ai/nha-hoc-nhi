@@ -64,3 +64,10 @@ const Account = (() => {
   const clearKey = () => call({ action: "key-clear" });
   return { can, client: () => sb, signIn, signOut, ask, song, keyInfo, setKey, clearKey, get user() { return user; }, onChange: f => listeners.push(f) };
 })();
+/* Grown-up pages opened inside the hub (Guitar AI Tutor) call Cú through this: a top-level const/let (Account, FAM,
+   Family) is not a property of window, so frames cannot reach them as parent.Account. */
+window.HubAI = {
+  state() { return !Account.can ? "no-cloud" : !Account.user ? "signed-out" : FAM.ai === false ? "ai-off" : !Family.agreed(FAM) ? "terms" : "on"; },
+  ask: body => Account.ask(body),
+  song: body => Account.song(body),
+};

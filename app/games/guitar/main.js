@@ -1,7 +1,7 @@
 "use strict";
 /* Shared bits of the page: storage, tabs, toast. Inside Nhà Học Nhí (an iframe) the page leaves room for the hub's
    house button at the bottom left. */
-const VERSION = "0.11.0";
+const VERSION = "0.11.1";
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
 const KEY_BASE = "guitarAiTutor.v1";
@@ -77,19 +77,22 @@ const Hub = (() => {
       post("ask", { question, context: JSON.parse(d.endsWith("}") ? d : "{}") }, id);
     });
     try {
-      const P = window.parent; if (P === window || !P.Account || !P.Account.user || !P.FAM || P.FAM.ai === false || !P.Family.agreed(P.FAM)) return null;
-      const r = await P.Account.ask({ mode: "parent", question, context: { age: null, hour: new Date().getHours(), minutesLeft: null, games: [], detail: d }, history: [] });
+      const H = hubAI(); if (!H || H.state() !== "on") return null;
+      const r = await H.ask({ mode: "parent", question, context: { age: null, hour: new Date().getHours(), minutesLeft: null, games: [], detail: d }, history: [] });
       return r && r.reply ? { text: r.reply, ai: true } : null;
     } catch (e) { return null; }
   }
+  /* the hub's Cú (window.HubAI, same site); null when the app is opened on its own */
+  function hubAI() { try { const P = window.parent; return P !== window && P.HubAI ? P.HubAI : null; } catch (e) { return null; } }
   /* Cú's song card / bulk tags for the grown-up (hub account, action "guitar-song"). Resolves the answer, or
-     { error }: "off" (no family account or Cú AI turned off), "bad-input" (the server's Cú is older than this app),
+     { error }: "no-hub" (opened outside the hub), "signed-out", "ai-off", "terms", "no-cloud", "bad-input" (the server's Cú is older than this app),
      "daily-limit", "need-key", "offline", "ai". Song.inject = test hook. */
   async function song(body) {
     if (song.inject) return song.inject(body);
     try {
-      const P = window.parent; if (P === window || !P.Account || !P.Account.user || !P.Account.song || !P.FAM || P.FAM.ai === false || !P.Family.agreed(P.FAM)) return { error: "off" };
-      return await P.Account.song(body);
+      const H = hubAI(); if (!H) return { error: "no-hub" };
+      const st = H.state(); if (st !== "on") return { error: st };
+      return await H.song(body);
     } catch (e) { return { error: (e && e.message) || "ai" }; }
   }
   if (inFrame && CHILD) setTimeout(() => post("ready", {}), 50);

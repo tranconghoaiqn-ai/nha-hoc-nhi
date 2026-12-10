@@ -392,6 +392,14 @@ test("0.21.0: recording check saves how to listen; Cú's song card from a title 
   const lv = await page.eval(G("JSON.stringify([...document.querySelectorAll('#list .item')].map(r => GCoach.songLevel(DB.items.find(i => i.id === r.dataset.id))).filter(Boolean))"));
   const arr = JSON.parse(lv); assert.deepEqual(arr, arr.slice().sort((a, b) => a - b));
   await page.eval(G("Hub.song.inject = null; DB.set.songSort = ''; document.getElementById('fSort').value = ''; save(); 1"));
+  /* the real path to the hub (no inject): the frame reaches the hub's Cú through window.HubAI and says why it can't */
+  assert.equal(await page.eval("typeof window.HubAI.song"), "function");
+  assert.equal(await page.eval(G("Hub.song({ task: 'tag', titles: ['x'] }).then(r => window.__r = r); 1")), 1);
+  await until(G("window.__r && window.__r.error === 'signed-out'"));
+  await page.eval("window.__hs = HubAI.state; window.__hg = HubAI.song; HubAI.state = () => 'on'; HubAI.song = async b => ({ tags: [{ i: 0, style: 'Valse', bpm: 120, level: 2, sure: 0.9 }], echo: b.task }); 1");
+  await page.eval(G("window.__r = null; Hub.song({ task: 'tag', titles: ['x'] }).then(r => window.__r = r); 1"));
+  await until(G("window.__r && window.__r.echo === 'tag'"));
+  await page.eval("HubAI.state = window.__hs; HubAI.song = window.__hg; 1");
 });
 
 test("0.22: Đọc tiết tấu: notes on a staff with counts, graded note by note, next level opens; tap pad", { skip, timeout: 30000 }, async () => {

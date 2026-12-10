@@ -11,6 +11,12 @@ https://<tài-khoản>.github.io/vuong-quoc-co-nhi/    Cờ Nhí (từ 1.4.2)
 https://<tài-khoản>.github.io/kana-nhi/             Kana Nhí (từ 0.2.1)
 ```
 
+## Bản 0.23.1: sửa lỗi Cú AI trong Guitar AI Tutor (0.11.1)
+
+- Guitar mở từ "Ba mẹ chơi" trước đây không gọi được Cú AI. Lỗi ảnh hưởng thẻ "Cú soạn cách tập bài", nút "Cú tìm hợp âm trên mạng rồi soạn", "Cú xếp bài" và "Hỏi Cú cách tập bài này". Các nút này luôn báo chưa đăng nhập, dù gia đình đã đăng nhập và đã bật Cú AI. Nguyên nhân là `Account` và `FAM` khai báo bằng `const`/`let` nên không nằm trên `window`, khung game không thấy được.
+- Hub nay mở `window.HubAI` ({state, ask, song}) cho các trang người lớn trong khung. Guitar báo rõ lý do khi không gọi được: chưa đăng nhập, Cú AI đang tắt, chưa đồng ý chính sách, hoặc phiên đăng nhập hết hạn.
+- Thêm bài kiểm thử e2e chạy đường thật, không giả lập, từ Guitar tới hub.
+
 ## Bản 0.23.0: Guitar AI Tutor 0.11.0, luyện đọc tiết tấu
 
 - Tab Luyện có mục mới **Đọc tiết tấu**, 8 cấp mở lần lượt: nốt đen và lặng đen, nốt trắng, nốt tròn, móc đơn, lặng móc đơn, đảo phách, chấm dôi, móc kép.
