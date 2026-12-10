@@ -1,7 +1,7 @@
 "use strict";
 /* Shared bits of the page: storage, tabs, toast. Inside Nhà Học Nhí (an iframe) the page leaves room for the hub's
    house button at the bottom left. */
-const VERSION = "0.9.0";
+const VERSION = "0.10.0";
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
 const KEY_BASE = "guitarAiTutor.v1";
@@ -82,8 +82,18 @@ const Hub = (() => {
       return r && r.reply ? { text: r.reply, ai: true } : null;
     } catch (e) { return null; }
   }
+  /* Cú's song card / bulk tags for the grown-up (hub account, action "guitar-song"). Resolves the answer, or
+     { error }: "off" (no family account or Cú AI turned off), "bad-input" (the server's Cú is older than this app),
+     "daily-limit", "need-key", "offline", "ai". Song.inject = test hook. */
+  async function song(body) {
+    if (song.inject) return song.inject(body);
+    try {
+      const P = window.parent; if (P === window || !P.Account || !P.Account.user || !P.Account.song || !P.FAM || P.FAM.ai === false || !P.Family.agreed(P.FAM)) return { error: "off" };
+      return await P.Account.song(body);
+    } catch (e) { return { error: (e && e.message) || "ai" }; }
+  }
   if (inFrame && CHILD) setTimeout(() => post("ready", {}), 50);
-  return { post, mine, all, sendSummary, ask };
+  return { post, mine, all, sendSummary, ask, song };
 })();
 
 let toastT = 0;
@@ -115,5 +125,9 @@ const Mic = (() => {
   const latency = () => { const l = DB.set.lat[latKey()]; return l ? l.ms : null; };
   /* a USB sound card / pickup cable does not hear the speaker; the built-in microphone does */
   const inputIsMic = () => !/usb|line|interface|irig|focusrite|behringer|scarlett|guitar|instrument/i.test(GAudio.trackLabel());
-  return { ensure, off, onChange: f => fns.push(f), latKey, latency, inputIsMic };
+  /* how to pick strums out of this input: what "Kiểm tra thu âm" found best, else the bite with a floor a few times
+     above the room (works for a faint phone microphone and for a pickup cable). short = a few hundred ms only (the
+     live beat checker), too little to read the room from, so it keeps the old fixed floor until a check is done. */
+  const hear = short => { const l = DB.set.lat[latKey()]; if (l && l.hear) return { ...l.hear }; return short ? {} : { key: "h", floor: "auto" }; };
+  return { ensure, off, onChange: f => fns.push(f), latKey, latency, inputIsMic, hear };
 })();

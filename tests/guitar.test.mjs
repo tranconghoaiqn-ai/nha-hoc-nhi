@@ -122,3 +122,40 @@ test("scoring hits: average distance, share within 60 ms, early or late", () => 
   assert.deepEqual(GRhythm.nearestBeat(1.52, 0, 0.5), { beat: 3, dev: 20 });
   assert.equal(GRhythm.style("slowrock").sub, 3);
 });
+
+/* a faint phone microphone hearing an acoustic guitar: low level, room hum, and a "bite" track (fast change) that
+   jumps at each strum while the hum stays smooth */
+function faint(hits, { dur = 12, step = 0.00267, gain = 0.004, hum = 0.0016, clicks = [] } = {}) {
+  const out = []; let s = 5;
+  const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  for (let t = 0; t < dur; t += step) {
+    let e = hum * (0.8 + 0.4 * rnd()), h = hum * 0.15 * (0.8 + 0.4 * rnd());
+    for (const x of hits) if (t >= x) { const a = Math.exp(-(t - x) * 5); e += gain * a; h += gain * 0.9 * Math.exp(-(t - x) * 40) + gain * 0.05 * a; }
+    for (const c of clicks) if (t >= c && t < c + 0.01) { e += gain * 0.3; h += gain * 0.3; }
+    out.push({ t, e, h });
+  }
+  return out;
+}
+test("faint microphone: the old fixed floor hears nothing, the bite with an automatic floor hears every strum", () => {
+  const clicks = Array.from({ length: 12 }, (_, i) => 2 + i * 0.75), hits = clicks.map(c => c + 0.14);
+  const fr = faint(hits);
+  assert.equal(GRhythm.onsets(fr, { floor: 0.015 }).length, 0);
+  const got = GRhythm.onsets(fr, { key: "h", floor: "auto" });
+  assert.equal(got.length, 12, JSON.stringify(got));
+  assert.ok(GRhythm.noise(fr, "h") < 0.001);
+});
+test("recording check: picks a way of listening and measures the delay, even with the click leaking in", () => {
+  const clicks = Array.from({ length: 12 }, (_, i) => 3 + i * 0.75), hits = clicks.map((c, i) => c + 0.15 + (i % 3 - 1) * 0.008);
+  const quiet = faint([], { dur: 2 });
+  const r = GRhythm.tune(faint(hits, { dur: 13, clicks: clicks.map(c => c + 0.05) }), clicks, { quiet });
+  assert.equal(r.ok, true, JSON.stringify(r));
+  assert.ok(r.heard >= 11, r.heard); assert.ok(Math.abs(r.latency - 150) <= 12, r.latency); assert.ok(["h", "e"].includes(r.key));
+  /* nothing played: not ok */
+  assert.equal(GRhythm.tune(faint([], { dur: 13 }), clicks, { quiet }).ok, false);
+});
+test("tempo of heard music: a steady 96 BPM pulse is found", () => {
+  const beats = Array.from({ length: 30 }, (_, i) => 0.3 + i * 60 / 96);
+  const b = GRhythm.tempo(faint(beats, { dur: 19, step: 0.005 }));
+  assert.ok(Math.abs(b - 96) <= 1, b);
+  assert.equal(GRhythm.tempo([]), null);
+});

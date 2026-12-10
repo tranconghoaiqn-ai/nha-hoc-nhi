@@ -28,10 +28,10 @@ const Account = (() => {
   async function signOut() { if (sb) await sb.auth.signOut(); }
 
   /* one call to the Edge Function; throws Error(code) from its answer: auth, need-key, bad-key, daily-limit, provider-off, ... */
-  async function call(body) {
+  async function call(body, ms = SENSEI.timeoutMs) {
     if (!sb || !user) throw new Error("off");
     if (!navigator.onLine) throw new Error("offline");
-    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), SENSEI.timeoutMs);
+    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), ms);
     try {
       const { data, error } = await sb.functions.invoke(SENSEI.fn, { body, signal: ctl.signal });
       if (error) {
@@ -51,9 +51,16 @@ const Account = (() => {
     if (!data || data.refused || !data.reply) throw new Error(data && data.refused ? "refused" : "ai");
     return data;
   }
+  /* Guitar AI Tutor's song card / bulk style tags (action "guitar-song"). Looking a song up on the web takes up to ~2 min. */
+  async function song(body) {
+    if (FAM.ai === false || !Family.agreed(FAM)) throw new Error("off");
+    const data = await call(Object.assign({ action: "guitar-song" }, body), body.web ? 150000 : 45000);
+    if (!data || data.refused) throw new Error(data && data.refused ? "refused" : "ai");
+    return data;
+  }
   /* the family's own AI key: only the provider and last 4 characters ever come back */
   const keyInfo = () => call({ action: "key-info" });
   const setKey = (provider, key) => call({ action: "key-set", provider, key });
   const clearKey = () => call({ action: "key-clear" });
-  return { can, signIn, signOut, ask, keyInfo, setKey, clearKey, get user() { return user; }, onChange: f => listeners.push(f) };
+  return { can, signIn, signOut, ask, song, keyInfo, setKey, clearKey, get user() { return user; }, onChange: f => listeners.push(f) };
 })();

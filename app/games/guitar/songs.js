@@ -14,7 +14,8 @@ const Songs = (() => {
   const statusName = id => (GSongbook.STATUS.find(s => s.id === id) || {}).name || "";
   function drawList() {
     fillFilters();
-    const items = GSongbook.filter(DB.items, { q: $("q").value, kind: $("fKind").value, style: $("fStyle").value, status: $("fStatus").value });
+    if (DB.set.songSort != null && $("fSort").value !== DB.set.songSort) $("fSort").value = DB.set.songSort;
+    const items = GCoach.sortSongs(GSongbook.filter(DB.items, { q: $("q").value, kind: $("fKind").value, style: $("fStyle").value, status: $("fStatus").value }), DB.prog, $("fSort").value);
     const box = $("list"); box.textContent = "";
     for (const i of items) {
       const r = el("button", "item"); r.dataset.id = i.id;
@@ -22,7 +23,8 @@ const Songs = (() => {
       left.append(el("b", null, (i.kind === "lesson" ? "📘 " : "🎵 ") + i.title));
       const meta = el("div", "small muted");
       const sp = i.kind === "song" && i.plan ? GCoach.songPlan(i, DB.prog, []) : null;
-      meta.textContent = [i.styles.join(", "), i.links.length ? i.links.length + " link" : "", i.sheet ? "có lời + hợp âm" : "", sp ? "lộ trình " + sp.done + "/" + sp.total : ""].filter(Boolean).join(" · ");
+      const lv = i.kind === "song" ? GCoach.songLevel(i) : null;
+      meta.textContent = [i.styles.join(", ") || (i.tag && i.tag.style ? "Cú đoán " + i.tag.style : ""), lv ? "độ khó " + lv + "/5" : "", i.ai ? "🦉 có gợi ý" : "", i.links.length ? i.links.length + " link" : "", i.sheet ? "có lời + hợp âm" : "", sp ? "lộ trình " + sp.done + "/" + sp.total : ""].filter(Boolean).join(" · ");
       left.append(meta);
       r.append(left, el("span", "badge " + i.status, statusName(i.status)));
       r.onclick = () => open(i.id);
@@ -61,6 +63,7 @@ const Songs = (() => {
   $("tagBtn").onclick = () => { $("tagBox").hidden = false; drawTags(); };
   $("tagClose").onclick = () => { $("tagBox").hidden = true; drawList(); };
   ["q", "fKind", "fStyle", "fStatus"].forEach(id => $(id).addEventListener("input", drawList));
+  $("fSort").addEventListener("input", () => { DB.set.songSort = $("fSort").value; save(); drawList(); });
   $("addBtn").onclick = () => { const i = GSongbook.item({ title: "Bài mới" }); DB.items.push(i); save(); open(i.id); $("sTitle").select(); };
 
   /* ---------- one item ---------- */
@@ -70,7 +73,7 @@ const Songs = (() => {
     $("sTitle").value = cur.title; $("sKind").value = cur.kind; $("sStatus").value = cur.status; $("sNotes").value = cur.notes; $("sSheet").value = cur.sheet; $("sBpm").value = cur.bpm || "";
     $("sSheet").hidden = !!cur.sheet; $("editSheet").textContent = cur.sheet ? "✎ Sửa" : "✓ Xong";
     $("pasteBox").hidden = true; $("alongCard").hidden = true;
-    drawStyles(); drawLinks(); drawSheet(); drawPlan(); Yt.close(); if (typeof TabUi !== "undefined") TabUi.open(); if (typeof IntroUi !== "undefined") IntroUi.open();
+    drawStyles(); drawLinks(); drawSheet(); drawPlan(); Yt.close(); if (typeof SongAi !== "undefined") SongAi.draw(); if (typeof TabUi !== "undefined") TabUi.open(); if (typeof IntroUi !== "undefined") IntroUi.open();
   }
   function back() { stopScroll(); Yt.close(); cur = null; $("songView").hidden = true; $("songList").hidden = false; drawList(); }
   $("backBtn").onclick = back;
@@ -229,7 +232,7 @@ const Songs = (() => {
   /* lyrics with chords above the words; key shift and capo change only what is shown, the text stays as typed */
   function drawSheet() {
     const box = $("sheet"); box.textContent = ""; box.style.fontSize = fontPx + "px";
-    const sheet = GMusic.parseSheet(cur.sheet), key = GMusic.keyOf(GMusic.chordsOf(sheet));
+    const sheet = GMusic.parseSheet(cur.sheet || cur.chart || ""), key = GMusic.keyOf(GMusic.chordsOf(sheet));
     const shift = cur.shift || 0, capo = cur.capo || 0;
     if (key) {
       const sounding = { root: GMusic.mod(key.root + shift), minor: key.minor }, shape = { root: GMusic.mod(sounding.root - capo), minor: key.minor };
@@ -247,7 +250,7 @@ const Songs = (() => {
       }
       box.append(ln);
     }
-    if (!cur.sheet) box.append(el("p", "small muted", "Chưa có lời. Bấm ✎ Sửa để dán lời có hợp âm."));
+    if (!cur.sheet) box.append(el("p", "small muted", cur.chart ? "Đây là hợp âm Cú dựng, chưa có lời. Dán trang bài (📋) hoặc bấm ✎ Sửa để có lời." : "Chưa có lời. Bấm ✎ Sửa để dán lời có hợp âm."));
   }
   const bump = (k, d, lo, hi) => () => { if (!cur) return; cur[k] = Math.max(lo, Math.min(hi, (cur[k] || 0) + d)); save(); drawSheet(); if (typeof IntroUi !== "undefined") IntroUi.open(); };
   $("keyDown").onclick = bump("shift", -1, -11, 11); $("keyUp").onclick = bump("shift", 1, -11, 11);

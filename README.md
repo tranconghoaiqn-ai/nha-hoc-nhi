@@ -11,6 +11,15 @@ https://<tài-khoản>.github.io/vuong-quoc-co-nhi/    Cờ Nhí (từ 1.4.2)
 https://<tài-khoản>.github.io/kana-nhi/             Kana Nhí (từ 0.2.1)
 ```
 
+## Bản 0.21.0: Guitar AI Tutor 0.10.0, kiểm tra thu âm và Cú soạn cách tập từng bài
+
+- **🎙 Kiểm tra thu âm** (tab Nhịp): hướng dẫn đặt điện thoại cho đàn mộc (30 đến 50 cm, micro hướng lỗ thoát âm, tai nghe có dây, tránh Bluetooth), rồi 2 giây nghe tiếng phòng và 12 cú gảy theo click. App thử mọi cách nghe, chọn cách nghe rõ nhất, đo độ trễ và lưu cho từng micro/dây cắm. Mọi bài chấm (Luyện, Đổi hợp âm, chấm nhịp tay) dùng cách nghe đã lưu.
+- Cách nghe mới: ngoài độ to, app nghe "độ gắt" của tiếng gảy và đặt ngưỡng theo tiếng phòng, nên micro điện thoại nhỏ tiếng vẫn nghe được. Lần chơi sót nhiều có nút "Kiểm tra thu âm".
+- **🦉 Cú soạn cách tập bài** (Sổ bài, từng bài): chỉ cần tên bài. Cú gợi ý điệu, tempo, mẫu rải và quạt đúng ký hiệu của app, hợp âm từng đoạn, intro, các bước tập. "🌐 Tìm trên mạng": Cú tự tìm trang hợp âm và video, đọc rồi soạn, kèm link nguồn. Cú chỉ trả tên hợp âm và cấu trúc bài, không chép lời; muốn có lời thì mở link nguồn rồi 📋 Dán cả trang (lời chỉ lưu trên máy).
+- Mỗi phần có nút dùng ngay: chốt điệu, đặt tempo, "🎯 Tập mẫu này" (vào bảng Biến tấu, chậm 20%), "🎼 Đệm đoạn này", "✨ Tạo intro này". "🎧 Nghe tempo bài từ video": micro nghe video đang phát 15 giây và đoán BPM.
+- **🦉 Cú xếp bài**: gán điệu, tempo, độ khó cho cả sổ bài một lần; sắp xếp "Cú gợi ý tập trước", "Dễ đến khó", "Khó đến dễ".
+- Cần deploy lại hàm `cu-sensei` (thêm 2 file `guitar-song.ts`, `guitar-song-ai.ts`, sửa `index.ts`). Tìm trên mạng dùng công cụ web search và web fetch của Anthropic (tính thêm phí theo số lần tìm, tối đa 3 lần tìm và 3 trang mỗi bài); nếu tài khoản Anthropic tắt web search, Cú tự soạn không cần mạng.
+
 ## Bản 0.20.0: bé vào bằng khuôn mặt, không tự chọn hồ sơ
 
 - Màn hình "Ai đang học" không còn danh sách ảnh cho bé chạm. Mở app là camera tự quét và vào thẳng hồ sơ đúng bé.

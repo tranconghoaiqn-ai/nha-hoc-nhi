@@ -21,7 +21,7 @@ const Setup = (() => {
     if (!ent.length) { box.textContent = "Chưa đo. Vào thẻ Nhịp → Hiệu chỉnh độ trễ."; return; }
     for (const [k, v] of ent) {
       const r = el("div", "row");
-      r.append(el("span", null, (v.label || (k === "default" ? "Micro mặc định" : "Đường vào khác")) + ": " + v.ms + " ms ± " + v.spread + " ms · " + new Date(v.at).toLocaleDateString("vi-VN") + (k === Mic.latKey() ? " (đang dùng)" : "")));
+      r.append(el("span", null, (v.label || (k === "default" ? "Micro mặc định" : "Đường vào khác")) + ": " + v.ms + " ms ± " + v.spread + " ms · " + new Date(v.at).toLocaleDateString("vi-VN") + (v.hear ? " · đã kiểm tra thu âm" : "") + (k === Mic.latKey() ? " (đang dùng)" : "")));
       const x = el("button", "btn small", "Bỏ"); x.onclick = () => { delete DB.set.lat[k]; save(); drawLat(); };
       r.append(x); box.append(r);
     }

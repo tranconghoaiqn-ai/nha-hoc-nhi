@@ -338,6 +338,62 @@ test("0.13.0: a whole chord page pasted into a new song, Cú's analysis and plan
   await page.eval(G("Runner.inject = null; Songs.back(); 1"));
 });
 
+test("0.21.0: recording check saves how to listen; Cú's song card from a title only; Cú sorts the song book", { skip, timeout: 40000 }, async () => {
+  /* the check, fed a faint take: the bite with an auto floor is chosen, delay saved for this input with its settings */
+  await page.eval(G("Tabs.show('metro'); 1"));
+  assert.match(await page.eval(G("document.getElementById('chkCard').textContent")), /30 đến 50 cm/);
+  const res = await page.eval(G(`(() => {
+    const clicks = Array.from({ length: 12 }, (_, i) => 3 + i * 0.75), fr = [], q = [];
+    for (let t = 0; t < 13; t += 0.00267) { let e = 0.0016, h = 0.0003; for (const c of clicks) if (t >= c + 0.15) { const a = Math.exp(-(t - c - 0.15) * 5); e += 0.004 * a; h += 0.0036 * Math.exp(-(t - c - 0.15) * 40) + 0.0002 * a; } fr.push({ t, e, h }); }
+    for (let t = 0; t < 2; t += 0.00267) q.push({ t, e: 0.0016, h: 0.0003 });
+    const r = GRhythm.tune(fr, clicks, { quiet: q }); Check.show(r, fr, q); return JSON.stringify(r); })()`));
+  const r = JSON.parse(res);
+  assert.equal(r.ok, true); assert.ok(Math.abs(r.latency - 150) <= 10, r.latency);
+  assert.match(await page.eval(G("document.getElementById('chkInfo').textContent")), /Nghe được 1[12]\/12/);
+  assert.equal(await page.eval(G("Mic.hear().key")), r.key);
+  assert.equal(await page.eval(G("DB.set.lat[Mic.latKey()].mode")), "check");
+  /* a take that missed most strokes offers the check */
+  await page.eval(G("Runner.inject = plan => plan.expected.slice(0, 2).map(e => e.t); Practice.openLevel('ballad', 1); document.getElementById('pGo').click(); 1"));
+  await until(G("/Kiểm tra thu âm/.test(document.getElementById('pComment').textContent)"));
+  await page.eval(G("Runner.inject = null; 1"));
+
+  /* a song with only its title: Cú's card fills style, tempo, chords of each section, intro; patterns go to Biến tấu */
+  await page.eval(G(`Hub.song.inject = b => b.task === "tag" ? { tags: b.titles.map((t, i) => ({ i, style: i % 2 ? "Ballad" : "Rumba", bpm: 90, level: 1 + i % 5, sure: 0.8 })) }
+    : { web: b.web, song: { style: "Bolero", why: "Bài buồn, chậm.", bpm: 64, key: "Am", capo: 0, level: 2, sure: 0.8, pick: "B 3 2 1 B 1 2 3", strum: "B - X L Đ - X L", feel: "Phiên khúc rải, điệp khúc quạt.",
+      sections: [{ name: "Phiên khúc", chords: ["Am", "Dm", "E7", "Am", "Am", "Dm", "G", "C"] }, { name: "Điệp khúc", chords: ["Dm", "G", "C", "Am", "Dm", "E7", "Am"] }],
+      intro: { chords: ["Dm", "E7", "Am"], how: "rải chậm" }, steps: ["Tập rải Bolero 55 BPM", "Đổi Dm – E7"], sources: ["https://hopamchuan.com/song/1/noi-dau-muon-mang"] } };
+    Tabs.show('songs'); document.getElementById('addBtn').click(); Songs.cur.title = "Nỗi đau muộn màng"; save(); Songs.open(Songs.cur.id); 1`));
+  assert.equal(await page.eval(G("document.getElementById('sAiCard').hidden")), false);
+  await page.eval(G("document.getElementById('aiWeb').click(); 1"));
+  await until(G("Songs.cur.ai && Songs.cur.ai.web === true && /Bolero/.test(document.getElementById('aiOut').textContent)"));
+  assert.deepEqual(await page.eval(G("Songs.cur.styles")), ["Bolero"]);
+  assert.equal(await page.eval(G("Songs.cur.bpm")), 64);
+  assert.match(await page.eval(G("Songs.cur.chart")), /Phiên khúc:\n\[Am\] \[Dm\] \[E7\] \[Am\]/);
+  assert.equal(await page.eval(G("Songs.cur.sheet")), "");
+  assert.ok(await page.eval(G("Songs.cur.links.includes('https://hopamchuan.com/song/1/noi-dau-muon-mang')")));
+  const steps = await page.eval(G("[...document.querySelectorAll('#sPlan .step b')].map(b => b.textContent).join(' | ')"));
+  assert.match(steps, /Đệm theo bảng hợp âm/); assert.match(steps, /intro/);
+  assert.match(await page.eval(G("document.getElementById('inLoops').textContent")), /Intro Cú gợi ý: Dm – E7 – Am/);
+  await snap("gt24-cu-soan-bai");
+  await page.eval(G("[...document.querySelectorAll('#aiOut button')].find(b => /Tập mẫu này/.test(b.textContent)).click(); 1"));
+  await until(G("Tabs.current() === 'luyen' && VaryUi.cur && VaryUi.cur.text.startsWith('B 3 2 1 B 1 2 3')"));
+  assert.equal(await page.eval(G("VaryUi.bpm")), 50);
+  /* without an account: a clear message, nothing changed */
+  await page.eval(G("Hub.song.inject = () => ({ error: 'off' }); Tabs.show('songs'); Songs.open(Songs.cur ? Songs.cur.id : DB.items[DB.items.length - 1].id); document.getElementById('aiGo').click(); 1"));
+  await until(G("/tài khoản gia đình/.test(document.getElementById('aiOut').textContent)"));
+  assert.equal(await page.eval(G("Songs.cur.ai.style")), "Bolero");
+  /* Cú sorts the book: every song gets a style guess, tempo and level; "next" order puts easy, started songs first */
+  await page.eval(G(`Hub.song.inject = b => ({ tags: b.titles.map((t, i) => ({ i, style: i % 2 ? "Ballad" : "Rumba", bpm: 90, level: 1 + i % 5, sure: 0.8 })) }); Songs.back(); 1`));
+  await page.eval(G("SongAi.tagAll(); 1"));
+  await until(G("document.getElementById('fSort').value === 'next' && !document.getElementById('aiTagBtn').disabled"));
+  assert.ok(await page.eval(G("DB.items.filter(i => i.kind === 'song' && !i.ai).every(i => i.tag && i.tag.level)")));
+  assert.match(await page.eval(G("document.getElementById('list').textContent")), /độ khó \d\/5/);
+  await page.eval(G("document.getElementById('fSort').value = 'easy'; document.getElementById('fSort').dispatchEvent(new Event('input')); 1"));
+  const lv = await page.eval(G("JSON.stringify([...document.querySelectorAll('#list .item')].map(r => GCoach.songLevel(DB.items.find(i => i.id === r.dataset.id))).filter(Boolean))"));
+  const arr = JSON.parse(lv); assert.deepEqual(arr, arr.slice().sort((a, b) => a - b));
+  await page.eval(G("Hub.song.inject = null; DB.set.songSort = ''; document.getElementById('fSort').value = ''; save(); 1"));
+});
+
 test("song book: Excel import, a song's sheet in another key and with a capo, chords tab", { skip, timeout: 30000 }, async () => {
   const b64 = Buffer.from(sampleBook()).toString("base64");
   await page.eval(G("DB.items = []; save(); Tabs.show('songs'); Songs.drawList(); 1"));

@@ -33,16 +33,68 @@ const GRhythm = (() => {
 
   /* frames: [{ t (seconds), e (rms) }] every few ms. An onset = loudness jumps well above what came just before.
      Returns the onset times. refractory: no second onset within that many seconds (one strum rings for a while). */
-  function onsets(frames, { ratio = 2.4, floor = 0.01, back = 0.04, gap = 0.004, refractory = 0.09 } = {}) {
+  /* key: "e" = loudness, "h" = bite (see worklet.js; better for an acoustic guitar heard by a phone). floor may be
+     "auto": a few times the room's level (the quiet part of the take), so a faint microphone still hears the strums. */
+  function onsets(frames, { ratio = 2.4, floor = 0.01, back = 0.04, gap = 0.004, refractory = 0.09, key = "e", k = 4, min = 0.002 } = {}) {
     const out = []; let last = -Infinity;
+    const val = f => f[key] != null ? f[key] : f.e;
+    const fl = floor === "auto" ? Math.max(min, noise(frames, key) * k) : floor;
     for (let i = 0; i < frames.length; i++) {
-      const f = frames[i]; if (f.e < floor || f.t - last < refractory) continue;
+      const f = frames[i], v = val(f); if (v < fl || f.t - last < refractory) continue;
       let s = 0, n = 0;
-      for (let j = i - 1; j >= 0 && f.t - frames[j].t <= back; j--) if (f.t - frames[j].t >= gap) { s += frames[j].e; n++; }
+      for (let j = i - 1; j >= 0 && f.t - frames[j].t <= back; j--) if (f.t - frames[j].t >= gap) { s += val(frames[j]); n++; }
       const before = n ? s / n : 0;
-      if (f.e > Math.max(floor, before * ratio)) { out.push(f.t); last = f.t; }
+      if (v > Math.max(fl, before * ratio)) { out.push(f.t); last = f.t; }
     }
     return out;
+  }
+  /* the room's level: the 20th percentile of the readings (a take is mostly ringing and quiet between strums) */
+  function noise(frames, key = "e") {
+    if (!frames.length) return 0;
+    const v = frames.map(f => f[key] != null ? f[key] : f.e).sort((a, b) => a - b);
+    return v[Math.floor(v.length * 0.2)];
+  }
+  /* "Kiểm tra thu âm": the learner strums once on each of the clicks. Every way of listening (loudness or bite, how far
+     above the room, how sharp the jump) is tried; the one that hears the most strums with the fewest extra sounds wins,
+     and its delay is measured. Returns { ok, key, k, ratio, heard, extra, latency, spread, noise } */
+  function tune(frames, clicks, { quiet = null } = {}) {
+    let best = null;
+    for (const key of ["h", "e"]) {
+      if (!frames.some(f => f[key] != null)) continue;
+      const room = quiet && quiet.length ? noise(quiet, key) * 2.5 : noise(frames, key); /* quiet = readings while nobody plays */
+      for (const k of [2, 3, 4, 6, 9, 14]) for (const ratio of [1.8, 2.4, 3.2]) {
+        const hits = onsets(frames, { key, floor: Math.max(0.0015, room * k), ratio });
+        const cal = calibrate(clicks, hits, { min: 1 });
+        const heard = cal.ok ? cal.n : 0;
+        const used = cal.ok ? clicks.filter(c => hits.some(t => Math.abs(t - c - cal.latency / 1000) <= 0.08)).length : 0;
+        const extra = Math.max(0, hits.filter(t => t >= clicks[0] - 0.1 && t <= clicks[clicks.length - 1] + 0.6).length - used);
+        const score = used * 2 - extra * 1.5 - (cal.ok ? cal.spread / 20 : 0);
+        if (!best || score > best.score) best = { score, key, k, ratio, floor: Math.max(0.0015, room * k), heard: used, extra, latency: cal.latency, spread: cal.spread, noise: room };
+      }
+    }
+    if (!best) return { ok: false, heard: 0, extra: 0 };
+    best.ok = best.heard >= Math.ceil(clicks.length * 0.75) && best.extra <= Math.ceil(clicks.length * 0.25);
+    return best;
+  }
+  /* the tempo of music heard (a song playing from the video while the microphone listens): autocorrelation of the
+     onset strength in 10 ms steps; between 50 and 180 BPM, with a gentle preference for 70-130 */
+  function tempo(frames, { key = "h" } = {}) {
+    if (frames.length < 50) return null;
+    const t0 = frames[0].t, step = 0.01, n = Math.floor((frames[frames.length - 1].t - t0) / step) + 1;
+    if (n < 600) return null;
+    const env = new Float64Array(n);
+    for (const f of frames) { const i = Math.floor((f.t - t0) / step); const v = f[key] != null ? f[key] : f.e; if (v > env[i]) env[i] = v; }
+    const flux = new Float64Array(n);
+    for (let i = 1; i < n; i++) flux[i] = Math.max(0, env[i] - env[i - 1]);
+    const mean = flux.reduce((a, b) => a + b, 0) / n; for (let i = 0; i < n; i++) flux[i] -= mean;
+    let best = null;
+    for (let bpm = 50; bpm <= 180; bpm++) {
+      const lag = 60 / bpm / step, l0 = Math.floor(lag), fr = lag - l0;
+      let s = 0; for (let i = 0; i + l0 + 1 < n; i++) s += flux[i] * (flux[i + l0] * (1 - fr) + flux[i + l0 + 1] * fr);
+      const w = s * (bpm >= 70 && bpm <= 130 ? 1.15 : 1);
+      if (!best || w > best.w) best = { bpm, w };
+    }
+    return best && best.w > 0 ? best.bpm : null;
   }
 
   const median = a => { if (!a.length) return null; const s = a.slice().sort((x, y) => x - y); const m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
@@ -76,7 +128,7 @@ const GRhythm = (() => {
       lean: Math.round(median(devs))
     };
   }
-  const api = { STYLES, style, clampBpm, tapTempo, trainerBpm, onsets, median, calibrate, nearestBeat, score };
+  const api = { STYLES, style, clampBpm, tapTempo, trainerBpm, onsets, noise, tune, tempo, median, calibrate, nearestBeat, score };
   if (typeof module !== "undefined") module.exports = api;
   return api;
 })();

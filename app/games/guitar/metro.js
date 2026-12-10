@@ -73,7 +73,7 @@ const Grade = (() => {
     if (!Metro.on) return;
     tail = tail.concat(frames).filter(f => f.t > frames[frames.length - 1].t - 0.3);
     const lat = (Mic.latency() || 0) / 1000;
-    const from = tail[0].t + 0.05, hits = GRhythm.onsets(tail).filter(t => t >= from && t > (take.last || 0));
+    const from = tail[0].t + 0.05, hits = GRhythm.onsets(tail, Mic.hear(true)).filter(t => t >= from && t > (take.last || 0));
     for (const t of hits) {
       take.last = t;
       const at = t - lat, cs = Metro.met.clicks;
@@ -138,7 +138,8 @@ const Calib = (() => {
   }
   function show(res, mode) {
     if (!res.ok) { $("calInfo").textContent = "Chỉ nghe được " + res.n + "/16 click. " + (mode === "auto" ? "Tăng âm lượng loa, bỏ tai nghe, để máy gần nơi yên tĩnh." : "Gảy mạnh hơn, đúng lúc nghe click."); return res; }
-    DB.set.lat[Mic.latKey()] = { ms: res.latency, spread: res.spread, n: res.n, mode, at: Date.now(), label: GAudio.trackLabel() };
+    const old = DB.set.lat[Mic.latKey()];
+    DB.set.lat[Mic.latKey()] = { ms: res.latency, spread: res.spread, n: res.n, mode, at: Date.now(), label: GAudio.trackLabel(), ...(old && old.hear ? { hear: old.hear } : {}) };
     save(); Setup.drawLat();
     $("calInfo").textContent = "Độ trễ " + res.latency + " ms · các lần đo lệch nhau khoảng " + res.spread + " ms (" + res.n + "/16 click). " +
       (res.spread <= 30 ? "✓ Đủ chính xác để chấm nhịp (dưới 30 ms)." : "✗ Còn dao động hơn 30 ms: đo lại ở nơi yên tĩnh, hoặc thử dây cắm pickup.");
@@ -146,4 +147,71 @@ const Calib = (() => {
   }
   $("calBtn").onclick = run;
   return { run, show };
+})();
+
+/* "Kiểm tra thu âm": 2 s of room, then 4 count-in clicks and 12 clicks to strum on. GRhythm.tune tries every way of
+   listening and keeps the one that hears the strums best; its delay and settings are saved for this input. */
+const Check = (() => {
+  let busy = false;
+  const BPM = 80, COUNT = 4, N = 12;
+  const lvl = v => Math.min(100, Math.sqrt(v / 0.2) * 100); /* rms -> bar width, square root so faint sounds show */
+  async function run() {
+    if (busy) return;
+    if (!(await Mic.ensure())) return;
+    if (!GAudio.worklet) { toast("Trình duyệt này không kiểm tra được (thiếu AudioWorklet). Hãy dùng Chrome."); return; }
+    if (Metro.on) Metro.stop();
+    busy = true; $("chkBtn").disabled = true; $("chkInfo").textContent = ""; $("chkMeter").hidden = false;
+    const c = GAudio.context(), frames = [], stop = GAudio.onFrames(f => frames.push(...f));
+    const q0 = c.currentTime, t0 = q0 + 2.4, per = 60 / BPM, clicks = [];
+    for (let i = 0; i < COUNT + N; i++) { const t = t0 + i * per; if (i >= COUNT) clicks.push(t); GAudio.click(t, i % 4 === 0 ? 2 : 1, Math.min(M().vol, 0.5)); }
+    const end = t0 + (COUNT + N) * per + 0.6;
+    await new Promise(r => { const tick = () => {
+      const now = c.currentTime, last = frames[frames.length - 1];
+      if (last) $("chkLevel").style.width = lvl(last.h != null ? last.h * 3 : last.e) + "%";
+      $("chkState").textContent = now < t0 ? "Giữ yên, đang nghe tiếng phòng..." : now < t0 + COUNT * per ? "Chuẩn bị: " + (COUNT - Math.floor((now - t0) / per)) : "Gảy theo click " + Math.min(N, Math.floor((now - t0) / per) - COUNT + 1) + "/" + N;
+      now >= end ? r() : requestAnimationFrame(tick); }; tick(); });
+    stop();
+    busy = false; $("chkBtn").disabled = false; $("chkState").textContent = ""; $("chkMeter").hidden = true;
+    const quiet = frames.filter(f => f.t > q0 + 0.3 && f.t < t0 - 0.1), take = frames.filter(f => f.t >= t0 + (COUNT - 0.5) * per);
+    return show(GRhythm.tune(take, clicks, { quiet }), take, quiet);
+  }
+  /* what to tell the learner: how well it heard, then the one or two things most worth fixing */
+  function advice(res, take, quiet) {
+    const out = [], mic = Mic.inputIsMic(), key = res.key || "e";
+    const room = GRhythm.noise(quiet.length ? quiet : take, key), peak = take.reduce((m, f) => Math.max(m, f[key] != null ? f[key] : f.e), 0);
+    const snr = room > 0 ? peak / room : 99;
+    if (res.heard < N * 0.5) out.push(snr < 6 ? (mic ? "Tiếng đàn chỉ to hơn tiếng phòng " + snr.toFixed(1) + " lần: đưa điện thoại lại gần lỗ thoát âm (30 cm), micro hướng về đàn, tắt quạt." : "Tín hiệu dây cắm rất nhỏ: vặn volume trên đàn và gain ở sound card lên.") : "Gảy dứt khoát hơn, mỗi click một cú, rồi để dây ngân.");
+    if (res.extra > 2) out.push(mic ? "Nghe thấy " + res.extra + " tiếng lạ: tiếng click lọt vào micro hoặc tiếng ồn. Dùng tai nghe có dây, hoặc hạ âm lượng loa." : "Có " + res.extra + " tiếng lạ: kiểm tra dây cắm, tránh chạm vào jack.");
+    if (res.spread > 30) out.push("Độ trễ dao động " + res.spread + " ms: tắt tai nghe Bluetooth, đóng app khác, dùng Chrome và cắm sạc.");
+    if (res.latency > 260) out.push("Độ trễ " + res.latency + " ms là lớn (thường do Bluetooth). App vẫn tự trừ, nhưng tai nghe có dây sẽ cho cảm giác gảy dễ hơn.");
+    return { out, snr };
+  }
+  function show(res, take, quiet) {
+    const box = $("chkInfo"); box.textContent = "";
+    const { out, snr } = advice(res, take, quiet);
+    if (res.ok) {
+      const old = DB.set.lat[Mic.latKey()];
+      DB.set.lat[Mic.latKey()] = { ms: res.latency, spread: res.spread, n: res.heard, mode: "check", at: Date.now(), label: GAudio.trackLabel(),
+        hear: { key: res.key, ratio: res.ratio, floor: Math.round(res.floor * 100000) / 100000 }, snr: Math.round(snr * 10) / 10 };
+      if (old && old.ms != null && old.mode !== "check") DB.set.lat[Mic.latKey()].before = old.ms;
+      save(); if (typeof Setup !== "undefined") Setup.drawLat();
+      box.append(el("p", null, "✓ Nghe được " + res.heard + "/" + N + " cú gảy, " + res.extra + " tiếng lạ. Độ trễ " + res.latency + " ms (lệch ±" + res.spread + " ms). Đã lưu cho \"" + (GAudio.trackLabel() || "micro này") + "\": từ giờ chấm nhịp dùng cách nghe này."));
+    } else box.append(el("p", null, "✗ Chưa ổn: nghe được " + (res.heard || 0) + "/" + N + " cú gảy" + (res.extra ? ", " + res.extra + " tiếng lạ" : "") + ". Chưa lưu, cách nghe cũ vẫn giữ nguyên."));
+    if (out.length) { const ul = el("ul", "chkres"); out.forEach(t => ul.append(el("li", null, t))); box.append(ul); }
+    else if (res.ok) box.append(el("p", "muted", "Thu âm tốt, không cần chỉnh gì thêm."));
+    Check.last = res;
+    return res;
+  }
+  /* after a take: most strokes missed or many extra sounds usually means the input is not heard well, not bad playing */
+  function hint(res) {
+    if (!res || !res.n) return null;
+    const poor = res.miss > res.n * 0.4 || res.extra > res.n * 0.3;
+    if (!poor) return null;
+    const l = DB.set.lat[Mic.latKey()], b = el("button", "btn small", l && l.hear ? "🎙 Kiểm tra thu âm lại" : "🎙 Micro nghe chưa rõ? Kiểm tra thu âm");
+    b.onclick = open;
+    return b;
+  }
+  function open() { Tabs.show("metro"); const c = $("chkCard"); if (c && c.scrollIntoView) c.scrollIntoView({ behavior: "smooth", block: "start" }); }
+  $("chkBtn").onclick = run;
+  return { run, show, advice, hint, open, N, last: null };
 })();

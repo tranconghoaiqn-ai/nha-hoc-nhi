@@ -178,10 +178,61 @@ const GCoach = (() => {
   }
   function songStyle(item) { for (const n of item.styles || []) { const s = P.byName(n); if (s) return s; } return null; }
   /* the song's own analysis (key, capo, hard chords, sections, style guess) when it has chords */
+  /* item.chart = chords only, from Cú's song card (no lyrics): used until the learner pastes the page with the lyrics */
   function songInfo(item) {
-    if (!item.sheet) return null;
-    const a = SH.analyse(item.sheet, item.info || {});
+    const src = item.sheet || item.chart;
+    if (!src) return null;
+    const a = SH.analyse(src, item.sheet ? item.info || {} : {});
+    if (a.total && !item.sheet) a.chartOnly = true;
     return a.total ? a : null;
+  }
+
+  /* ---------- Cú's song card (cu-sensei action "guitar-song") ---------- */
+  /* what is sent: the title (not personal), links, the chord names of the learner's copy (never the lyrics), level */
+  function songAsk(prog, item, web = false) {
+    const an = songInfo(item), st = songStyle(item);
+    const passedL = [];
+    for (const s of P.STYLES) for (const m of levelsOf(s.id)) if (passed(prog, s.id, m)) passedL.push(s.name + " " + m);
+    return { task: "song", title: String(item.title || "").slice(0, 100), links: (item.links || []).slice(0, 4), chords: an ? an.chords.slice(0, 30) : [],
+      key: an ? an.keyName : "", style: st ? st.name : "", bpm: item.bpm || null, dir: prog.dir || "dem", passed: passedL.slice(-12), web: !!web };
+  }
+  const chunk = (a, n) => { const out = []; for (let i = 0; i < a.length; i += n) out.push(a.slice(i, i + n)); return out; };
+  /* Cú's sections -> a chord-only sheet ("Phiên khúc:" then [Am] [Dm] ... four bars a line) */
+  function chartOf(ai) {
+    if (!ai || !ai.sections || !ai.sections.length) return "";
+    const line = cs => chunk(cs, 4).map(l => l.map(c => "[" + c + "]").join(" ")).join("\n");
+    const parts = [];
+    if (ai.intro && ai.intro.chords && ai.intro.chords.length && !ai.sections.some(s => /intro/i.test(s.name))) parts.push("Intro:\n" + line(ai.intro.chords));
+    for (const s of ai.sections) parts.push(String(s.name).replace(/[:\[\]]/g, "").slice(0, 20) + ":\n" + line(s.chords));
+    return parts.join("\n\n");
+  }
+  /* a pattern from Cú only if it fits the style (else the style's own) */
+  function aiPattern(ai, kind) {
+    const st = ai && P.byName(ai.style); if (!st) return null;
+    const t = ai[kind];
+    return t && !P.check(t, st.meter, st.sub) ? t : st[kind];
+  }
+  /* how hard a song is, 1-5: Cú's word if asked, else from the chords (barre chords, hard changes), else unknown */
+  function songLevel(item) {
+    if (item.ai && item.ai.level) return item.ai.level;
+    if (item.tag && item.tag.level) return item.tag.level;
+    const an = songInfo(item); if (!an) return null;
+    return Math.max(1, Math.min(5, 1 + Math.min(2, an.hard.length) + (an.chords.length > 7 ? 1 : 0) + (an.changes.some(x => x.hard >= 2) ? 1 : 0)));
+  }
+  /* the song book in an order: "easy" / "hard" by level; "next" = what Cú would practise first: songs already
+     started or marked "Có thể học", easy before hard, styles already passed first, unknown level last */
+  function sortSongs(items, prog, mode) {
+    if (!mode) return items;
+    const lv = i => songLevel(i) ?? (mode === "hard" ? 0 : 6);
+    if (mode === "easy") return items.slice().sort((a, b) => lv(a) - lv(b));
+    if (mode === "hard") return items.slice().sort((a, b) => lv(b) - lv(a));
+    const score = i => {
+      if (i.kind !== "song") return 100;
+      if (i.status === "known") return 90;
+      const st = songStyle(i) || (i.tag && P.byName(i.tag.style)), ready = st && levelsOf(st.id).some(m => passed(prog, st.id, m));
+      return lv(i) * 3 + ({ can: 0, want: 2, ok: 6 }[i.status] ?? 4) - (i.plan && i.plan.at ? 4 : 0) - (ready ? 2 : 0) + (i.links.length ? 0 : 1);
+    };
+    return items.slice().sort((a, b) => score(a) - score(b));
   }
   function songPlan(item, prog, items = []) {
     const p = item.plan || {}, st = songStyle(item), steps = [], an = songInfo(item);
@@ -192,7 +243,7 @@ const GCoach = (() => {
         why: g ? "Cú đoán " + g.name + " (" + g.why + "). Bấm để chốt, hoặc chọn điệu khác ở dưới." : "Cú cần biết điệu để chọn bài luyện rải, quạt phù hợp.", done: false });
     }
     steps.push({ id: "watch", title: "Xem, nghe bản mẫu", why: item.links.length ? "Nghe vài lần, để ý điệu, tone và chỗ chuyển đoạn." : "Thêm một link video hoặc bản thu để nghe.", done: !!p.watch });
-    steps.push({ id: "sheet", title: "Dán lời và hợp âm", why: "Mở trang hợp âm (link trong bài), chép cả trang rồi bấm 📋 Dán cả trang: app tự tách lời, hợp âm, tone và điệu.", done: !!an });
+    steps.push({ id: "sheet", title: "Dán lời và hợp âm", why: an && an.chartOnly ? "Đã có hợp âm từng đoạn Cú tìm (chưa có lời). Muốn có lời: mở link nguồn, chép cả trang rồi bấm 📋 Dán cả trang (lời chỉ lưu trên máy này)." : "Mở trang hợp âm (link trong bài), chép cả trang rồi bấm 📋 Dán cả trang: app tự tách lời, hợp âm, tone và điệu.", done: !!item.sheet });
     if (st) {
       const kind = prog.dir === "finger" ? [1, 2] : [3, 4];
       const n = [kind[0], kind[1]].find(m => !passed(prog, st.id, m)) || null;
@@ -210,7 +261,7 @@ const GCoach = (() => {
           "Bấm từng thế cho sạch tiếng trước khi ghép vào bài.", capo: capo ? an.capo.fret : 0, drill: drill[0] ? { area: "chord", n: drill[0] } : null,
         done: !!p.hard || (drill.length > 0 && drill.length === an.hard.length && drill.every(n => passed(prog, "chord", n))) });
     }
-    const pairs = an ? an.changes.map(x => x.pair) : item.sheet ? chordPairs(item.sheet) : [];
+    const pairs = an ? an.changes.map(x => x.pair) : [];
     steps.push({ id: "changes", title: pairs.length ? "Đổi hợp âm: " + pairs.map(x => x.join(" ↔ ")).join(", ") : "Đổi các cặp hợp âm khó",
       why: "Mỗi cặp 1 phút, đổi đúng phách 1, không nhìn tay. Cặp khó nhất xếp trước.", pairs, done: !!p.changes });
     if (st && an) {
@@ -420,7 +471,7 @@ const GCoach = (() => {
     const L = (prog.log || []).filter(x => now - x.at < 7 * DAY), passes = Object.values(prog.levels).filter(r => r.passes.some(d => now - new Date(d).getTime() < 7 * DAY)).length;
     return "7 ngày qua: tập " + days.length + " ngày, " + mins + " phút, " + L.length + " lần chơi có chấm, qua " + passes + " cấp." + (habits(prog)[0] ? " Cần chú ý: " + habits(prog)[0].text : "");
   }
-  const api = { takeBrief, songBrief, songInfo, logTake, adultMap, NHI, STAGES, stage, session, wrapUp, ASK, answer, brief, summary, weekNote, habits, CHORDS, quiz, SKILLS, levelsOf, changes, tuned, QUESTIONS, SELF, DIRS, dayKey, newProg, key, state, passed, solid, exercise, levelName, skill, skillV, stale, record, addTime, streak, place, chordPairs, songStyle, songPlan, todayPlan, comment };
+  const api = { takeBrief, songBrief, songInfo, songAsk, chartOf, aiPattern, songLevel, sortSongs, logTake, adultMap, NHI, STAGES, stage, session, wrapUp, ASK, answer, brief, summary, weekNote, habits, CHORDS, quiz, SKILLS, levelsOf, changes, tuned, QUESTIONS, SELF, DIRS, dayKey, newProg, key, state, passed, solid, exercise, levelName, skill, skillV, stale, record, addTime, streak, place, chordPairs, songStyle, songPlan, todayPlan, comment };
   if (typeof module !== "undefined") module.exports = api;
   return api;
 })();

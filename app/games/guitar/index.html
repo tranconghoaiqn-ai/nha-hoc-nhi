@@ -189,6 +189,24 @@
     <div id="hits" class="hits" aria-hidden="true"><i class="mid"></i></div>
     <p id="gradeInfo" class="small muted">Bật rồi chạy metronome, gảy dây theo click.</p>
   </div>
+  <div class="card" id="chkCard">
+    <h3>🎙 Kiểm tra thu âm</h3>
+    <p class="small muted">Làm một lần cho mỗi cách thu (micro điện thoại, micro laptop, dây cắm pickup). App tự chọn cách nghe hợp với máy và đàn của bạn, đo luôn độ trễ, rồi dùng khi chấm mọi bài tập.</p>
+    <details class="small"><summary>Cách đặt máy để nghe rõ đàn mộc</summary>
+      <ul>
+        <li>Đặt điện thoại cách lỗ thoát âm 30 đến 50 cm, đầu có micro (cạnh dưới) hướng về đàn. Không cầm máy trên tay, không để sát thùng đàn.</li>
+        <li>Phòng yên: tắt quạt, điều hoà, TV. Ngồi xa cửa sổ mở.</li>
+        <li>Nghe click bằng tai nghe có dây (cắm 3.5 mm hoặc USB-C) để tiếng click không lọt vào micro. Tai nghe Bluetooth làm trễ thêm 150 đến 300 ms và hay dao động: tránh dùng khi chấm nhịp.</li>
+        <li>Không có tai nghe: để loa vừa đủ nghe, app sẽ tự bỏ tiếng click.</li>
+        <li>Đàn Takamine có pickup: dây cắm 6.3 mm qua sound card USB (USB-C) cho tiếng sạch nhất, gần như không lẫn tiếng phòng.</li>
+        <li>Dùng Chrome, đóng các app đang phát nhạc. Chọn đúng đường vào ở ⚙️ Cài đặt.</li>
+      </ul>
+    </details>
+    <ol class="small" id="chkSteps"><li>Giữ yên 2 giây để app nghe tiếng phòng.</li><li>Sau 4 click đếm, gảy một cú (chặn dây hoặc quạt xuống) đúng mỗi click, 12 click.</li></ol>
+    <div class="row"><button id="chkBtn" class="btn primary">▶ Bắt đầu kiểm tra</button><span id="chkState" class="small muted"></span></div>
+    <div id="chkMeter" class="lvl" hidden aria-hidden="true"><i id="chkLevel"></i><b id="chkFloor"></b></div>
+    <div id="chkInfo" class="small"></div>
+  </div>
   <div class="card">
     <h3>⏱ Hiệu chỉnh độ trễ</h3>
     <p class="small muted">Loa và micro mỗi máy trễ khác nhau. Đo một lần cho mỗi đường vào (micro, dây cắm), app tự trừ khi chấm nhịp.</p>
@@ -207,11 +225,13 @@
       <button id="addBtn" class="btn">＋ Thêm</button>
       <label class="btn">📥 Nhập Excel<input id="xlsxFile" type="file" accept=".xlsx" hidden></label>
       <button id="tagBtn" class="btn">🏷 Gán điệu nhanh</button>
+      <button id="aiTagBtn" class="btn">🦉 Cú xếp bài</button>
     </div>
     <div class="row filters">
       <select id="fKind" aria-label="Loại"><option value="">Bài hát + bài học</option><option value="song">Bài hát</option><option value="lesson">Bài học</option></select>
       <select id="fStyle" aria-label="Điệu"></select>
       <select id="fStatus" aria-label="Trạng thái"></select>
+      <select id="fSort" aria-label="Sắp xếp"><option value="">Thứ tự trong file</option><option value="next">Cú gợi ý tập trước</option><option value="easy">Dễ đến khó</option><option value="hard">Khó đến dễ</option></select>
       <span id="count" class="small muted"></span>
     </div>
     <div id="tagBox" class="card" hidden>
@@ -236,6 +256,15 @@
       <select id="sStatus" aria-label="Trạng thái"></select>
     </div>
     <div id="sStyles" class="chips"></div>
+    <div id="sAiCard" class="card">
+      <h3>🦉 Cú soạn cách tập bài</h3>
+      <p id="aiHint" class="small muted">Chỉ cần tên bài (và link nếu có). Cú gợi ý điệu, tempo, kiểu rải và quạt, hợp âm từng đoạn, intro và các bước tập. "Tìm trên mạng" thì Cú tự đọc trang hợp âm và video của bài (chậm hơn, 20 giây đến 1 phút).</p>
+      <div class="row">
+        <button id="aiGo" class="btn primary">🦉 Cú gợi ý</button>
+        <button id="aiWeb" class="btn">🌐 Cú tìm hợp âm trên mạng rồi soạn</button>
+      </div>
+      <div id="aiOut" class="song-info"></div>
+    </div>
     <div id="sPlanCard" class="card">
       <h3 id="sPlanHead">🦉 Lộ trình của Cú</h3>
       <div id="sPlan" class="steps"></div>
@@ -407,6 +436,7 @@
 <script src="practice.js"></script>
 <script src="vary-ui.js"></script>
 <script src="theory-ui.js"></script>
+<script src="song-ai.js"></script>
 <script src="cu.js"></script>
 </body>
 </html>

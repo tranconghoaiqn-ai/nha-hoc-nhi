@@ -77,6 +77,8 @@ const IntroUi = (() => {
   function open() {
     const i = cur(); if (!i) return;
     an = GCoach.songInfo(i); list = GIntro.loops(an);
+    const ci = i.ai && i.ai.intro && i.ai.intro.chords;
+    if (an && an.key && ci && ci.length >= 2) list = [{ label: "Intro Cú gợi ý", chords: ci.slice(0, 8), why: i.ai.intro.how || "Cú gợi ý" }].concat(list.filter(l => l.chords.join(" ") !== ci.join(" "))).slice(0, 6);
     $("introGen").hidden = !list.length;
     if (!list.length) return;
     loop = Math.min(loop, list.length - 1); draw();
@@ -107,7 +109,9 @@ const IntroUi = (() => {
   $("inMake").onclick = make;
   $("inUndo").onclick = () => { const i = cur(); if (!i || !i.tabPrev) return; i.tab = i.tabPrev; delete i.tabPrev; delete i.tabGen; save(); TabUi.open(); draw(); };
   $("sTab").addEventListener("input", () => { const i = cur(); if (i && i.tabGen) { delete i.tabGen; save(); draw(); } });
-  return { open, make, get list() { return list; }, set kind(k) { kind = k; } };
+  /* select Cú's intro loop (first in the list when the song card has one) */
+  function pickCu() { const k = list.findIndex(l => l.label === "Intro Cú gợi ý"); if (k >= 0) { loop = k; draw(); } }
+  return { open, make, pickCu, get list() { return list; }, set kind(k) { kind = k; } };
 })();
 
 /* Tai & hoà âm: rounds of 10 questions; the result feeds Hoà âm (key, degree, scale) or Luyện tai (ear) */

@@ -25,7 +25,7 @@ const GAudio = (() => {
     try {
       await c.audioWorklet.addModule(new URL("worklet.js", document.baseURI).href);
       worklet = new AudioWorkletNode(c, "guitar-energy");
-      worklet.port.onmessage = e => { const a = e.data, fr = []; for (let i = 0; i < a.length; i += 2) fr.push({ t: a[i], e: a[i + 1] }); frameFns.forEach(f => f(fr)); };
+      worklet.port.onmessage = e => { const a = e.data, fr = []; for (let i = 0; i < a.length; i += 3) fr.push({ t: a[i], e: a[i + 1], h: a[i + 2] }); frameFns.forEach(f => f(fr)); };
       sink = c.createGain(); sink.gain.value = 0;
       src.connect(worklet); worklet.connect(sink); sink.connect(c.destination);
     } catch (e) { worklet = null; }

@@ -58,7 +58,7 @@ const Runner = (() => {
     });
     off(); busy = false; onTick(-1); Takes.stop();
     if (stopFlag) return null;
-    const hits = dropClicks(GRhythm.onsets(frames, { floor: 0.015 }).map(t => t - t0 - lat), plan, Mic.inputIsMic());
+    const hits = dropClicks(GRhythm.onsets(frames, Mic.hear()).map(t => t - t0 - lat), plan, Mic.inputIsMic());
     return { plan, res: P.grade(plan, hits, { readings: ex.melodic ? P.steady(raw) : null }), seconds: plan.end };
   };
   /* a click heard through the speaker lands right on its own time (delay already taken off); where no stroke is due
@@ -203,6 +203,7 @@ const Practice = (() => {
     $("pResult").textContent = "⭐".repeat(res.stars) + " " + res.score + "% · trúng " + res.ok + "/" + res.n + (res.avg != null ? " · lệch TB " + res.avg + " ms" : "") + (counted ? "" : " · tập chậm");
     $("pComment").textContent = "🦉 " + C.comment(res, ex) + (r.firstPass ? " Đã qua cấp! Hôm khác qua lần nữa là vững." : r.solidNow ? " Cấp này đã vững ★." : "") +
       (r.unlocked.length ? " Mở: " + r.unlocked.map(k => { const [a, m] = k.split(":"); return (areas().find(x => x.id === a) || { name: a }).name + " cấp " + m; }).join(", ") + "." : "");
+    if (typeof Check !== "undefined") { const h = Check.hint(res); if (h) $("pComment").append(" ", h); }
     if (typeof VaryUi !== "undefined" && plan) VaryUi.detail($("pDetail"), plan, res, ex, P.style(area) ? b => VaryUi.focus(ex, b, bpm) : null);
     drawAreas(); drawLevels(); drawBpm(); Today.draw(); Hub.sendSummary(); if (typeof Cu !== "undefined") Cu.draw();
   }
@@ -232,7 +233,7 @@ const Changes = (() => {
       const tick = () => {
         const now = c.currentTime - t0;
         if (stopFlag || now >= secs) return done();
-        count = GRhythm.onsets(frames.filter(f => f.t >= t0), { refractory: 0.35 }).length;
+        count = GRhythm.onsets(frames.filter(f => f.t >= t0), { ...Mic.hear(), refractory: 0.35 }).length;
         onTick(now, count);
         setTimeout(tick, 200);
       };
@@ -240,7 +241,7 @@ const Changes = (() => {
     });
     off(); api.busy = false;
     if (stopFlag) { onTick(-1, 0); return null; }
-    count = GRhythm.onsets(frames.filter(f => f.t >= t0 && f.t <= t0 + secs), { refractory: 0.35 }).length;
+    count = GRhythm.onsets(frames.filter(f => f.t >= t0 && f.t <= t0 + secs), { ...Mic.hear(), refractory: 0.35 }).length;
     C.changes(prog(), pair, count); C.addTime(prog(), secs); save();
     onTick(-1, count);
     return { count, best: prog().changes[pair.join("-")].best };

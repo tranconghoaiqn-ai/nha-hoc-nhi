@@ -195,3 +195,11 @@ html.kid .tn-note { color: var(--blue); }
 .along-chord.now { background: var(--amber); border-color: var(--amber); color: #fff; }
 .intro-gen { margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--line); }
 .ai-note { margin: 6px 0; padding: 8px 12px; background: #f6efe2; border-radius: 10px; } .ai-note:empty { display: none; }
+/* Kiểm tra thu âm: live level (bar) against the chosen floor (line) */
+.lvl { position: relative; height: 14px; margin: 10px 0; border-radius: 7px; background: var(--line); overflow: hidden; }
+.lvl i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: var(--green, #2f9e62); transition: width 60ms linear; }
+.lvl b { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--red, #c0392b); left: 0; }
+.chkres { margin: 6px 0; padding-left: 18px; }
+/* Cú's song card */
+#aiOut code.pat { font: 600 15px/1.4 ui-monospace, Menlo, Consolas, monospace; background: var(--paper, #f6f1e7); padding: 2px 6px; border-radius: 6px; white-space: normal; }
+#aiOut ol { margin: 4px 0 8px; padding-left: 22px; }

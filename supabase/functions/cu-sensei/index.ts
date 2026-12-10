@@ -4,6 +4,7 @@
 //   { action: "key-info" }                               -> { provider, last4, own, canUseShared, gemini }
 //   { action: "key-set", provider, key }                 -> checks the key with the provider, stores it encrypted
 //   { action: "key-clear" }                              -> forgets the family's key
+//   { action: "guitar-song", task: "song"|"tag", ... }   -> Guitar AI Tutor's song card / bulk tags (guitar-song.ts)
 // Which key answers: the family's own key if it saved one; else the shared key (ANTHROPIC_API_KEY) only for accounts
 // listed in OWNER_EMAILS (comma list; "*" or unset = everyone, as in 0.2.0); else 402 need-key.
 // Secrets: ANTHROPIC_API_KEY, OWNER_EMAILS, AI_KEYS_SECRET (needed for own keys), CU_SENSEI_MODEL, CU_SENSEI_DAILY_LIMIT,
@@ -12,6 +13,8 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import { clean, messages, system, tidy } from "./prompt.ts";
 import { ask, checkKey, DEFAULT_MODEL, geminiEnabled, isProvider, ProviderError, type Provider } from "./providers.ts";
 import { last4, open, plausibleKey, seal } from "./keys.ts";
+import { cleanSong } from "./guitar-song.ts";
+import { guitarSong } from "./guitar-song-ai.ts";
 
 const env = (k: string) => Deno.env.get(k) || "";
 const SHARED_KEY = env("ANTHROPIC_API_KEY");
@@ -72,10 +75,10 @@ Deno.serve(async (req) => {
     if (error) return json(500, { error: "store" }, h);
     return json(200, { ok: true, provider, last4: last4(key) }, h);
   }
-  if (action !== "ask") return json(400, { error: "bad-input" }, h);
+  if (action !== "ask" && action !== "guitar-song") return json(400, { error: "bad-input" }, h);
 
-  let input;
-  try { input = clean(body); } catch (_) { return json(400, { error: "bad-input" }, h); }
+  let input, song;
+  try { if (action === "ask") input = clean(body); else song = cleanSong(body); } catch (_) { return json(400, { error: "bad-input" }, h); }
 
   let use: { provider: Provider; key: string; owner: "family" | "shared" } | null = null;
   try { const k = await ownKey(userId); if (k) use = { provider: k.provider, key: k.key, owner: "family" }; }
@@ -87,6 +90,17 @@ Deno.serve(async (req) => {
   if (limErr) return json(500, { error: "limit" }, h);
   if (used === -1) return json(429, { error: "daily-limit" }, h);
 
+  if (song) {
+    try {
+      const r = await guitarSong(use.provider, use.key, MODEL[use.provider], song);
+      return json(200, { ...r, provider: use.provider, keyOwner: use.owner }, h);
+    } catch (e) {
+      const code = e instanceof ProviderError ? e.code : "upstream";
+      console.error("cu-sensei guitar-song", use.provider, use.owner, e instanceof Error ? e.message : String(e));
+      return json(code === "bad-key" ? 402 : code === "rate" ? 503 : 502, { error: code === "bad-key" ? "bad-key" : "ai" }, h);
+    }
+  }
+  input = input!;
   try {
     const a = await ask(use.provider, use.key, MODEL[use.provider], system(input.mode, input.context), messages(input));
     if (a.refused) return json(200, { reply: "", refused: true, model: a.model }, h);
