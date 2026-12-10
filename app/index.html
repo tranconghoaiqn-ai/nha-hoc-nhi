@@ -30,6 +30,16 @@
         <button class="btn primary" type="submit">Lưu mã PIN</button>
       </form>
     </div>
+    <div id="welcomeJoin" class="card" hidden>
+      <h3>Đã dùng Nhà Học Nhí trên máy khác?</h3>
+      <p class="muted small">Đăng nhập tài khoản gia đình để lấy hồ sơ các bé và mã PIN về máy này. Khuôn mặt không đi theo: ba mẹ dạy Cú lại trên máy này.</p>
+      <form id="joinForm" class="stack">
+        <input id="joinEmail" type="email" placeholder="Email" autocomplete="username" required>
+        <input id="joinPass" type="password" placeholder="Mật khẩu" autocomplete="current-password" required>
+        <p id="joinErr" class="err small" hidden></p>
+        <button class="btn" type="submit">Đăng nhập và lấy hồ sơ</button>
+      </form>
+    </div>
     <div id="welcomeKid" class="card" hidden>
       <h3>Bước 2: Thêm bé đầu tiên</h3>
       <div id="welcomeForm"></div>
@@ -108,6 +118,15 @@
   </div>
 </div>
 
+<div id="parentScan" class="overlay" role="dialog" aria-modal="true" aria-labelledby="psTitle">
+  <div class="card big stack">
+    <h3 id="psTitle">Ba mẹ nhìn vào camera nhé</h3>
+    <div class="face-cam big"><video id="psVideo" muted playsinline></video></div>
+    <p id="psSay" class="center small" aria-live="polite"></p>
+    <div class="row center"><button id="psPin" class="btn">🔢 Nhập PIN</button><button id="psClose" class="btn">Huỷ</button></div>
+  </div>
+</div>
+
 <div id="grownPick" class="overlay">
   <div class="card big">
     <h3>Ba mẹ chơi gì?</h3>
@@ -159,7 +178,7 @@
     </div>
     <div class="card">
       <h3>🦉 Cú Sensei và tài khoản gia đình</h3>
-      <p class="small muted">Đăng nhập bằng tài khoản gia đình của Cờ Nhí để Cú Sensei trả lời bằng AI (Claude). Cú chỉ nhận tuổi và tóm tắt tiến độ, không nhận tên, ảnh hay khuôn mặt của bé. Không có mạng thì Cú dùng gợi ý có sẵn.</p>
+      <p class="small muted">Đăng nhập bằng tài khoản gia đình của Cờ Nhí để đồng bộ hồ sơ các bé giữa các máy (xem tiến độ từ điện thoại của ba mẹ) và để Cú Sensei trả lời bằng AI (Claude). Cú chỉ nhận tuổi và tóm tắt tiến độ, không nhận tên, ảnh hay khuôn mặt của bé. Không có mạng thì Cú dùng gợi ý có sẵn.</p>
       <form id="acctForm" class="stack">
         <input id="acctEmail" type="email" placeholder="Email" autocomplete="username" required>
         <input id="acctPass" type="password" placeholder="Mật khẩu" autocomplete="current-password" required>
@@ -167,6 +186,11 @@
         <button class="btn" type="submit">Đăng nhập</button>
       </form>
       <div id="acctOut" class="row" hidden><span id="acctWho"></span><button id="acctOutBtn" class="btn small" type="button">Đăng xuất</button></div>
+      <div id="syncBox" class="stack" hidden>
+        <label class="check"><input id="syncOn" type="checkbox"><span>Đồng bộ hồ sơ các bé giữa các máy (tên, tuổi, trò được chơi, giờ chơi, tiến độ). Khuôn mặt không bao giờ rời khỏi máy.</span></label>
+        <div class="row"><span id="syncNote" class="small muted"></span><button id="syncNow" class="btn small" type="button">🔄 Đồng bộ ngay</button></div>
+        <button id="syncWipe" class="btn small danger" type="button">Xoá bản đồng bộ trên máy chủ</button>
+      </div>
       <label class="check"><input id="aiOn" type="checkbox"><span>Cho Cú Sensei dùng AI</span></label>
       <p id="acctNote" class="small muted"></p>
       <div id="keyBox" class="stack" hidden>
@@ -260,6 +284,7 @@
 <script src="js/game/pinpad.js"></script>
 <script src="js/game/link.js"></script>
 <script src="js/game/account.js"></script>
+<script src="js/game/sync.js"></script>
 <script src="js/game/face-store.js"></script>
 <script src="js/game/face-cam.js"></script>
 <script src="js/game/face-ui.js"></script>

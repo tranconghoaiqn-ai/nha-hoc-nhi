@@ -205,9 +205,112 @@ const Family = (() => {
     const c = child(f, id); return c && c.kidPin ? "code" : "parent";
   }
 
+  /* ---------- sync between devices (the family account) ----------
+     Faces never leave the device: faceAt, faceConsent and the child on screen (cur) stay local.
+     Merging is three-way against the copy both sides last agreed on (base): whoever changed a thing since then wins,
+     and when both changed it this device wins. Play time adds up what each side counted since base. */
+  const LOCAL_ONLY = ["cur", "faceConsent"];
+  const SHARED = ["pin", "login", "ai", "terms", "knownGames"];
+  const clone = o => o == null ? o : JSON.parse(JSON.stringify(o));
+  const same = (a, b) => JSON.stringify(a === undefined ? null : a) === JSON.stringify(b === undefined ? null : b);
+  /* what goes to the cloud */
+  function forCloud(f) {
+    const o = clone(f);
+    for (const k of LOCAL_ONLY) delete o[k];
+    for (const c of o.children || []) delete c.faceAt;
+    for (const p of o.parents || []) delete p.faceAt;
+    return o;
+  }
+  const strip = c => { if (!c) return c; const o = clone(c); delete o.faceAt; return o; };
+  const pick3 = (l, r, b) => same(l, b) ? clone(r) : clone(l);
+  /* local: this device; remote: the cloud copy; base: the last copy both agreed on (null the first time).
+     Returns { fam, remap } where remap maps a child id made on this device to the id of the same-named child already in the
+     cloud (two devices that added "Bin" before syncing), so the caller can move that child's face. */
+  function merge(local, remote, base) {
+    local = repair(clone(local)); remote = remote ? repair(clone(remote)) : null;
+    if (!remote) return { fam: local, remap: {} };
+    base = base ? repair(clone(base)) : null;
+    const remap = {};
+    /* first time: a child made here with the same name as one in the cloud is that child */
+    if (!base) for (const c of local.children) {
+      const r = remote.children.find(x => norm(x.name) === norm(c.name));
+      if (r && r.id !== c.id && !local.children.some(x => x.id === r.id)) remap[c.id] = r.id;
+    }
+    const ren = id => remap[id] || id;
+    if (Object.keys(remap).length) {
+      for (const c of local.children) c.id = ren(c.id);
+      for (const k of ["usage", "extra"]) for (const id of Object.keys(local[k])) if (remap[id]) { local[k][remap[id]] = local[k][id]; delete local[k][id]; }
+      for (const g of Object.keys(local.summaries)) for (const id of Object.keys(local.summaries[g])) if (remap[id]) { local.summaries[g][remap[id]] = Object.assign(local.summaries[g][id], { childId: remap[id] }); delete local.summaries[g][id]; }
+      for (const e of local.log) e.child = ren(e.child);
+      if (local.cur) local.cur = ren(local.cur);
+    }
+    const out = clone(local);
+    const L = id => local.children.find(c => c.id === id), R = id => remote.children.find(c => c.id === id), B = id => base && base.children.find(c => c.id === id);
+    const ids = local.children.map(c => c.id); for (const c of remote.children) if (!ids.includes(c.id)) ids.push(c.id);
+    out.children = [];
+    for (const id of ids) {
+      const l = L(id), r = R(id), b = B(id);
+      let m;
+      if (!b) m = base ? l || r : r || l;                      // new on one side; the first time, the cloud's copy of a child wins
+      else if (!l) m = same(strip(r), strip(b)) ? null : r;   // deleted here, unless changed there since
+      else if (!r) m = same(strip(l), strip(b)) ? null : l;   // deleted there, unless changed here since
+      else m = same(strip(l), strip(b)) ? r : l;
+      if (!m) continue;
+      m = clone(m); m.faceAt = l ? l.faceAt || 0 : 0;
+      out.children.push(m);
+    }
+    if (out.children.length > MAX_CHILDREN) out.children.length = MAX_CHILDREN;
+    const keep = new Set(out.children.map(c => c.id));
+    /* family settings and the PIN; the first time, the family already in the cloud wins */
+    for (const k of SHARED) out[k] = base ? pick3(local[k], remote[k], base[k]) : clone(remote[k] != null ? remote[k] : local[k]);
+    /* grown-ups: names follow the same rule; faces stay here */
+    const pids = local.parents.map(p => p.id); for (const p of remote.parents) if (!pids.includes(p.id)) pids.push(p.id);
+    out.parents = [];
+    for (const id of pids) {
+      const l = local.parents.find(p => p.id === id), r = remote.parents.find(p => p.id === id), b = base && base.parents.find(p => p.id === id);
+      const strp = p => p && { id: p.id, name: p.name };
+      let m;
+      if (!b) m = l || r; else if (!l) m = same(strp(r), strp(b)) ? null : r; else if (!r) m = same(strp(l), strp(b)) ? null : l; else m = same(strp(l), strp(b)) ? r : l;
+      if (m) out.parents.push({ id: m.id, name: m.name, faceAt: l ? l.faceAt || 0 : 0 });
+    }
+    out.parents = out.parents.slice(0, MAX_PARENTS);
+    /* play time: base + what each side added since */
+    out.usage = {};
+    for (const id of keep) {
+      const lu = local.usage[id] || {}, ru = remote.usage[id] || {}, bu = (base && base.usage[id]) || {};
+      const days = new Set([...Object.keys(lu), ...Object.keys(ru)]), u = {};
+      for (const d of days) { const bb = bu[d] || 0; const v = bb + Math.max(0, (lu[d] || 0) - bb) + Math.max(0, (ru[d] || 0) - bb); if (v) u[d] = v; }
+      const last = Object.keys(u).sort().slice(-60); for (const d of Object.keys(u)) if (!last.includes(d)) delete u[d];
+      if (Object.keys(u).length) out.usage[id] = u;
+    }
+    /* extra time granted today: the later day, then the larger grant */
+    out.extra = {};
+    for (const id of keep) {
+      const a = local.extra[id], b = remote.extra[id];
+      const m = !a ? b : !b ? a : a.day !== b.day ? (a.day > b.day ? a : b) : (a.sec >= b.sec ? a : b);
+      if (m) out.extra[id] = clone(m);
+    }
+    /* summaries: the newer one */
+    out.summaries = {};
+    for (const g of new Set([...Object.keys(local.summaries), ...Object.keys(remote.summaries)])) {
+      const a = local.summaries[g] || {}, b = remote.summaries[g] || {}, o = {};
+      for (const id of new Set([...Object.keys(a), ...Object.keys(b)])) {
+        if (!keep.has(id)) continue;
+        const x = a[id], y = b[id]; o[id] = clone(!x ? y : !y ? x : (y.at || 0) > (x.at || 0) ? y : x);
+      }
+      out.summaries[g] = o;
+    }
+    /* who came in: both lists, once each, newest 100 */
+    const seen = new Set(), log = [];
+    for (const e of [...local.log, ...remote.log]) { const k = e.child + "|" + e.at + "|" + e.how; if (!seen.has(k) && keep.has(e.child)) { seen.add(k); log.push(clone(e)); } }
+    out.log = log.sort((a, b) => a.at - b.at).slice(-100);
+    if (out.cur && !keep.has(out.cur)) out.cur = null;
+    return { fam: repair(out), remap };
+  }
+
   const api = { AVATARS, LIMITS, MAX_CHILDREN, newFamily, repair, dayKey, addChild, updateChild, removeChild, child, gamesOf, addUsage, usedSec, weekSec, grant, remaining,
     cleanSummary, putSummary, summary, percent, overview, byGame, validPin, setPin, checkPin, norm,
-    AGES, LOGINS, setKidPin, checkKidPin, kidByPin, pinTaken, addParent, removeParent, parent, isParentId, MAX_PARENTS, logIn, fallbackFor, TERMS_V, agree, agreed, fromBackup };
+    AGES, LOGINS, setKidPin, checkKidPin, kidByPin, pinTaken, addParent, removeParent, parent, isParentId, MAX_PARENTS, logIn, fallbackFor, TERMS_V, agree, agreed, fromBackup, merge, forCloud };
   if (typeof module !== "undefined") module.exports = api;
   return api;
 })();

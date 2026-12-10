@@ -89,12 +89,70 @@ const FaceUI = (() => {
     Screens.openUnlock(p ? p.name : "ba mẹ");
   }
   const quietParent = () => { quietParentUntil = Date.now() + 90000; };
+
+  /* ---------- a grown-up step (parent corner, "Ba mẹ chơi", opening for a child, more time):
+     the camera looks for a parent's face first; the PIN is the fallback ("Nhập PIN", or after 15 s) ---------- */
+  const pv = $("psVideo");
+  let pgen = 0, pdone = null;
+  const psay = t => { $("psSay").textContent = t; };
+  const parentReady = () => !!FAM.faceConsent && FAM.parents.some(p => p.faceAt) && FaceCam.supported();
+  /* resolves true (a parent's face), false (use the PIN) or null (cancelled) */
+  function parentCheck(title) {
+    if (!parentReady()) return Promise.resolve(false);
+    return new Promise(async res => {
+      const my = ++pgen;
+      pdone = v => { if (my !== pgen) return; pgen++; FaceCam.stop(); try { pv.srcObject = null; } catch (e) {} $("parentScan").classList.remove("on"); pdone = null; res(v); };
+      $("psTitle").textContent = title || "Ba mẹ nhìn vào camera nhé"; psay("Đang mở camera…");
+      $("parentScan").classList.add("on");
+      let all;
+      try {
+        all = await FaceStore.all(people());
+        if (!Object.keys(all).some(Family.isParentId)) return pdone && pdone(false);
+        await FaceCam.load(); if (my !== pgen) return;
+        await FaceCam.start(pv);
+      } catch (e) { return my === pgen && pdone && pdone(false); }
+      const vote = Faces.Vote(), t0 = Date.now();
+      psay("Ba mẹ nhìn vào camera nhé…");
+      const step = async () => {
+        if (my !== pgen) return;
+        let r = null; try { r = await FaceCam.read(pv); } catch (e) {}
+        if (my !== pgen) return;
+        let v;
+        if (!r || !r.count) v = vote.push(null);
+        else if (r.count > 1) { v = vote.push(null); psay("Mỗi lần một người thôi nhé."); }
+        else if (r.small) { v = vote.push(null); psay("Lại gần thêm một chút."); }
+        else v = vote.push(Faces.decide(r.desc, all));
+        if (v.state === "known") {
+          if (Family.isParentId(v.id)) { const p = Family.parent(FAM, v.id); toast("Chào " + (p ? p.name : "ba mẹ") + " 👋"); return pdone(true); }
+          psay("Phần này dành cho ba mẹ. Ba mẹ nhìn vào camera, hoặc nhập PIN nhé."); vote.reset();
+        }
+        if (v.state === "stranger") { psay("Cú chưa nhận ra. Nhìn thẳng vào camera, hoặc nhập PIN."); vote.reset(); }
+        if (Date.now() - t0 > 15000) return pdone(false);
+        setTimeout(step, 200);
+      };
+      step();
+    });
+  }
+  $("psPin").onclick = () => pdone && pdone(false);
+  $("psClose").onclick = () => pdone && pdone(null);
+  /* a parent's face, else the PIN; true when a grown-up is here */
+  async function askParent(title, pinTitle) {
+    const f = await parentCheck(title);
+    if (f === null) return false;
+    if (f) return true;
+    const ok = await Pin.ask(pinTitle || title || undefined);
+    if (ok && FAM.pin && FaceCam.supported() && !FAM.parents.some(p => p.faceAt) && !sessionStorage.getItem("nhaHocNhi.faceTip")) {
+      sessionStorage.setItem("nhaHocNhi.faceTip", "1");
+      toast("Mẹo: dạy Cú khuôn mặt ba mẹ (Cài đặt → Khuôn mặt ba mẹ), lần sau chỉ cần nhìn camera, khỏi nhập PIN.");
+    }
+    return ok;
+  }
   $("faceStart").onclick = () => scan();
   $("faceRetry").onclick = () => scan();
   /* "Nhờ ba mẹ mở": the PIN, then the parent picks the child */
   $("kidHelp").onclick = async () => {
     stopLogin();
-    if (await Pin.ask("Ba mẹ nhập PIN để mở cho bé")) { quietParent(); Screens.openUnlock(null); } else startLogin();
+    if (await askParent("Ba mẹ mở cho bé", "Ba mẹ nhập PIN để mở cho bé")) { quietParent(); Screens.openUnlock(null); } else startLogin();
   };
   /* the child's own code: it says which child it is (codes are unique) */
   $("kidCode").onclick = async () => {
@@ -194,5 +252,5 @@ const FaceUI = (() => {
     if (FAM.login !== "tap" && hiddenAt && away > 3 * 60000 && (on("kid") || on("play"))) { if (on("play")) Play.leave(); FAM.cur = null; save(); Screens.openWho(); }
     else if (on("who")) startLogin();
   });
-  return { startLogin, scan, stopLogin, tap, openEnroll, closeEnroll, forget, forgetAll, enabled, welcome, welcomeParent, quietParent };
+  return { startLogin, scan, stopLogin, tap, openEnroll, closeEnroll, forget, forgetAll, enabled, welcome, welcomeParent, quietParent, parentCheck, askParent, parentReady };
 })();

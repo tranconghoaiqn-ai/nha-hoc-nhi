@@ -4,7 +4,7 @@ const Parent = (() => {
   let tab = "overview", gameId = CATALOG.GAMES[0].id;
   /* trusted: already unlocked by a parent's face or PIN on the who screen */
   async function open(trusted = false) {
-    if (trusted !== true && !(await Pin.ask())) return false;
+    if (trusted !== true && !(await FaceUI.askParent("Góc phụ huynh", "Nhập mã PIN của bố mẹ"))) return false;
     show("parent"); setTab(tab); return true;
   }
   function setTab(t) {
@@ -45,7 +45,7 @@ const Parent = (() => {
   }
   $("refreshBtn").onclick = async () => {
     const b = $("refreshBtn"); b.disabled = true; $("refreshNote").textContent = "Đang hỏi các game…";
-    const res = await Link.refreshAll();
+    const res = await Link.refreshAll(); await Sync.now();
     const bad = CATALOG.GAMES.filter(g => res[g.id] < 0).map(g => g.short);
     $("refreshNote").textContent = bad.length ? "Chưa mở được: " + bad.join(", ") + ". Game đó đã được cài trên trang chưa?" : "Đã cập nhật.";
     b.disabled = false; if (tab === "overview") drawOverview(); else if (tab === "games") drawGames();
@@ -151,7 +151,7 @@ const Parent = (() => {
   $("termsAgain").onchange = () => { if (!$("termsAgain").checked) return; Family.agree(FAM); save(); drawTerms(); drawAccount(); toast("Đã ghi nhận sự đồng ý."); };
   function drawAccount() {
     const u = Account.user;
-    $("acctForm").hidden = !!u; $("acctOut").hidden = !u;
+    $("acctForm").hidden = !!u; $("acctOut").hidden = !u; drawSync();
     $("acctWho").textContent = u ? "Đã đăng nhập: " + (u.email || "tài khoản gia đình") : "";
     $("aiOn").checked = FAM.ai !== false;
     $("keyBox").hidden = !u;
@@ -185,6 +185,28 @@ const Parent = (() => {
     catch (x) { er.hidden = false; er.textContent = x.message; }
   };
   $("acctOutBtn").onclick = async () => { await Account.signOut(); drawAccount(); };
+  /* sync between devices: a switch on this device, its state, and a button */
+  function drawSync() {
+    $("syncBox").hidden = !Account.user;
+    $("syncOn").checked = Sync.enabled(); $("syncNow").hidden = !Sync.enabled(); $("syncWipe").hidden = !Sync.enabled();
+    $("syncNote").textContent = Sync.status();
+  }
+  $("syncOn").onchange = async () => { const v = $("syncOn").checked; const p = Sync.setEnabled(v); drawSync(); if (v && await p) toast("Đã đồng bộ hồ sơ các bé."); drawSync(); };
+  $("syncWipe").onclick = async () => {
+    const b = $("syncWipe");
+    if (!b.dataset.sure) { b.dataset.sure = "1"; b.textContent = "Bấm lần nữa để xoá trên máy chủ"; return; }
+    delete b.dataset.sure; b.textContent = "Xoá bản đồng bộ trên máy chủ";
+    try { await Sync.wipeCloud(); toast("Đã xoá bản trên máy chủ và tắt đồng bộ ở máy này. Hồ sơ trên máy vẫn còn."); } catch (e) { toast(e.message); }
+    drawSync();
+  };
+  $("syncNow").onclick = async () => { $("syncNow").disabled = true; await Sync.now(); $("syncNow").disabled = false; drawSync(); };
+  /* news from another device: redraw what is on screen, but never under a form the parent is filling in */
+  Sync.onChange(what => {
+    if (on("parent")) {
+      if (what === "data" && !(tab === "kids" && !$("kidFormBox").hidden)) setTab(tab); else if (tab === "settings") drawSync();
+    } else if (what === "data" && on("welcome") && FAM.pin && FAM.children.length) Screens.openWho();
+    else if (what === "data" && on("who") && FAM.login === "tap") Screens.openWho();
+  });
   $("aiOn").onchange = () => { FAM.ai = $("aiOn").checked; save(); drawAccount(); };
 
   $("addKidBtn").onclick = () => { $("kidFormBox").hidden = false; Screens.childForm($("kidFormBox"), null, () => drawKids(), () => drawKids()); };
@@ -219,7 +241,7 @@ const Parent = (() => {
     $("grownPick").classList.add("on");
   }
   $("grownClose").onclick = () => $("grownPick").classList.remove("on");
-  $("grownBtn").onclick = async () => { if (await Pin.ask("Ba mẹ chơi")) grownPick(); else if (on("who")) FaceUI.startLogin(); };
+  $("grownBtn").onclick = async () => { if (await FaceUI.askParent("Ba mẹ chơi")) grownPick(); else if (on("who")) FaceUI.startLogin(); };
   $("grownClose").addEventListener("click", () => { if (on("who")) FaceUI.startLogin(); });
   return { open, setTab, drawOverview, grownPick };
 })();

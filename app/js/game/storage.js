@@ -1,9 +1,10 @@
 "use strict";
-/* The family record lives in this browser (localStorage). Cloud sync comes in a later version. */
+/* The family record lives in this browser (localStorage); with sync on (sync.js) it also goes to the family account. */
 const KEY = "nhaHocNhi.v1";
 let FAM = Family.newFamily();
 function load() { try { FAM = Family.repair(JSON.parse(localStorage.getItem(KEY))); } catch (e) { FAM = Family.newFamily(); } }
-function save() { try { localStorage.setItem(KEY, JSON.stringify(FAM)); } catch (e) { toast("Không lưu được trên máy này."); } }
+function saveLocal() { try { localStorage.setItem(KEY, JSON.stringify(FAM)); } catch (e) { toast("Không lưu được trên máy này."); } }
+function save() { saveLocal(); if (typeof Sync !== "undefined") Sync.soon(); }
 const kid = () => Family.child(FAM, FAM.cur);
 function exportBackup() {
   const blob = new Blob([JSON.stringify(FAM, null, 1)], { type: "application/json" });

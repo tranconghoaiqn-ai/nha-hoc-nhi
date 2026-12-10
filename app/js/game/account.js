@@ -62,5 +62,5 @@ const Account = (() => {
   const keyInfo = () => call({ action: "key-info" });
   const setKey = (provider, key) => call({ action: "key-set", provider, key });
   const clearKey = () => call({ action: "key-clear" });
-  return { can, signIn, signOut, ask, song, keyInfo, setKey, clearKey, get user() { return user; }, onChange: f => listeners.push(f) };
+  return { can, client: () => sb, signIn, signOut, ask, song, keyInfo, setKey, clearKey, get user() { return user; }, onChange: f => listeners.push(f) };
 })();

@@ -62,7 +62,7 @@ const Play = (() => {
   hb.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") leave(); });
   $("timeHome").onclick = leave;
   $("timeMore").onclick = async () => {
-    if (!(await Pin.ask("Bố mẹ cho thêm 15 phút?"))) return;
+    if (!(await FaceUI.askParent("Bố mẹ cho thêm 15 phút?"))) return;
     Family.grant(FAM, child.id, 15); save();
     paused = false; $("timeUp").classList.remove("on"); clock(); hello();
   };

@@ -48,8 +48,20 @@ const Screens = (() => {
   function openWelcome() {
     show("welcome");
     $("welcomePin").hidden = !!FAM.pin; $("welcomeKid").hidden = !FAM.pin;
+    $("welcomeJoin").hidden = !!FAM.pin || !Account.can;
     if (FAM.pin) childForm($("welcomeForm"), null, c => { FAM.cur = null; save(); $("welcomeForm").textContent = ""; openWho(); });
   }
+  /* a new device of a family that already syncs: sign in and bring the children, PIN and settings here */
+  $("joinForm").onsubmit = async e => {
+    e.preventDefault(); const er = $("joinErr"), b = e.submitter || $("joinForm").querySelector("button"); er.hidden = true; b.disabled = true;
+    try {
+      if (!Account.user) await Account.signIn($("joinEmail").value, $("joinPass").value);
+      $("joinPass").value = "";
+      if (await Sync.join()) { toast("Đã lấy hồ sơ " + FAM.children.length + " bé về máy này."); openWho(); }
+      else { er.hidden = false; er.textContent = "Tài khoản này chưa có hồ sơ nào được đồng bộ. Trên máy cũ, ba mẹ bật Đồng bộ trong Góc phụ huynh → Cài đặt trước nhé."; }
+    } catch (x) { er.hidden = false; er.textContent = x.message === "auth" ? "Chưa đăng nhập được." : x.message; }
+    b.disabled = false;
+  };
   $("pinForm").onsubmit = async e => {
     e.preventDefault();
     const a = $("pin1").value, b = $("pin2").value, err = $("pinErr");

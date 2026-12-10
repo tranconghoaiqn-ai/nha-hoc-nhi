@@ -11,6 +11,12 @@ https://<tài-khoản>.github.io/vuong-quoc-co-nhi/    Cờ Nhí (từ 1.4.2)
 https://<tài-khoản>.github.io/kana-nhi/             Kana Nhí (từ 0.2.1)
 ```
 
+## Bản 0.22.0: ba mẹ nhìn camera thay cho PIN; đồng bộ hồ sơ các bé giữa các máy
+
+- Nút Phụ huynh, "Ba mẹ chơi", "Nhờ ba mẹ mở cho con", "Cho thêm 15 phút": camera tìm khuôn mặt ba mẹ trước, nhận ra là vào luôn. Không nhận ra sau 15 giây, hoặc bấm "Nhập PIN", thì dùng PIN như cũ.
+- Đồng bộ hồ sơ các bé qua tài khoản gia đình (bảng Supabase `hub_family`): danh sách bé, quyền chơi, giờ chơi, tiến độ, nhật ký vào app, PIN dạng băm. Khuôn mặt không rời khỏi máy. Ba mẹ chạy SQL một lần: xem HUONG-DAN-DONG-BO.md.
+- Máy mới: "Đã dùng Nhà Học Nhí trên máy khác?" ở màn hình đầu tiên để lấy hồ sơ về.
+
 ## Bản 0.21.0: Guitar AI Tutor 0.10.0, kiểm tra thu âm và Cú soạn cách tập từng bài
 
 - **🎙 Kiểm tra thu âm** (tab Nhịp): hướng dẫn đặt điện thoại cho đàn mộc (30 đến 50 cm, micro hướng lỗ thoát âm, tai nghe có dây, tránh Bluetooth), rồi 2 giây nghe tiếng phòng và 12 cú gảy theo click. App thử mọi cách nghe, chọn cách nghe rõ nhất, đo độ trễ và lưu cho từng micro/dây cắm. Mọi bài chấm (Luyện, Đổi hợp âm, chấm nhịp tay) dùng cách nghe đã lưu.

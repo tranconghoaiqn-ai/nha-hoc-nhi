@@ -1,7 +1,7 @@
 // Face sign-in and Cú Sensei in the real hub, headless Chrome with a fake camera that shows face A (tests/e2e/faces/a.mjpeg;
 // photos from the face-api package demo, MIT). Runs the real face model (vendor/face-api) on the CPU, so it is slow (~1 min).
 // Covers: parent consent before the camera, enrolment, storage encrypted on the device only, duplicate-face warning,
-// recognition on the who screen, a face it does not know (no new profile), strict mode with the child's own code,
+// recognition on the who screen, a parent's face before the PIN, a face it does not know (no new profile), strict mode with the child's own code,
 // Cú Sensei rules and the AI path (what is sent: no name), the parent note, and a game asking Cú Sensei over the bridge.
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
@@ -181,6 +181,19 @@ test("a parent's face opens the parent menu without the PIN, then the owl waits 
   await page.eval("$('parentClose').click(); 1");
   await until("/Cú đang chờ các bé/.test($('faceSay').textContent)", 90000);
   assert.equal(await page.eval("$('unlock').classList.contains('on')"), false);
+  /* the Phụ huynh button: the camera looks for a parent's face first, no PIN */
+  await page.eval("$('parentBtn').click(); 1");
+  await until("$('parentScan').classList.contains('on')");
+  await snap("f7b-parent-scan");
+  await until("on('parent')", 60000);
+  assert.equal(await page.eval("$('pinPad').classList.contains('on') || $('parentScan').classList.contains('on')"), false, "no PIN after a parent's face");
+  assert.equal(await page.eval("FaceCam.running()"), false);
+  /* "Nhập PIN" goes to the PIN pad instead */
+  await page.eval("$('parentClose').click(); 1"); await until("on('who')");
+  await page.eval("$('parentBtn').click(); 1"); await until("$('parentScan').classList.contains('on')");
+  await page.eval("$('psPin').click(); 1"); await until("$('pinPad').classList.contains('on')");
+  assert.equal(await page.eval("$('padTitle').textContent"), "Nhập mã PIN của bố mẹ");
+  await pin("1357"); await until("on('parent')");
 });
 
 test("a face the owl does not know gets no profile; then a parent opens it or the child types their own code", { skip, timeout: 150000 }, async () => {
