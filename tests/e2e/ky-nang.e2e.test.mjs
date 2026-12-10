@@ -58,19 +58,25 @@ test("Sân Kỹ Năng is switched on for the child and opens in the hub", { skip
 
 /* plays one Cú bảo round: does every "Cú says" move; on a trick does it too when `fallForTricks` */
 async function playSimon({ fallForTricks = false } = {}) {
-  let seen = 0, tricks = 0;
+  let seen = 0, tricks = 0; const moves = [];
   while (!(await page.eval(G("document.getElementById('result').classList.contains('on')")))) {
     const cur = await page.eval(G("KN.dbg.simon && JSON.stringify(KN.dbg.simon)"));
     if (!cur) { await sleep(60); continue; }
-    const s = JSON.parse(cur); seen++;
+    const s = JSON.parse(cur); seen++; moves.push(s.move);
     if (!s.says) tricks++;
     if (s.says || fallForTricks) {
-      for (let i = 0; i < s.times; i++) { await setPose(pose(s.det)); await sleep(450); await setPose(stand()); await sleep(250); }
+      /* hold each move until Cú has counted it, then stand until Cú has seen the move end (state, not timing) */
+      for (let i = 0; i < s.times; i++) {
+        await setPose(pose(s.det));
+        await until(G(`!KN.dbg.simon || JSON.stringify(KN.dbg.simon) !== ${JSON.stringify(cur)} || (KN.dbg.hold && KN.dbg.hold.times > ${i})`), 15000);
+        await setPose(stand());
+        await until(G(`!KN.dbg.simon || JSON.stringify(KN.dbg.simon) !== ${JSON.stringify(cur)} || (KN.dbg.hold && !KN.dbg.hold.on)`), 15000);
+      }
     }
     await until(G(`!KN.dbg.simon || JSON.stringify(KN.dbg.simon) !== ${JSON.stringify(cur)}`), 15000);
     await setPose(stand());
   }
-  return { seen, tricks };
+  return { seen, tricks, moves };
 }
 
 test("Cú bảo level 1 with the camera: every move seen, 3 stars, level 2 opens, words counted", { skip, timeout: 120000 }, async () => {
@@ -86,7 +92,9 @@ test("Cú bảo level 1 with the camera: every move seen, 3 stars, level 2 opens
   assert.match(await page.eval(G("document.getElementById('resAgain').textContent")), /Cấp 2/);
   await snap("k3-simon-result");
   assert.equal(await page.eval(G("KN.K.kid().simon[1].best")), 3);
-  assert.ok(await page.eval(G("KN.K.kid().words.nose.ok")) >= 1);
+  /* the round is random: check the words of a move that was really played */
+  const w = C.move(r.moves[0]).words[0];
+  assert.ok(await page.eval(G(`KN.K.kid().words[${JSON.stringify(w)}].ok`)) >= 1, w);
   /* Cú's comment goes through the hub, without the child's name */
   await page.eval(`window.__asked = []; Account.ask = async b => { __asked.push(JSON.parse(JSON.stringify(b))); return { reply: "Mi giỏi quá! Nose là cái mũi." }; }; 1`);
   await page.eval(G("document.getElementById('resAsk').click(); 1"));

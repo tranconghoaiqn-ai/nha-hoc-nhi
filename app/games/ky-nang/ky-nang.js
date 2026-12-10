@@ -207,7 +207,7 @@
     return new Promise(resolve => {
       let done = false; const t0 = performance.now();
       const finish = ok => { if (done) return; done = true; listeners.delete(onFrame); cancelAnimationFrame(rf); $("simonManual").hidden = true; bar.style.width = "0"; resolve(ok); };
-      const h = P.holder(m.det, base, { hold: m.hold || 300, count: m.times || 1 });
+      const h = P.holder(m.det, base, { hold: m.hold || 300, count: m.times || 1 }); dbg.hold = h;
       const onFrame = (lm, t) => { if (lm && h.push(lm, t)) finish(says); };
       if (cam) listeners.add(onFrame);
       else { $("simonManual").hidden = false; $("simonDid").onclick = () => finish(says); $("simonStill").onclick = () => finish(!says); }

@@ -11,11 +11,10 @@ https://<tài-khoản>.github.io/vuong-quoc-co-nhi/    Cờ Nhí (từ 1.4.2)
 https://<tài-khoản>.github.io/kana-nhi/             Kana Nhí (từ 0.2.1)
 ```
 
-## Bản 0.23.0: Guitar AI Tutor 0.11.0, luyện đọc tiết tấu
+## Bản 0.22.1: sửa bài kiểm thử Cú bảo làm GitHub Actions đỏ
 
-- Tab Luyện có mục mới **Đọc tiết tấu**, 8 cấp mở lần lượt: nốt đen và lặng đen, nốt trắng, nốt tròn, móc đơn, lặng móc đơn, đảo phách, chấm dôi, móc kép.
-- Mỗi cấp tạo bài 4 ô nhịp 4/4 mới, vẽ nốt và dấu lặng trên dòng kẻ, ghi cách đếm dưới từng nốt ("1 và 2 và", "1 e và a"). "🔀 Bài khác" để đổi bài.
-- Gảy đàn đúng mỗi nốt (app nghe qua micro) hoặc bật "Gõ bằng tay": chạm ô lớn hoặc bấm phím cách. Nốt đang tới sáng lên theo click; xong lần chơi, từng nốt hiện xanh (đúng lúc), vàng (lệch), đỏ (sót). Đạt 85% là qua cấp.
+- Bài e2e "Cú bảo level 1 with the camera" chờ theo trạng thái trò chơi (Cú đã đếm động tác, động tác đã kết thúc) thay vì ngủ 450 ms, nên máy CI chậm không làm trượt nữa.
+- Lượt Cú bảo là ngẫu nhiên: bài kiểm thử kiểm tra từ của động tác thật sự đã chơi, không đòi luôn có "nose".
 
 ## Bản 0.22.0: ba mẹ nhìn camera thay cho PIN; đồng bộ hồ sơ các bé giữa các máy
 
