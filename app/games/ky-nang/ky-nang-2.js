@@ -104,7 +104,7 @@ const KNWave2 = h => {
       const on = (lm, t, a) => {
         if (token !== run()) return finish(0);
         const now = performance.now(), dt = last == null ? 0 : Math.min(0.25, (now - last) / 1000); last = now;
-        const ang = lm && P.angles(lm, a), m = ang ? P.match(ang, y.pose) : { score: 0 };
+        const ang = lm && P.angles(lm, a), m = ang ? P.strict(ang, y.pose) : { score: 0 };
         if (m.score >= 0.6) { acc += dt; slip = 0; } else { slip += dt; if (slip > 0.6) acc = Math.max(0, acc - dt * 0.5); }
         const p = acc / L.hold; ring(p);
         const s = Math.floor(acc); if (s > said && s <= L.hold) { said = s; $("yogaCount").textContent = s; Voice.say(num(s), "en", { rate: 1.1 }); }

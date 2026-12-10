@@ -10,7 +10,7 @@
   const FAKE = params.get("fakecam") === "1";
   let screen = "home", wave2 = null, wave3 = null;
   const dbg = {};  /* what the screen is asking for now: read by the tests' pretend camera */
-  const K = Kit.init({ source: "ky-nang", key: "kyNang.v1", course: Co, version: "0.4.0",
+  const K = Kit.init({ source: "ky-nang", key: "kyNang.v1", course: Co, version: "0.4.1",
     onHello: () => { if (screen === "home") home(); }, onPause: () => stopAll(), playing: () => screen !== "home" && screen !== "camtest" && (!wave2 || wave2.playing(screen)) && (!wave3 || wave3.playing(screen)) });
   /* no child yet (loaded hidden by the hub only to answer for summaries): a blank one that is never saved */
   const kid = () => { const k = K.kid(); return k ? Co.fix(k) : Co.newKid(); };
@@ -207,7 +207,7 @@
     return new Promise(resolve => {
       let done = false; const t0 = performance.now();
       const finish = ok => { if (done) return; done = true; listeners.delete(onFrame); cancelAnimationFrame(rf); $("simonManual").hidden = true; bar.style.width = "0"; resolve(ok); };
-      const h = P.holder(m.det, base, { hold: m.hold || 220, count: m.times || 1 });
+      const h = P.holder(m.det, base, { hold: m.hold || 300, count: m.times || 1 });
       const onFrame = (lm, t) => { if (lm && h.push(lm, t)) finish(says); };
       if (cam) listeners.add(onFrame);
       else { $("simonManual").hidden = false; $("simonDid").onclick = () => finish(says); $("simonStill").onclick = () => finish(!says); }
@@ -268,15 +268,17 @@
     if (learn) for (const m of phrases[0].moves) { slots.push(Object.assign({ start: b, end: b + m.beats, scored: false }, m)); b += m.beats; }
     for (const p of phrases) for (const m of p.moves) { slots.push(Object.assign({ start: b, end: b + m.beats, scored: true }, m)); b += m.beats; }
     const endBeat = b;
-    const dancers = [[], []];  /* best score per slot for each dancer */
+    const dancers = [[], []];  /* best (held) score per slot for each dancer */
+    const holds = [[], []];
     const worst = {}; let lastPop = -1, curSlot = -1, nPeople = 0;
     if (cam) stops.push(Motion.on((poses, t, aspect) => {
       const ps = P.byX(poses).slice(0, 2); nPeople = Math.max(nPeople, ps.length);
       const bt = Beat.pos(), si = slots.findIndex(s => s.scored && bt >= s.start + 0.35 && bt < s.end + 0.4);
       const colors = ps.map((lm, pi) => {
         const ang = P.angles(lm, aspect); if (!ang || si < 0) return {};
-        const want = C.POSES[slots[si].pose], m = P.match(ang, want);
-        dancers[pi][si] = Math.max(dancers[pi][si] || 0, m.score);
+        const want = C.POSES[slots[si].pose], m = P.poseScore(ang, slots[si].pose, C.POSES);
+        const hs = holds[pi][si] || (holds[pi][si] = P.sustain(300));
+        dancers[pi][si] = hs.push(t, m.score);
         if (pi === 0 && m.score < 0.6 && m.worst) worst[m.worst + (m.off < 0 ? "-" : "+")] = (worst[m.worst + (m.off < 0 ? "-" : "+")] || 0) + 1;
         const c = {}; for (const s of P.SEGS) if (want[s] != null && ang[s] != null) c[s] = segColor(P.diff(ang[s], want[s])); return c;
       });
@@ -560,7 +562,7 @@
     $("testInstall").hidden = a !== "downloadable";
     report();
   }
-  function report() { $("testReport").value = JSON.stringify(Object.assign({ app: "ky-nang 0.4.0", ua: navigator.userAgent, screen: window.screen.width + "x" + window.screen.height }, testInfo), null, 1); }
+  function report() { $("testReport").value = JSON.stringify(Object.assign({ app: "ky-nang 0.4.1", ua: navigator.userAgent, screen: window.screen.width + "x" + window.screen.height }, testInfo), null, 1); }
   $("testCopy").onclick = () => { const t = $("testReport"); t.select(); try { navigator.clipboard.writeText(t.value); toast("Đã chép"); } catch (e) { document.execCommand("copy"); } };
 
   const RENDER = { home, simonHome, simon, danceHome, dance, kitchen, recipe, pretend, cook, words, camtest };

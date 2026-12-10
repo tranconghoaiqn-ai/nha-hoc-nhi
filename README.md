@@ -11,6 +11,13 @@ https://<tài-khoản>.github.io/vuong-quoc-co-nhi/    Cờ Nhí (từ 1.4.2)
 https://<tài-khoản>.github.io/kana-nhi/             Kana Nhí (từ 0.2.1)
 ```
 
+## Bản 0.19.1: Cú nhận diện động tác chặt hơn
+
+- Nhảy cùng Cú và Yoga: mỗi phần tay phải đúng (lệch quá 15 độ là bắt đầu trừ điểm, lệch 42 độ là sai), và tay sai nhiều nhất quyết định phần lớn điểm, nên một tay đúng không bù được tay kia sai. Tay Cú không nhìn thấy cũng tính là sai.
+- Con làm rõ ràng một động tác KHÁC (ví dụ đứng yên hay dang thẳng tay khi Cú bảo "Flap!") thì chỉ được nửa điểm, không được sao.
+- Phải giữ động tác khoảng 0,3 giây mới tính, một khung hình may mắn không còn được điểm.
+- Cú bảo: không còn nhận nhầm giữa các động tác (tay lên đầu khác giơ tay cao, tay trên bụng khác vỗ tay, co một chân khác ngồi xổm, tay lên mũi khác tay lên tai...), và phải giữ 0,3 giây.
+
 ## Bản 0.19.0: Sân Kỹ Năng chạy tốt hơn trên máy thật
 
 - Khung camera đổi theo hình của máy: máy dựng đứng (như Z Fold) cho khung cao, không còn bị cắt hình và khung xương nằm đúng lên người con.

@@ -38,10 +38,11 @@ test("every Simon Says move is seen on a child doing it, and not on a child stan
   }
   assert.ok(!P.detect(pose("rightUp"), "leftUp", base) && !P.detect(pose("leftLeg"), "rightLeg", base), "left and right are not mixed up");
 });
-test("holding a move: counted after 220 ms, 'jump three times' needs three jumps", () => {
+test("holding a move: counted after 300 ms, 'jump three times' needs three jumps", () => {
   const h = P.holder("handsUp", base); let t = 0;
   assert.equal(h.push(pose("handsUp"), t), false); t += 100;
   assert.equal(h.push(pose("handsUp"), t), false); t += 150;
+  assert.equal(h.push(pose("handsUp"), t), false); t += 60;
   assert.equal(h.push(pose("handsUp"), t), true);
   const j = P.holder("jump", base, { hold: 60, count: 3 }); t = 0; let done = false;
   for (let k = 0; k < 3; k++) { for (let i = 0; i < 4; i++) { done = j.push(pose("jump"), t += 40); } for (let i = 0; i < 5; i++) j.push(stand(), t += 40); }

@@ -87,6 +87,47 @@ const PoseCore = (() => {
     return { score: sum / w, worst, off: ((off + 540) % 360) - 180, worstD };
   }
 
+  /* the strict check used for scoring (dance, yoga): a segment within `ok` degrees is right, at `tol` degrees or more
+     it is wrong; an arm Cú asks for but cannot see counts as wrong; the score is 30% the average and 70% the WORST
+     arm, so one arm in the wrong place cannot be made up by the others. */
+  function strict(got, want, { ok = 15, tol = 42, legs = 0.5 } = {}) {
+    if (!got || !want) return { score: 0, worst: null, off: 0 };
+    let sum = 0, w = 0, minArm = 1, worst = null, worstD = -1, off = 0;
+    for (const s of SEGS) {
+      if (want[s] == null) continue;
+      const k = ARM.has(s) ? 1 : legs;
+      if (got[s] == null) { if (ARM.has(s)) { minArm = 0; w += k; if (worstD < 180) { worstD = 180; worst = s; off = 0; } } continue; }
+      const d = diff(got[s], want[s]), c = d <= ok ? 1 : Math.max(0, 1 - (d - ok) / (tol - ok));
+      sum += k * c; w += k; if (ARM.has(s)) minArm = Math.min(minArm, c);
+      if (k * d > worstD) { worstD = k * d; worst = s; off = got[s] - want[s]; }
+    }
+    if (!w) return { score: 0, worst: null, off: 0 };
+    return { score: 0.3 * (sum / w) + 0.7 * minArm, worst, off: ((off + 540) % 360) - 180, worstD };
+  }
+  /* scoring one frame against the pose Cú asks for, among the other poses of the game: when the child is clearly
+     doing ANOTHER pose (it fits better by 0.1 or more), the frame gets only half: no mixing up wings and standing. */
+  function poseScore(got, wantId, poses, o) {
+    const m = strict(got, poses[wantId], o);
+    if (m.score <= 0) return m;
+    let other = 0, otherId = null;
+    for (const id in poses) { if (id === wantId) continue; const s = strict(got, poses[id], o).score; if (s > other) { other = s; otherId = id; } }
+    if (other >= m.score + 0.1) return Object.assign({}, m, { score: m.score * 0.5, like: otherId });
+    return m;
+  }
+  /* a pose counts only when it is HELD: the score of a slot is the best, over the slot, of the lowest score inside a
+     `ms` window (one lucky frame no longer counts) */
+  function sustain(ms = 300) {
+    let buf = [], best = 0;
+    return {
+      push(t, s) {
+        buf.push({ t, s }); while (buf.length && t - buf[0].t > ms) buf.shift();
+        if (buf.length >= 2 && t - buf[0].t >= ms * 0.7) best = Math.max(best, Math.min(...buf.map(x => x.s)));
+        return best;
+      },
+      get best() { return best; }
+    };
+  }
+
   /* a full set of 33 landmarks (screen coordinates) built from segment angles: draws the stick figure and makes the
      poses the tests and the camera check feed in. cx, cy = middle of the hips, T = torso length, all 0..1. */
   function fromAngles(spec, { cx = 0.5, cy = 0.55, T = 0.22, aspect = 1, lean = 0, jump = 0 } = {}) {
@@ -130,27 +171,31 @@ const PoseCore = (() => {
   const hand = (f, side) => side === "L" ? [I.wrL, I.ixL] : [I.wrR, I.ixR];
   const handNear = (f, side, target, r) => hand(f, side).some(h => near(f, h, target, r));
   const above = (f, a, b, m = 0) => seen(f.P[a], 0.3) && f.P[a].y < f.P[b].y - m * f.T;
+  const clapHigh = f => near(f, I.wrL, I.wrR, 0.3) && f.P[I.wrL].y < f.hipM.y - 0.55 * f.T && f.P[I.wrR].y < f.hipM.y - 0.55 * f.T;
   const DETECT = {
-    handsUp: f => above(f, I.wrL, I.nose, 0.15) && above(f, I.wrR, I.nose, 0.15),
+    /* both hands high over the head (hands ON the head is "head", not this) and the elbows up too */
+    handsUp: f => above(f, I.wrL, I.nose, 0.45) && above(f, I.wrR, I.nose, 0.45) && above(f, I.elL, I.shL, 0.1) && above(f, I.elR, I.shR, 0.1),
     leftUp: f => above(f, I.wrL, I.nose, 0.1) && !above(f, I.wrR, I.shR, 0),
     rightUp: f => above(f, I.wrR, I.nose, 0.1) && !above(f, I.wrL, I.shL, 0),
-    nose: f => handNear(f, "L", I.nose, 0.36) || handNear(f, "R", I.nose, 0.36),
+    nose: f => (handNear(f, "L", I.nose, 0.32) || handNear(f, "R", I.nose, 0.32)) && !DETECT.ears(f),
     head: f => {
       const top = { x: f.P[I.nose].x, y: f.P[I.nose].y - 0.38 * f.T };
       return [I.wrL, I.wrR, I.ixL, I.ixR].some(h => seen(f.P[h], 0.3) && Math.hypot(f.P[h].x - top.x, f.P[h].y - top.y) / f.T < 0.42) && !DETECT.nose(f);
     },
     ears: f => handNear(f, "L", I.earL, 0.3) && handNear(f, "R", I.earR, 0.3),
     shoulders: f => (handNear(f, "L", I.shL, 0.38) || handNear(f, "L", I.shR, 0.38)) && (handNear(f, "R", I.shR, 0.38) || handNear(f, "R", I.shL, 0.38)),
-    tummy: f => { const c = mid(f.shM, f.hipM); c.y = f.hipM.y - 0.3 * f.T; return [I.wrL, I.wrR].every(h => seen(f.P[h], 0.3) && Math.hypot(f.P[h].x - c.x, f.P[h].y - c.y) / f.T < 0.45); },
+    tummy: f => { const c = mid(f.shM, f.hipM); c.y = f.hipM.y - 0.3 * f.T; return [I.wrL, I.wrR].every(h => seen(f.P[h], 0.3) && Math.hypot(f.P[h].x - c.x, f.P[h].y - c.y) / f.T < 0.45) && !clapHigh(f) && !DETECT.hips(f); },
     knees: f => handNear(f, "L", I.knL, 0.42) || handNear(f, "R", I.knR, 0.42) || handNear(f, "L", I.knR, 0.42) || handNear(f, "R", I.knL, 0.42),
     toes: f => [I.wrL, I.wrR].some(h => seen(f.P[h], 0.3) && (near(f, h, I.anL, 0.5) || near(f, h, I.anR, 0.5))),
-    clap: f => near(f, I.wrL, I.wrR, 0.3) && f.P[I.wrL].y < f.hipM.y,
+    /* hands together in front, higher than the tummy (hands together ON the tummy is "tummy") */
+    clap: f => clapHigh(f),
     armsOut: f => [[I.wrL, I.shL], [I.wrR, I.shR]].every(([w, s]) => seen(f.P[w], 0.3) && Math.abs(f.P[w].y - f.P[s].y) < 0.32 * f.T) && n(f, I.wrL, I.wrR) > 2.0,
-    hips: f => [[I.wrL, I.hipL], [I.wrR, I.hipR]].every(([w, h]) => seen(f.P[w], 0.3) && n(f, w, h) < 0.42) && n(f, I.elL, I.elR) > f.shW + 0.35,
+    hips: (f, b) => [[I.wrL, I.hipL], [I.wrR, I.hipR]].every(([w, h]) => seen(f.P[w], 0.3) && n(f, w, h) < 0.42) && n(f, I.elL, I.elR) > f.shW + 0.35 && !DETECT.turn(f, b),
     oneLeg: f => seen(f.P[I.anL], 0.3) && seen(f.P[I.anR], 0.3) && Math.abs(f.P[I.anL].y - f.P[I.anR].y) > 0.28 * f.T,
     leftLeg: f => DETECT.oneLeg(f) && f.P[I.anL].y < f.P[I.anR].y,
     rightLeg: f => DETECT.oneLeg(f) && f.P[I.anR].y < f.P[I.anL].y,
-    squat: (f, b) => { const th = ((f.P[I.knL].y + f.P[I.knR].y) / 2 - f.hipM.y) / f.T; return th < (b ? b.thigh : 0.85) * 0.55 || (b && (f.hipM.y - b.hipY) / b.T > 0.4); },
+    /* BOTH knees bent (one knee up is standing on one leg) */
+    squat: (f, b) => { const th = (Math.max(f.P[I.knL].y, f.P[I.knR].y) - f.hipM.y) / f.T; return !DETECT.oneLeg(f) && (th < (b ? b.thigh : 0.85) * 0.55 || (!!b && (f.hipM.y - b.hipY) / b.T > 0.4)); },
     jump: (f, b) => !!b && (b.hipY - f.hipM.y) / b.T > 0.14,
     turn: (f, b) => (b ? f.shW < b.shW * 0.45 : f.shW < 0.3) || !seen(f.P[I.nose], 0.35)
   };
@@ -161,7 +206,7 @@ const PoseCore = (() => {
   }
   /* a move counts when it is seen for `hold` ms. events: pushes frames, says when the move is done.
      count = how many separate times (for "jump 3 times", "clap 2 times"); a time ends when the move is not seen for 120 ms */
-  function holder(id, base, { hold = 220, count = 1 } = {}) {
+  function holder(id, base, { hold = 300, count = 1 } = {}) {
     let since = null, gone = null, times = 0, up = false;
     return {
       push(lm, t) {
@@ -204,7 +249,7 @@ const PoseCore = (() => {
     const way = ARM.has(worst) ? (off < 0 ? "giơ cao hơn" : "hạ thấp hơn") : (Math.abs(off) > 0 ? "giống Cú hơn" : "");
     return part[0].toUpperCase() + part.slice(1) + " " + side + " " + way + " nhé";
   }
-  const api = { I, SEG, SEGS, frame, wholeBody, frameHint, angles, match, diff, fromAngles, mirror, calibrate, detect, DETECT, holder, waver, counter, byX, tip };
+  const api = { I, SEG, SEGS, frame, wholeBody, frameHint, angles, match, strict, poseScore, sustain, diff, fromAngles, mirror, calibrate, detect, DETECT, holder, waver, counter, byX, tip };
   if (typeof module !== "undefined") module.exports = api;
   return api;
 })();
