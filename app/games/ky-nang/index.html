@@ -22,12 +22,14 @@
     <div class="txt"><b>Cú Sensei gợi ý</b><div id="coachText"></div></div>
     <div class="row"><button id="coachGo" class="btn primary"></button></div>
   </div>
+  <div id="closet" class="closet"><b>Trang phục của con</b><div id="closetRow" class="closet-row"></div></div>
   <h3 class="group">🤸 Vận động · Move</h3>
   <div class="programs">
     <button class="prog" data-go="simonHome" style="--c:#2f9e62"><span class="ico">🦉</span><b>Cú bảo</b><span class="en">Simon Says</span><span class="small muted">Nghe tiếng Anh rồi làm theo</span><span class="small prog-stat" id="statSimon"></span></button>
     <button class="prog" data-go="danceHome" style="--c:#c8323c"><span class="ico">💃</span><b>Nhảy cùng Cú</b><span class="en">Dance with Cú</span><span class="small muted">Nhảy theo Cú, học từ qua lời hô</span><span class="small prog-stat" id="statDance"></span></button>
     <button class="prog" data-go="yogaHome" style="--c:#7a4fc9"><span class="ico">🧘</span><b>Yoga thú</b><span class="en">Animal Yoga</span><span class="small muted">Làm con vật, giữ thăng bằng, hít thở</span><span class="small prog-stat" id="statYoga"></span></button>
     <button class="prog" data-go="moveHome" style="--c:#0f8a8a"><span class="ico">🏅</span><b>Thử thách vận động</b><span class="en">Move Challenge</span><span class="small muted">Bật nhảy, ngồi xổm, đếm bằng tiếng Anh</span><span class="small prog-stat" id="statMove"></span></button>
+    <button class="prog" data-go="popHome" style="--c:#e53935"><span class="ico">🎈</span><b>Đập bong bóng</b><span class="en">Balloon Pop</span><span class="small muted">Chạm tay làm nổ bóng, học màu và số</span><span class="small prog-stat" id="statPop"></span></button>
   </div>
   <h3 class="group">🏡 Kỹ năng sống · Life skills</h3>
   <div class="programs">
@@ -53,6 +55,25 @@
     <button id="toCamTest" class="btn small">🔧 Thử camera và giọng nói</button>
   </div>
   <p class="small muted">Camera chỉ dùng ngay trên máy này để Cú nhìn động tác: hình ảnh không lưu và không gửi đi đâu.</p>
+</section>
+
+<!-- Đập bong bóng -->
+<section id="popHome" class="screen">
+  <div class="head"><button class="btn small back" data-go="home">← Về</button><h2>🎈 Đập bong bóng · Balloon Pop</h2></div>
+  <p>Bong bóng bay lên trong khung camera. <b>Chạm tay</b> vào bóng để làm nổ! Lùi xa để Cú thấy cả hai tay.</p>
+  <div id="popLevels" class="levels"></div>
+</section>
+<section id="pop" class="screen stage-screen">
+  <div class="head"><button class="btn small" data-go="popHome">← Dừng</button><h2 id="popTitle"></h2><span id="popTime" class="pill"></span></div>
+  <div class="stagewrap">
+    <div class="cam" id="popCam"><video id="popVideo" playsinline muted></video><canvas id="popCanvas" width="640" height="480"></canvas><canvas id="popBalloons" class="balloons" width="640" height="480"></canvas><div id="popFlash" class="flash"></div></div>
+    <div class="side">
+      <div id="popCard" class="cmd"><span class="ico">🎈</span><b class="en">Pop the balloons!</b><span class="vi small">Làm nổ bong bóng!</span></div>
+      <div class="bigscore"><b id="popScore">0</b><span id="popWord" class="small"></span></div>
+      <div id="popBubble" class="bubble"></div>
+      <div id="popManual" class="row" hidden><button id="popTap" class="btn">Không có camera: chạm vào bóng trên màn hình</button></div>
+    </div>
+  </div>
 </section>
 
 <!-- Cú bảo -->
@@ -433,6 +454,7 @@
 <script src="kn-content.js"></script>
 <script src="kn-content2.js"></script>
 <script src="kn-content3.js"></script>
+<script src="kn-pop.js"></script>
 <script src="kn-course.js"></script>
 <script src="../kit/course.js"></script>
 <script src="../kit/kit.js"></script>
@@ -441,6 +463,8 @@
 <script src="beat.js"></script>
 <script src="ky-nang-2.js"></script>
 <script src="ky-nang-3.js"></script>
+<script src="fx.js"></script>
+<script src="ky-nang-4.js"></script>
 <script src="ky-nang.js"></script>
 </body>
 </html>

@@ -56,7 +56,7 @@ before(async () => {
 after(async () => { if (br) await br.close(); if (srv) srv.close(); });
 
 test("home shows the three groups with the six new programs", { skip, timeout: 30000 }, async () => {
-  assert.equal(await g("document.querySelectorAll('#home .prog').length"), 16);
+  assert.equal(await g("document.querySelectorAll('#home .prog').length"), 17);
   assert.match(await g("document.getElementById('statChores').textContent"), /Hôm nay 0\/3/);
   await snap("k10-ky-nang-home-2");
 });

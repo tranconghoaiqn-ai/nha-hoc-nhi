@@ -8,10 +8,10 @@
   const C = KNContent, Co = KNCourse, P = PoseCore;
   const params = new URLSearchParams(location.search);
   const FAKE = params.get("fakecam") === "1";
-  let screen = "home", wave2 = null, wave3 = null;
+  let screen = "home", wave2 = null, wave3 = null, wave4 = null;
   const dbg = {};  /* what the screen is asking for now: read by the tests' pretend camera */
-  const K = Kit.init({ source: "ky-nang", key: "kyNang.v1", course: Co, version: "0.4.1",
-    onHello: () => { if (screen === "home") home(); }, onPause: () => stopAll(), playing: () => screen !== "home" && screen !== "camtest" && (!wave2 || wave2.playing(screen)) && (!wave3 || wave3.playing(screen)) });
+  const K = Kit.init({ source: "ky-nang", key: "kyNang.v1", course: Co, version: "0.5.0",
+    onHello: () => { if (screen === "home") home(); }, onPause: () => stopAll(), playing: () => screen !== "home" && screen !== "camtest" && (!wave2 || wave2.playing(screen)) && (!wave3 || wave3.playing(screen)) && (!wave4 || wave4.playing(screen)) });
   /* no child yet (loaded hidden by the hub only to answer for summaries): a blank one that is never saved */
   const kid = () => { const k = K.kid(); return k ? Co.fix(k) : Co.newKid(); };
   const opts = () => K.DB.opts || (K.DB.opts = {});
@@ -50,6 +50,9 @@
     if (FAKE) { Motion.startFake(); return true; }
     if (note) note("Cú đang mở mắt… (lần đầu cần tải khoảng 20 MB, hãy chờ một chút)");
     const token = run;
+    /* while the seeing part loads: Cú putting on glasses, a moving bar and the seconds */
+    const load = el("div", "camload"); load.append(el("span", "owl", "🦉"), el("b", null, "Cú đang đeo kính…"), el("i", "bar"), el("span", "small", ""));
+    box.append(load); const t0 = Date.now(), iv = setInterval(() => { load.lastChild.textContent = Math.round((Date.now() - t0) / 1000) + " giây"; }, 500);
     try {
       await Motion.start($(video), { poses }); if (token !== run) { Motion.stop(); return false; }
       fitBox(box); return true;
@@ -59,6 +62,7 @@
       toast(e.message === "denied" ? "Chưa được phép dùng camera: chơi bằng nút bấm nhé" : e.message === "load" ? "Không tải được bộ nhìn động tác: chơi bằng nút bấm nhé" : "Máy không có camera: chơi bằng nút bấm nhé");
       return false;
     }
+    finally { clearInterval(iv); load.remove(); }
   }
   /* the camera box takes the shape of the picture (a phone held upright gives a tall picture), so nothing is cut off
      and the skeleton sits on the child */
@@ -81,6 +85,29 @@
       }
       return false;
     } finally { hint.remove(); }
+  }
+  /* ---------- costumes: drawn on the child in every camera game (fx.js); the bird dance puts wings on ---------- */
+  let costumeOver = null;
+  const costumeNow = () => { const k = kid(), id = k.costume || "crown"; return FX.opened(id, k.stars) ? id : "crown"; };
+  Motion.decorate = (g, lm, Wd, H) => FX.dress(g, lm, Wd, H, costumeOver || costumeNow());
+  function closet(k) {
+    const row = $("closetRow"); if (!row) return; row.textContent = "";
+    for (const c of FX.COSTUMES) {
+      const ok = FX.opened(c.id, k.stars), on = (k.costume || "crown") === c.id;
+      const b = el("button", "dress" + (ok ? "" : " lock") + (on ? " on" : "")); b.dataset.costume = c.id;
+      b.append(el("span", "ico", c.emoji), el("span", "small", ok ? c.name : "🔒 " + c.need + " ⭐"));
+      b.title = c.name;
+      b.onclick = () => { if (!ok) { toast("Thêm " + (c.need - k.stars) + " ⭐ nữa để mở " + c.name.toLowerCase()); return; } k.costume = c.id; K.save(); FX.sfx("whoosh"); closet(k); };
+      row.append(b);
+    }
+  }
+  /* the seeing part (21 MB) loads quietly while the child looks at the home screen, so the first game starts at once */
+  let preloaded = false;
+  function preload() {
+    if (preloaded || FAKE || opts().noCam || !K.kid() || typeof Motion.load !== "function") return;
+    preloaded = true; let started = false;
+    const t = setTimeout(() => { if (document.visibilityState !== "visible") { preloaded = false; return; } started = true; Motion.load(1).catch(() => { preloaded = false; }); }, 1500);
+    stops.push(() => { clearTimeout(t); if (!started) preloaded = false; });
   }
   const bubble = (id, text, tone = "") => { const b = $(id); b.className = "bubble " + tone; b.textContent = ""; b.append(el("span", "owl", "🦉"), el("span", "words", text)); };
   function flash(id, text) { const f = $(id); f.textContent = text; f.classList.add("on"); later(() => f.classList.remove("on"), 700); }
@@ -116,7 +143,8 @@
     $("statDance").textContent = ph ? ph + " đoạn nhảy 2 sao" : "Chưa nhảy";
     const cooked = C.RECIPES.filter(r => k.cook[r.id] && k.cook[r.id].cooked).length;
     $("statCook").textContent = cooked ? "Đã nấu " + cooked + "/" + C.RECIPES.length + " món" : "Chưa nấu món nào";
-    if (wave2) wave2.stats(k); if (wave3) wave3.stats(k);
+    if (wave2) wave2.stats(k); if (wave3) wave3.stats(k); if (wave4) wave4.stats(k);
+    closet(k); preload();
     $("statWords").textContent = "Thuộc " + Co.learnedList(k).length + " · đang học " + Co.heardList(k).length + " từ";
     const r = Co.recommend(k);
     $("coachText").textContent = r.why;
@@ -164,6 +192,7 @@
       const frames = []; const f = lm => { if (lm) frames.push(lm); }; listeners.add(f);
       await sleep(1300); listeners.delete(f); if (token !== run) return;
       base = P.calibrate(frames, aspect);
+      await FX.countdown($("simonCam"), { alive: () => token === run }); if (token !== run) return;
     } else say("Cú nói, con làm theo rồi bấm nút nhé.");
     const round = C.simonRound(L.lv), results = [];
     const paint = () => { dots.textContent = round.map((_, i) => i < results.length ? (results[i].ok ? "🟢" : "🔴") : "⚪").join(""); };
@@ -186,9 +215,9 @@
       if (token !== run) return;
       results.push({ move: m.id, says: item.says, ok }); paint(); dbg.simon = null;
       card.classList.add(ok ? "ok" : "no");
-      if (ok) { Voice.good(); flash("simonFlash", item.says ? "⭐" : "😎"); say(item.says ? "Great job!" : "Giỏi quá! Cú không nói \"Cú says\" nên con đứng yên là đúng!", "good"); await Voice.say(item.says ? "Great job!" : "Good listening!", "en"); }
-      else if (item.says) { Voice.bad(); say("Cú chưa thấy. Lần sau con làm: " + m.vi, "bad"); await Voice.say("Let's try. " + m.en, "en"); }
-      else { Voice.bad(); flash("simonFlash", "🙊"); say("Ối! Cú không nói \"Cú says\" mà!", "bad"); await Voice.say("Oops! I didn't say Cú says!", "en"); }
+      if (ok) { FX.sfx("ding"); if (item.says) { FX.hands($("simonCam"), latest); FX.cheer($("simonCam"), "Great! Giỏi lắm!"); } else FX.cheer($("simonCam"), "😎 Không bị lừa!", "calm"); say(item.says ? "Great job!" : "Giỏi quá! Cú không nói \"Cú says\" nên con đứng yên là đúng!", "good"); await Voice.say(item.says ? "Great job!" : "Good listening!", "en"); }
+      else if (item.says) { FX.sfx("miss"); say("Cú chưa thấy. Lần sau con làm: " + m.vi, "bad"); await Voice.say("Let's try. " + m.en, "en"); }
+      else { FX.sfx("miss"); FX.cheer($("simonCam"), "🙊 Oops!", "bad"); say("Ối! Cú không nói \"Cú says\" mà!", "bad"); await Voice.say("Oops! I didn't say Cú says!", "en"); }
       await sleep(350);
     }
     if (token !== run) return;
@@ -270,9 +299,11 @@
     const endBeat = b;
     const dancers = [[], []];  /* best (held) score per slot for each dancer */
     const holds = [[], []];
-    const worst = {}; let lastPop = -1, curSlot = -1, nPeople = 0;
+    const worst = {}; let lastPop = -1, curSlot = -1, nPeople = 0, combo = 0, lastPose = null;
+    const camBox = $("danceCam");
+    stops.push(() => { costumeOver = null; FX.big(camBox, null); });
     if (cam) stops.push(Motion.on((poses, t, aspect) => {
-      const ps = P.byX(poses).slice(0, 2); nPeople = Math.max(nPeople, ps.length);
+      const ps = P.byX(poses).slice(0, 2); nPeople = Math.max(nPeople, ps.length); lastPose = ps[0] || null;
       const bt = Beat.pos(), si = slots.findIndex(s => s.scored && bt >= s.start + 0.35 && bt < s.end + 0.4);
       const colors = ps.map((lm, pi) => {
         const ang = P.angles(lm, aspect); if (!ang || si < 0) return {};
@@ -295,17 +326,25 @@
         const bt = Beat.pos();
         const dotsOn = bt < 0 ? -1 : Math.floor(bt) % 8;
         beatsBox.querySelectorAll("i").forEach((x, i) => x.classList.toggle("on", i === dotsOn));
-        if (bt < 0) { $("danceCall").textContent = String(Math.ceil(-bt)); drawFigure(fig, C.POSES.stand, "Ready?"); }
+        if (bt < 0) { $("danceCall").textContent = String(Math.ceil(-bt)); drawFigure(fig, C.POSES.stand, "Ready?"); FX.big(camBox, Math.ceil(-bt)); } else FX.big(camBox, null);
         const si = slots.findIndex(s => bt >= s.start && bt < s.end);
         if (si >= 0) {
           const s = slots[si], prev = si > 0 ? C.POSES[slots[si - 1].pose] : C.POSES.stand;
           drawFigure(fig, lerpPose(prev, C.POSES[s.pose], Math.min(1, (bt - s.start) / 0.45)), s.scored ? (learn ? "Your turn!" : "") : "Watch Cú!");
           dbg.pose = s.pose;
-          if (si !== curSlot) { if (learn && s.scored && (curSlot < 0 || !slots[curSlot].scored)) say("Tới lượt con! Your turn!", "good"); curSlot = si; $("danceCall").textContent = s.call; Voice.cancel(); Voice.say(s.call, "en", { rate: 1.05 }); words.push(...s.words); }
+          if (si !== curSlot) { costumeOver = s.words.some(w => w === "bird" || w === "fly") ? "wings" : null; if (learn && s.scored && (curSlot < 0 || !slots[curSlot].scored)) say("Tới lượt con! Your turn!", "good"); curSlot = si; $("danceCall").textContent = s.call; Voice.cancel(); Voice.say(s.call, "en", { rate: 1.05 }); words.push(...s.words); }
         }
         /* a pop for the slot that just ended */
         const ended = slots.findIndex(s => s.scored && bt >= s.end + 0.4 && bt < s.end + 1.2);
-        if (cam && ended >= 0 && ended !== lastPop) { lastPop = ended; const sc = dancers[0][ended] || 0; flash("danceFlash", sc >= 0.78 ? "⭐" : sc >= 0.6 ? "👍" : "💪"); }
+        if (cam && ended >= 0 && ended !== lastPop) {
+          lastPop = ended; const sc = dancers[0][ended] || 0; flash("danceFlash", sc >= 0.78 ? "⭐" : sc >= 0.6 ? "👍" : "💪");
+          /* a hit: confetti from the hands, a sound, and a combo when hits come one after another */
+          if (sc >= 0.6) {
+            combo++; FX.hands(camBox, lastPose, { n: sc >= 0.78 ? 18 : 10 }); FX.sfx(combo >= 3 ? "combo" : "ding");
+            if (combo >= 3) FX.cheer(camBox, "Combo x" + combo + "!", combo >= 6 ? "big" : ""); else if (sc >= 0.78) FX.cheer(camBox, "Perfect!");
+          } else { if (combo >= 3) FX.cheer(camBox, "💪 Again!", "calm"); combo = 0; }
+          dbg.combo = combo;
+        }
         $("danceScore").textContent = "";
         if (cam) dancers.slice(0, Math.max(1, nPeople)).forEach((ds, i) => { const sc = slots.map((s, j) => s.scored ? ds[j] || 0 : null).filter((x, j) => x != null && slots[j].end + 0.4 <= bt); const avg = sc.length ? sc.reduce((a, x) => a + x, 0) / sc.length : 0; $("danceScore").append(el("span", null, (nPeople > 1 ? "Bạn " + (i + 1) + ": " : "") + Math.round(avg * 100))); });
         if (bt >= endBeat + 0.6) return resolve();
@@ -574,6 +613,10 @@
       wave3 = KNWave3({ K, dbg, guide, camOn, bubble, flash, result, later, sleep, until, kid, opts, allOpen, W, sayWord, stops, go, drawFigure, holdBtn: wave2.holdBtn, run: () => run });
       Object.assign(RENDER, wave3.screens);
     }
+  }
+  if (typeof KNWave4 === "function") {
+    wave4 = KNWave4({ K, dbg, guide, camOn, bubble, flash, result, later, sleep, until, kid, opts, allOpen, W, sayWord, stops, go, run: () => run });
+    Object.assign(RENDER, wave4.screens);
   }
   Voice.muted = !!opts().mute; Beat.mute = !!opts().mute;
   window.KN = { go, K, dbg, get screen() { return screen; }, next };

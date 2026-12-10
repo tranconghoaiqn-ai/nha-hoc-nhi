@@ -11,6 +11,15 @@ https://<tài-khoản>.github.io/vuong-quoc-co-nhi/    Cờ Nhí (từ 1.4.2)
 https://<tài-khoản>.github.io/kana-nhi/             Kana Nhí (từ 0.2.1)
 ```
 
+## Bản 0.24.0: Sân Kỹ Năng 0.5.0, game vận động vui hơn
+
+- Phản hồi ngay trên khung camera: pháo giấy bắn ra từ tay bé, chữ to "Great! Giỏi lắm!", tiếng "ting", "bốp" tự tạo (không cần tệp âm thanh), đếm ngược 3-2-1 to giữa khung trước Cú bảo, Nhảy, Thử thách.
+- Nhảy cùng Cú có combo: đúng liên tiếp 3 nhịp trở lên hiện "Combo x3!"; đoạn chim bay tự mặc cánh cho bé.
+- Trang phục ảo vẽ lên người bé trong mọi game có camera: vương miện, tai mèo (3 sao), tai thỏ (6), nón phù thủy (10), áo choàng siêu nhân (15), cánh chim (20). Sao không bị trừ. Chọn ở trang chủ Sân Kỹ Năng.
+- Trò mới **Đập bong bóng** (nhóm Vận động, 3 cấp): bóng bay lên trong khung camera, bé chạm tay làm nổ; cấp 2 Cú gọi màu ("Pop the red one!"), cấp 3 gọi số. Không có camera thì chạm bóng trên màn hình.
+- Cú nhún nhảy khi nói, nhảy cẫng khi bé làm đúng, lắc đầu khi bé bị lừa. Khi tải bộ nhìn lần đầu có Cú "đeo kính", thanh chạy và số giây; bộ nhìn được tải sẵn ngầm khi bé ở trang chủ Sân Kỹ Năng.
+- Máy bật "giảm chuyển động" thì không có pháo giấy và hiệu ứng nhún.
+
 ## Bản 0.23.1: sửa lỗi Cú AI trong Guitar AI Tutor (0.11.1)
 
 - Guitar mở từ "Ba mẹ chơi" trước đây không gọi được Cú AI. Lỗi ảnh hưởng thẻ "Cú soạn cách tập bài", nút "Cú tìm hợp âm trên mạng rồi soạn", "Cú xếp bài" và "Hỏi Cú cách tập bài này". Các nút này luôn báo chưa đăng nhập, dù gia đình đã đăng nhập và đã bật Cú AI. Nguyên nhân là `Account` và `FAM` khai báo bằng `const`/`let` nên không nằm trên `window`, khung game không thấy được.

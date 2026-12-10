@@ -360,7 +360,7 @@ const KNWave3 = h => {
     const cam = await camOn("clapVideo", { poses: 1, note: say }); if (token !== run()) return;
     const claps = []; let was = false;
     $("clapTap").hidden = cam; $("clapTap").onpointerdown = e => { e.preventDefault(); claps.push(Beat.pos()); flash("clapFlash", "👏"); };
-    if (cam) stops.push(Motion.on((poses, t, a) => { const lm = poses[0]; Motion.draw($("clapCanvas"), lm ? [lm] : []); const on = !!lm && P.detect(lm, "clap"); if (on && !was) { claps.push(Beat.pos()); flash("clapFlash", "👏"); } was = on; }));
+    if (cam) stops.push(Motion.on((poses, t, a) => { const lm = poses[0]; Motion.draw($("clapCanvas"), lm ? [lm] : []); const on = !!lm && P.detect(lm, "clap"); if (on && !was) { claps.push(Beat.pos()); flash("clapFlash", "👏"); FX.hands($("clapCam"), lm, { n: 8, power: 0.6 }); } was = on; }));
     say(cam ? "Vỗ tay mỗi khi nghe tiếng trống: one, two, three, four!" : "Không có camera: bấm nút 👏 theo nhịp nhé!");
     await Voice.say("Clap to the beat!", "en"); if (token !== run()) return;
     Beat.start(bpm, 0, 4); dbg.clap = { bpm };

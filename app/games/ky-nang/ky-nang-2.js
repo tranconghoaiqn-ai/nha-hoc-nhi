@@ -75,7 +75,7 @@ const KNWave2 = h => {
       else held = await new Promise(res => { $("yogaManual").hidden = false; $("yogaDid").onclick = () => { $("yogaManual").hidden = true; res(null); }; stops.push(() => res(null)); });
       if (token !== run()) return;
       results.push({ id, held }); paint(); dbg.yoga = null;
-      if (held == null || held >= 1) { Voice.good(); flash("yogaFlash", "⭐"); say("Giỏi quá! " + C.WORDS[y.words[0]].en + "!", "good"); await Voice.say("Great! You are a " + C.WORDS[y.words[0]].en + "!", "en"); }
+      if (held == null || held >= 1) { FX.sfx("ding"); FX.hands($("yogaCam"), st.latest, { n: 22 }); FX.cheer($("yogaCam"), "Great " + C.WORDS[y.words[0]].en + "!"); flash("yogaFlash", "⭐"); say("Giỏi quá! " + C.WORDS[y.words[0]].en + "!", "good"); await Voice.say("Great! You are a " + C.WORDS[y.words[0]].en + "!", "en"); }
       else { say("Gần được rồi! Lần sau giữ lâu hơn chút nhé.", "bad"); await Voice.say("Good try!", "en"); }
       await sleep(300);
     }
@@ -138,12 +138,13 @@ const KNWave2 = h => {
     $("moveNum").textContent = "0"; $("moveWord").textContent = ""; $("moveBar").style.width = "0"; $("moveManual").hidden = true;
     const st = await camera("moveVideo", "moveCanvas", say, token); if (!st) return;
     say(st.cam ? "Sẵn sàng chưa? Ready?" : "Không có camera: ba mẹ bấm " + (ch.kind === "hold" ? "\"Ngã rồi\" khi con ngã nhé." : "+1 mỗi lần con làm nhé."));
-    for (const n of [3, 2, 1]) { if (token !== run()) return; $("moveNum").textContent = n; Voice.tick(); Voice.say(num(n), "en"); await sleep(900); }
+    for (const n of [3, 2, 1]) { if (token !== run()) return; $("moveNum").textContent = n; FX.big($("moveCam"), n); FX.sfx("tick"); Voice.say(num(n), "en"); await sleep(900); }
+    FX.big($("moveCam"), null);
     if (token !== run()) return;
     $("moveNum").textContent = "0"; Voice.say("Go!", "en"); flash("moveFlash", "🏁");
     dbg.move = { det: ch.det, kind: ch.kind };
     let value = 0; const t0 = performance.now();
-    const show = v => { if (v === value) return; value = v; $("moveNum").textContent = v; if (ch.kind === "count") { $("moveWord").textContent = num(v); if (v <= 20) Voice.say(num(v), "en", { rate: 1.25 }); else Voice.tick(); if (m && v === m.best + 1) flash("moveFlash", "🏆"); } };
+    const show = v => { if (v === value) return; value = v; $("moveNum").textContent = v; if (ch.kind === "count") { $("moveWord").textContent = num(v); if (v > 0) { FX.sfx("pop"); FX.burst($("moveCam"), 0.5, 0.25, { n: 10, power: 0.7 }); if (v % 5 === 0) FX.cheer($("moveCam"), v + "! Great!"); } if (v <= 20) Voice.say(num(v), "en", { rate: 1.25 }); else Voice.tick(); if (m && v === m.best + 1) flash("moveFlash", "🏆"); } };
     await new Promise(resolve => {
       let end = false; const fin = () => { if (end) return; end = true; resolve(); };
       if (ch.kind === "count") {

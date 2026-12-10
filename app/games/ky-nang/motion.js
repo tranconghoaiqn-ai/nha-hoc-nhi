@@ -93,7 +93,10 @@ const Motion = (() => {
         g.beginPath(); g.moveTo(A.x * W, A.y * H); g.lineTo(B.x * W, B.y * H); g.stroke();
       }
       const nose = lm[0]; if (nose) { g.fillStyle = base; g.beginPath(); g.arc(nose.x * W, nose.y * H, W / 60, 0, 7); g.fill(); }
+      if (api.decorate) try { api.decorate(g, lm, W, H, pi); } catch (e) { console.error(e); }
     });
   }
-  return { start, stop, on, draw, startFake, feed, stats, get running() { return running; }, get fake() { return fake; }, aspect, load };
+  /* decorate(g, lm, W, H, personIndex): drawn over each skeleton (the costumes of fx.js) */
+  const api = { start, stop, on, draw, startFake, feed, stats, get running() { return running; }, get fake() { return fake; }, aspect, load, decorate: null };
+  return api;
 })();

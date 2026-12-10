@@ -49,13 +49,16 @@ before(async () => {
     const A = (o) => PoseCore.fromAngles({}, Object.assign({ aspect: 4 / 3, T: 0.22 }, o));
     setInterval(() => { let lm = A({});
       if (KN.dbg.clap) { const b = Beat.pos(); if (b > -0.5 && Math.abs(b - Math.round(b)) < 0.12) { lm = PoseCore.fromAngles({ aL: 30, fL: -60, aR: 30, fR: -60 }, { aspect: 4 / 3, T: 0.22 }); const I = PoseCore.I; for (const i of [I.wrL, I.wrR, 19, 20]) lm[i] = Object.assign({}, lm[i], { x: (lm[I.shL].x + lm[I.shR].x) / 2, y: lm[I.shL].y + 0.05 }); } }
+      /* balloon pop: the right hand goes to a balloon that counts */
+      const bp = KN.dbg.pop; if (bp && bp.balloons.length && window.REACH) { const b = bp.balloons.find(x => bp.target == null || x.color === bp.target || x.num === bp.target);
+        if (b) { lm = lm.slice(); for (const i of [16, 20]) lm[i] = Object.assign({}, lm[i], { x: b.x, y: b.y, visibility: 0.99 }); } }
       if (window.SHIFT) lm = lm.map(p => Object.assign({}, p, { x: p.x + window.SHIFT }));
       Motion.feed([lm]); }, 40); 1`);
 });
 after(async () => { if (br) await br.close(); if (srv) srv.close(); });
 
 test("home has the six new programs", { skip, timeout: 30000 }, async () => {
-  assert.equal(await g("document.querySelectorAll('#home .prog').length"), 16);
+  assert.equal(await g("document.querySelectorAll('#home .prog').length"), 17);
   await snap("k20-ky-nang-home-3");
 });
 
@@ -133,6 +136,30 @@ test("music: echo a tune five times; clap to the beat with the camera", { skip, 
   const hit = await g("document.getElementById('resText').textContent");
   assert.match(hit, /(1[2-6])\/16/, hit);
   await closeResult();
+});
+
+test("balloon pop: the hand pops balloons, a record, level 2 opens; costumes on the home screen", { skip, timeout: 90000 }, async () => {
+  await g("KN.go('home'); 1");
+  assert.equal(await g("document.querySelectorAll('#closetRow .dress').length"), 7);
+  assert.equal(await g("document.querySelectorAll('#closetRow .dress.lock').length"), await g("FX.COSTUMES.filter(c => c.need > KN.K.kid().stars).length"));
+  await click("#closetRow [data-costume=none]");
+  assert.equal(await g("KN.K.kid().costume"), "none");
+  await click("#closetRow [data-costume=crown]");
+  await g("KN.go('popHome'); 1");
+  assert.equal(await g("document.querySelectorAll('#popLevels .lv').length"), 3);
+  await g("KNPop.LEVELS[0].secs = 12; KNPop.LEVELS[0].every = 0.5; window.REACH = true; 1");
+  await click("#popLevels [data-level='1']");
+  await until(G("KN.dbg.pop && KN.dbg.pop.score >= 2"), 30000);
+  await snap("k28-bong-bong");
+  await resultOn();
+  await g("window.REACH = false; 1");
+  const top = await g("KN.K.kid().pop[1].top");
+  assert.ok(top >= 6, "score " + top);
+  assert.equal(await g("KN.K.kid().pop[1].best >= 2 && KNCourse.popOpen(KN.K.kid(), 2)"), true);
+  await snap("k29-bong-bong-ket-qua");
+  await closeResult();
+  await g("KN.go('home'); 1");
+  assert.match(await g("document.getElementById('statPop').textContent"), /Qua cấp 1/);
 });
 
 test("camera test: Cú tells the child where to stand", { skip, timeout: 30000 }, async () => {

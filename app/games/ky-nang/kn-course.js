@@ -11,12 +11,13 @@ const KNCourse = (() => {
   const C = typeof KNContent !== "undefined" ? KNContent : require("./kn-content.js");
   const C2 = typeof KNContent2 !== "undefined" ? KNContent2 : require("./kn-content2.js");
   const C3 = typeof KNContent3 !== "undefined" ? KNContent3 : require("./kn-content3.js");
+  const CP = typeof KNPop !== "undefined" ? KNPop : require("./kn-pop.js");
   const DAY = 864e5;
   const dayKey = (t = Date.now()) => { const d = new Date(t); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
   const newKid = (name = "") => fix({ name, sec: {}, days: [], stars: 0, words: {}, simon: {}, dance: {}, cook: {}, log: [], created: Date.now() });
   const starsOf = acc => acc >= 0.9 ? 3 : acc >= 0.7 ? 2 : acc >= 0.4 ? 1 : 0;
   const danceStars = s => s >= 0.78 ? 3 : s >= 0.6 ? 2 : s >= 0.35 ? 1 : 0;
-  function fix(k) { for (const f of ["words", "simon", "dance", "cook", "sec", "yoga", "moves", "chores", "safe", "polite", "shop", "hunt", "care", "shapes", "feel", "sci", "echo", "clap"]) if (!k[f] || typeof k[f] !== "object") k[f] = {}; if (!Array.isArray(k.days)) k.days = []; if (!Array.isArray(k.log)) k.log = []; if (!Array.isArray(k.books)) k.books = []; if (!Array.isArray(k.gallery)) k.gallery = []; k.stars = k.stars || 0; return k; }
+  function fix(k) { for (const f of ["words", "simon", "dance", "cook", "sec", "yoga", "moves", "chores", "safe", "polite", "shop", "hunt", "care", "shapes", "feel", "sci", "echo", "clap", "pop"]) if (!k[f] || typeof k[f] !== "object") k[f] = {}; if (!Array.isArray(k.days)) k.days = []; if (!Array.isArray(k.log)) k.log = []; if (!Array.isArray(k.books)) k.books = []; if (!Array.isArray(k.gallery)) k.gallery = []; k.stars = k.stars || 0; return k; }
 
   /* ---------- words ---------- */
   function word(k, key, ok = false, now = Date.now()) {
@@ -236,6 +237,17 @@ const KNCourse = (() => {
     return { stars };
   }
 
+  /* ---------- Đập bong bóng: a level opens with 2 stars on the one before; every pop of the called word teaches it ---------- */
+  const popOpen = (k, lv) => lv === 1 || ((k.pop[lv - 1] || {}).best || 0) >= 2;
+  function popDone(k, lv, score, words = [], now = Date.now()) {
+    const stars = CP.stars(lv, score), rec = levelRec(k.pop, lv);
+    rec.plays = (rec.plays || 0) + 1; rec.top = Math.max(rec.top || 0, score); bestUp(k, rec, stars);
+    for (const w of words) word(k, w, true, now);
+    word(k, "balloon", score > 0, now);
+    log(k, "pop", lv, score, now);
+    return { stars, opened: stars >= 2 && lv < CP.LEVELS.length ? lv + 1 : 0, top: rec.top };
+  }
+
   /* ---------- what Cú suggests ---------- */
   function recommend(k, now = Date.now()) {
     const today = k.log.filter(x => dayKey(x.at) === dayKey(now));
@@ -269,7 +281,7 @@ const KNCourse = (() => {
   function streak(k, now = Date.now()) { let n = 0; for (let i = 0; i < 400; i++) { if (k.days.includes(dayKey(now - i * DAY))) n++; else if (i > 0) break; } return n; }
   const TOTAL = C.SIMON.length + C.DANCES.reduce((a, d) => a + d.phrases.length + 1, 0) + C.RECIPES.length
     + C2.YLEVELS.length + C2.CHALLENGES.length + 2 + C2.SHOP.length + 1
-    + C3.HUNT.length + C3.CARE.length + C3.SHAPES.length + 1 + C3.SCI.length + C3.MLEVELS.length + 1;
+    + C3.HUNT.length + C3.CARE.length + C3.SHAPES.length + 1 + C3.SCI.length + C3.MLEVELS.length + 1 + CP.LEVELS.length;
   function doneCount(k) {
     let n = C.SIMON.filter(L => ((k.simon[L.lv] || {}).best || 0) >= 2).length;
     for (const d of C.DANCES) { const r = k.dance[d.id]; if (!r) continue; n += d.phrases.filter((_, i) => (r.ph[i] || 0) >= 2).length + (r.full >= 2 ? 1 : 0); }
@@ -286,6 +298,7 @@ const KNCourse = (() => {
     n += C3.SCI.filter(e => k.sci[e.id] && k.sci[e.id].times > 0).length;
     n += C3.MLEVELS.filter(L => ((k.echo[L.lv] || {}).best || 0) >= 2).length;
     n += (k.clap.best || 0) >= 2 ? 1 : 0;
+    n += CP.LEVELS.filter(L => ((k.pop[L.lv] || {}).best || 0) >= 2).length;
     return n;
   }
   function summary(childId, k, now = Date.now()) {
@@ -305,11 +318,11 @@ const KNCourse = (() => {
       safety: k.safe.best || 0, manners: k.polite.best || 0, shop: Object.fromEntries(Object.entries(k.shop).map(([lv, s]) => [lv, s.best])), books: k.books.length,
       hunt: Object.fromEntries(Object.entries(k.hunt).map(([lv, h]) => [lv, h.best])), care: Object.fromEntries(Object.entries(k.care).map(([id, c]) => [id, dayStreak(c.days, now)])),
       shapes: Object.fromEntries(Object.entries(k.shapes).map(([id, s]) => [id, s.best])), drawings: k.gallery.length, feelToday: (k.feel.diary || {})[dayKey(now)] || null,
-      experiments: Object.keys(k.sci), music: Object.fromEntries(Object.entries(k.echo).map(([lv, e]) => [lv, e.best])), clap: k.clap.best || 0, recent: k.log.slice(0, 5).map(x => x.p + ":" + x.what + (x.score == null ? "" : "@" + x.score)),
+      experiments: Object.keys(k.sci), music: Object.fromEntries(Object.entries(k.echo).map(([lv, e]) => [lv, e.best])), clap: k.clap.best || 0, balloons: Object.fromEntries(Object.entries(k.pop).map(([lv, e]) => [lv, e.best])), recent: k.log.slice(0, 5).map(x => x.p + ":" + x.what + (x.score == null ? "" : "@" + x.score)),
       suggestion: recommend(k, now).why };
   }
   const api = { newKid, fix, word, learned, learnedList, heardList, starsOf, danceStars, simonOpen, simonDone, simonWeak, danceOpen, fullOpen, danceDone,
-    pretendDone, cooked, yogaOpen, yogaDone, moveDone, choreDone, choreWeek, safeDone, shopOpen, shopDone, bookDone, huntOpen, huntDone, careDone, dayStreak, shapeStars, shapeDone, artSave, feelDone, feelToday, sciDone, echoOpen, echoDone, clapDone, recommend, addTime, minutes, streak, summary, context, doneCount, TOTAL, dayKey,
+    pretendDone, cooked, yogaOpen, yogaDone, moveDone, choreDone, choreWeek, safeDone, shopOpen, shopDone, bookDone, huntOpen, huntDone, careDone, dayStreak, shapeStars, shapeDone, artSave, feelDone, feelToday, sciDone, echoOpen, echoDone, clapDone, popOpen, popDone, recommend, addTime, minutes, streak, summary, context, doneCount, TOTAL, dayKey,
     open: () => true, cpuOpen: () => true };
   if (typeof module !== "undefined") module.exports = api;
   return api;
