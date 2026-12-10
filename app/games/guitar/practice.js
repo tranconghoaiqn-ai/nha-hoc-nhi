@@ -23,7 +23,7 @@ const Takes = (() => {
 
 const Runner = (() => {
   let busy = false, stopFlag = false;
-  const api = { inject: null };
+  const api = { inject: null, tap: false };
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   function planOf(ex, bpm) {
     return ex.melodic ? P.melodyPlan({ notes: ex.notes, bpm }) : P.takePlan({ slots: ex.slots, meter: ex.meter, sub: ex.sub, bpm, bars: ex.bars || 4 });
@@ -34,6 +34,7 @@ const Runner = (() => {
     const plan = planOf(ex, bpm);
     if (api.inject) { busy = true; onTick(0); await sleep(30); const x = api.inject(plan) || []; busy = false; onTick(-1);
       return { plan, res: P.grade(plan, x.hits || x, { readings: x.readings || (ex.melodic ? [] : null) }), seconds: plan.end }; }
+    if (api.tap && ex.area === "doc") return tapRun(ex, plan, onTick);
     if (!(await Mic.ensure())) return null;
     if (!GAudio.worklet) { toast("Trình duyệt này không chấm được (thiếu AudioWorklet)."); return null; }
     if (Metro.on) Metro.stop();
@@ -61,6 +62,28 @@ const Runner = (() => {
     const hits = dropClicks(GRhythm.onsets(frames, Mic.hear()).map(t => t - t0 - lat), plan, Mic.inputIsMic());
     return { plan, res: P.grade(plan, hits, { readings: ex.melodic ? P.steady(raw) : null }), seconds: plan.end };
   };
+  /* tapping instead of playing (Đọc tiết tấu, or no guitar at hand): the tap pad or the space bar, no microphone.
+     A tap is timed on the audio clock, less the output delay, so it lines up with the click as heard. */
+  async function tapRun(ex, plan, onTick) {
+    const c = GAudio.context(); if (c.state === "suspended") { try { await c.resume(); } catch (e) {} }
+    if (Metro.on) Metro.stop();
+    busy = true; stopFlag = false;
+    const t0 = c.currentTime + 0.6, vol = Math.min(DB.set.metro.vol, 0.45), taps = [], pad = $("pTapPad");
+    for (const k of plan.clicks) GAudio.click(t0 + k.t, k.accent ? 2 : 1, k.count ? DB.set.metro.vol : vol);
+    const out = (c.outputLatency || 0) + (c.baseLatency || 0);
+    const tap = () => { taps.push(c.currentTime - t0 - out); if (pad) { pad.classList.add("hit"); setTimeout(() => pad.classList.remove("hit"), 90); } };
+    const down = e => { e.preventDefault(); tap(); };
+    const key = e => { if (e.code === "Space" && !e.repeat) { e.preventDefault(); tap(); } };
+    if (pad) { pad.hidden = false; pad.addEventListener("pointerdown", down); }
+    document.addEventListener("keydown", key);
+    await new Promise(done => { const tick = () => { const now = c.currentTime - t0; if (stopFlag || now > plan.end + 0.35) return done(); onTick(now); requestAnimationFrame(tick); }; tick(); });
+    if (pad) { pad.hidden = true; pad.removeEventListener("pointerdown", down); }
+    document.removeEventListener("keydown", key);
+    busy = false; onTick(-1);
+    if (stopFlag) return null;
+    api.lastTaps = taps;
+    return { plan, res: P.grade(plan, taps), seconds: plan.end, tapped: true };
+  }
   /* a click heard through the speaker lands right on its own time (delay already taken off); where no stroke is due
      at that moment it can only be the click, so it is dropped instead of counted as an extra stroke */
   function dropClicks(hits, plan, mic) {
@@ -120,7 +143,7 @@ function lightSlot(box, ex, plan, t) {
 const Practice = (() => {
   let area = "ballad", level = 1, ex = null, bpm = 0, last = null;
   const ICON = { lock: "🔒", open: "○", pass: "✓", solid: "★" };
-  const areas = () => P.STYLES.map(s => ({ id: s.id, name: s.name })).concat({ id: "scale", name: "Âm giai" }, { id: "tech", name: "Kỹ thuật" }, { id: "chord", name: "Hợp âm sạch" }).concat(DB.prog.kid ? [{ id: "nhi", name: "Người mới" }] : []);
+  const areas = () => P.STYLES.map(s => ({ id: s.id, name: s.name })).concat({ id: "scale", name: "Âm giai" }, { id: "tech", name: "Kỹ thuật" }, { id: "chord", name: "Hợp âm sạch" }, { id: "doc", name: "Đọc tiết tấu" }).concat(DB.prog.kid ? [{ id: "nhi", name: "Người mới" }] : []);
   function drawAreas() {
     const box = $("pAreas"); box.textContent = "";
     for (const a of areas()) {
@@ -141,7 +164,7 @@ const Practice = (() => {
       box.append(b);
     }
   }
-  function lockWhy(m) { const need = area === "scale" ? [m - 1] : { 2: [1], 4: [3], 5: [2, 4] }[m] || []; return "qua cấp " + need.join(", ") + " trước"; }
+  function lockWhy(m) { const need = area === "scale" || area === "doc" ? [m - 1] : { 2: [1], 4: [3], 5: [2, 4] }[m] || []; return "qua cấp " + need.join(", ") + " trước"; }
   function pick(m) {
     level = m; ex = C.exercise(prog(), area, m); bpm = ex.bpm; last = null;
     drawLevels();
@@ -149,10 +172,11 @@ const Practice = (() => {
     $("pName").textContent = ex.name;
     $("pLock").hidden = st !== "lock";
     $("pRun").hidden = st === "lock";
-    $("pEditRow").hidden = ex.melodic || area === "tech";
+    $("pEditRow").hidden = ex.melodic || area === "tech" || area === "doc";
+    drawRead(null);
     $("pShape").hidden = area !== "chord"; if (area === "chord") Diagram.draw($("pShape"), ex.chord);
     $("pPattern").value = ex.melodic ? "" : ex.text;
-    $("pHow").textContent = area === "chord" ? "Bấm thế, gảy từng dây từ dây trầm nhất lên, mỗi click một dây. App nghe dây nào rè hoặc tắt." : ex.melodic ? "Mỗi click một nốt, dây:ngăn (6·5 = dây 6 ngăn 5). Chấm cả đúng lúc và đúng nốt." :
+    $("pHow").textContent = area === "doc" ? ex.about + " Gảy (hoặc gõ) đúng mỗi nốt, dấu lặng thì im. Số dưới nốt là cách đếm." : area === "chord" ? "Bấm thế, gảy từng dây từ dây trầm nhất lên, mỗi click một dây. App nghe dây nào rè hoặc tắt." : ex.melodic ? "Mỗi click một nốt, dây:ngăn (6·5 = dây 6 ngăn 5). Chấm cả đúng lúc và đúng nốt." :
       "B bass · 1–6 dây · X quạt xuống · L quạt lên · Đ chặn · P palm · S slap · - nghỉ. " + ex.meter + " phách, mỗi phách " + ex.sub + " ô.";
     $("pResult").textContent = ""; $("pComment").textContent = ""; $("pDetail").textContent = "";
     drawSlots($("pSlots"), ex, null); drawBpm();
@@ -179,7 +203,7 @@ const Practice = (() => {
     if (hubPin) { if (!(await window.parent.Pin.ask("Mở khoá cấp luyện đàn"))) return; b.dataset.sure = "1"; }
     if (b.dataset.sure !== "1") { b.dataset.sure = "1"; b.textContent = "Chạm lần nữa để mở"; setTimeout(() => { b.dataset.sure = ""; b.textContent = "🔓 Mở khoá tay (phụ huynh)"; }, 3000); return; }
     b.dataset.sure = ""; b.textContent = "🔓 Mở khoá tay (phụ huynh)";
-    for (const m of (area === "scale" ? [level - 1] : { 2: [1], 4: [3], 5: [2, 4] }[level] || [])) {
+    for (const m of (area === "scale" || area === "doc" ? [level - 1] : { 2: [1], 4: [3], 5: [2, 4] }[level] || [])) {
       const r = prog().levels[C.key(area, m)] || (prog().levels[C.key(area, m)] = { best: 0, tries: 0, passes: [], at: Date.now() });
       if (!r.passes.length) { r.passes.push(C.dayKey()); r.manual = true; }
     }
@@ -188,18 +212,36 @@ const Practice = (() => {
   async function go() {
     if (Runner.busy) { Runner.stop(); return; }
     $("pGo").textContent = "⏹ Dừng"; $("pResult").textContent = "Đếm vào 1 ô nhịp..."; $("pComment").textContent = "";
-    const plan = planCache(), out = await Runner.run(ex, bpm, t => lightSlot($("pSlots"), ex, plan, t));
+    const plan = planCache(), out = await Runner.run(ex, bpm, t => { lightSlot($("pSlots"), ex, plan, t); lightRead(plan, t); });
     $("pGo").textContent = "▶ Bắt đầu";
     if (!out) { $("pResult").textContent = ""; return; }
     finish(out);
   }
   const planCache = () => Runner.planOf(ex, bpm);
+  /* Đọc tiết tấu: the exercise on a staff; during a take the note being played lights up, after it each note
+     shows green (on time), amber (off) or red (missed) */
+  function drawRead(rows) {
+    const box = $("pRead"); box.hidden = area !== "doc"; $("pSlots").hidden = area === "doc"; Runner.tap = area === "doc" && !!DB.set.tapInput;
+    $("pTapOn").checked = !!DB.set.tapInput;
+    if (area !== "doc" || !ex || !ex.read) return;
+    $("pReadSvg").innerHTML = GRead.svg(ex.read);
+    if (!rows) return;
+    const at = {}; for (const r of rows) at[r.slot] = !r.hit ? "miss" : r.ok ? "good" : "off";
+    $("pReadSvg").querySelectorAll(".tok").forEach(g => { const k = at[+g.dataset.at]; if (k) g.classList.add(k); });
+  }
+  function lightRead(plan, t) {
+    if (area !== "doc") return;
+    const e = t >= 0 ? plan.expected.filter(x => x.t <= t + 0.02).pop() : null, k = e && t - e.t < 0.3 ? e.slot : -1;
+    $("pReadSvg").querySelectorAll(".tok").forEach(g => g.classList.toggle("now", +g.dataset.at === k));
+  }
+  $("pReadNew").onclick = () => { const r = prog().read || (prog().read = {}); r[level] = (Date.now() % 100000) + 1; save(); pick(level); };
+  $("pTapOn").onchange = e => { DB.set.tapInput = e.target.checked; save(); Runner.tap = area === "doc" && e.target.checked; };
   function finish({ plan, res, seconds }) {
     last = res; res.bpm = bpm;
     const counted = bpm >= ex.bpm;
     const r = C.record(prog(), area, level, res, { counted, seconds });
     save();
-    drawSlots($("pSlots"), ex, res.rows);
+    drawSlots($("pSlots"), ex, res.rows); drawRead(res.rows);
     $("pResult").textContent = "⭐".repeat(res.stars) + " " + res.score + "% · trúng " + res.ok + "/" + res.n + (res.avg != null ? " · lệch TB " + res.avg + " ms" : "") + (counted ? "" : " · tập chậm");
     $("pComment").textContent = "🦉 " + C.comment(res, ex) + (r.firstPass ? " Đã qua cấp! Hôm khác qua lần nữa là vững." : r.solidNow ? " Cấp này đã vững ★." : "") +
       (r.unlocked.length ? " Mở: " + r.unlocked.map(k => { const [a, m] = k.split(":"); return (areas().find(x => x.id === a) || { name: a }).name + " cấp " + m; }).join(", ") + "." : "");

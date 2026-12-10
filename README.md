@@ -11,6 +11,12 @@ https://<tài-khoản>.github.io/vuong-quoc-co-nhi/    Cờ Nhí (từ 1.4.2)
 https://<tài-khoản>.github.io/kana-nhi/             Kana Nhí (từ 0.2.1)
 ```
 
+## Bản 0.23.0: Guitar AI Tutor 0.11.0, luyện đọc tiết tấu
+
+- Tab Luyện có mục mới **Đọc tiết tấu**, 8 cấp mở lần lượt: nốt đen và lặng đen, nốt trắng, nốt tròn, móc đơn, lặng móc đơn, đảo phách, chấm dôi, móc kép.
+- Mỗi cấp tạo bài 4 ô nhịp 4/4 mới, vẽ nốt và dấu lặng trên dòng kẻ, ghi cách đếm dưới từng nốt ("1 và 2 và", "1 e và a"). "🔀 Bài khác" để đổi bài.
+- Gảy đàn đúng mỗi nốt (app nghe qua micro) hoặc bật "Gõ bằng tay": chạm ô lớn hoặc bấm phím cách. Nốt đang tới sáng lên theo click; xong lần chơi, từng nốt hiện xanh (đúng lúc), vàng (lệch), đỏ (sót). Đạt 85% là qua cấp.
+
 ## Bản 0.22.0: ba mẹ nhìn camera thay cho PIN; đồng bộ hồ sơ các bé giữa các máy
 
 - Nút Phụ huynh, "Ba mẹ chơi", "Nhờ ba mẹ mở cho con", "Cho thêm 15 phút": camera tìm khuôn mặt ba mẹ trước, nhận ra là vào luôn. Không nhận ra sau 15 giây, hoặc bấm "Nhập PIN", thì dùng PIN như cũ.

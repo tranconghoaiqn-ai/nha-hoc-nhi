@@ -28,6 +28,7 @@ globalThis.GPatterns = GPatterns; globalThis.GMusic = GMusic;
 export const GCoach = require(GUITAR + "coach.js");
 export const GTheory = require(GUITAR + "theory.js");
 export const GVary = require(GUITAR + "vary.js");
+export const GRead = require(GUITAR + "reading.js");
 export const GSheet = require(GUITAR + "sheet.js");
 export const GIntro = require(GUITAR + "intro.js");
 /* Sân Kỹ Năng (app/games/ky-nang): pose maths, content, progress */

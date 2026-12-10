@@ -9,6 +9,7 @@
    - what to practise today, and a short comment after each take. */
 const GCoach = (() => {
   const P = (typeof GPatterns !== "undefined") ? GPatterns : require("./patterns.js");
+  const RD = (typeof GRead !== "undefined") ? GRead : require("./reading.js");
   const M = (typeof GMusic !== "undefined") ? GMusic : require("./music.js");
   const T = (typeof GTheory !== "undefined") ? GTheory : require("./theory.js");
   const SH = (typeof GSheet !== "undefined") ? GSheet : require("./sheet.js");
@@ -47,14 +48,14 @@ const GCoach = (() => {
   const newProg = () => ({ placed: null, self: {}, skills: {}, levels: {}, custom: {}, days: {}, dir: null });
 
   /* ---------- levels ---------- */
-  const AREAS = () => P.STYLES.map(s => s.id).concat("scale", "tech", "chord", "nhi");
+  const AREAS = () => P.STYLES.map(s => s.id).concat("scale", "tech", "chord", "doc", "nhi");
   const key = (area, n) => area + ":" + n;
   const rec = (prog, area, n) => prog.levels[key(area, n)] || null;
   const passed = (prog, area, n) => { const r = rec(prog, area, n); return !!(r && r.passes && r.passes.length); };
   const solid = (prog, area, n) => { const r = rec(prog, area, n); return !!(r && r.passes && new Set(r.passes).size >= 2); };
   function needs(area, n) {
     if (area === "tech" || area === "chord") return [];
-    if (area === "scale" || area === "nhi") return n > 1 ? [n - 1] : [];
+    if (area === "scale" || area === "nhi" || area === "doc") return n > 1 ? [n - 1] : [];
     return { 1: [], 2: [1], 3: [], 4: [3], 5: [2, 4] }[n] || [];
   }
   function state(prog, area, n) {
@@ -78,6 +79,12 @@ const GCoach = (() => {
       if (t.melodic) return { area, n, melodic: true, name: t.name, notes: t.notes, bpm: t.bpm, meter: 4, sub: 1, kind: "bass" };
       return { area, n, melodic: false, name: t.name, kind: t.id === "rai-quat" || t.id === "rumba-xen" ? "change" : "strum", text: t.text, slots: P.parse(t.text), meter: t.meter, sub: t.sub, bpm: t.bpm, bars: 4 };
     }
+    if (area === "doc") {
+      const L = RD.LEVELS[n - 1]; if (!L) return null;
+      const seed = ((prog.read || {})[n]) || n * 101, bars = RD.make(n, { seed }), sl = RD.slots(bars);
+      return { area, n, melodic: false, name: "Đọc tiết tấu · " + L.name, kind: "time", read: bars, about: L.about, seed,
+        text: sl.join(" "), slots: sl, meter: 4, sub: 4, bpm: L.bpm, bars: 4 };
+    }
     if (area === "scale") {
       const s = P.SCALES[n - 1]; if (!s) return null;
       return { area, n, melodic: true, name: s.name, notes: s.notes, bpm: s.bpm, meter: 4, sub: 1, kind: "scale" };
@@ -88,9 +95,9 @@ const GCoach = (() => {
     return { area, n, melodic: false, name: st.name + " · " + L.name, style: st, kind: L.kind === "adv" ? "strum" : L.kind,
       text, slots: P.parse(text), meter: st.meter, sub: st.sub, bpm: Math.round(st.bpm * L.speed), bars: 4 };
   }
-  const levelName = (area, n) => area === "scale" ? (P.SCALES[n - 1] || {}).name : area === "tech" ? (P.TECH[n - 1] || {}).name : area === "chord" ? CHORDS[n - 1] : area === "nhi" ? (NHI[n - 1] || {}).name : (P.LEVELS[n - 1] || {}).name;
+  const levelName = (area, n) => area === "doc" ? (RD.LEVELS[n - 1] || {}).name : area === "scale" ? (P.SCALES[n - 1] || {}).name : area === "tech" ? (P.TECH[n - 1] || {}).name : area === "chord" ? CHORDS[n - 1] : area === "nhi" ? (NHI[n - 1] || {}).name : (P.LEVELS[n - 1] || {}).name;
   const range = n => Array.from({ length: n }, (_, i) => i + 1);
-  const levelsOf = area => area === "tech" ? range(P.TECH.length) : area === "scale" ? range(P.SCALES.length) : area === "chord" ? range(CHORDS.length) : area === "nhi" ? range(NHI.length) : [1, 2, 3, 4, 5];
+  const levelsOf = area => area === "doc" ? range(RD.LEVELS.length) : area === "tech" ? range(P.TECH.length) : area === "scale" ? range(P.SCALES.length) : area === "chord" ? range(CHORDS.length) : area === "nhi" ? range(NHI.length) : [1, 2, 3, 4, 5];
 
   /* ---------- skills ---------- */
   function skill(prog, id, value, now = Date.now()) {

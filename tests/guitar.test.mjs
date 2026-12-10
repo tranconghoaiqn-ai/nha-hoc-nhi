@@ -159,3 +159,22 @@ test("tempo of heard music: a steady 96 BPM pulse is found", () => {
   assert.ok(Math.abs(b - 96) <= 1, b);
   assert.equal(GRhythm.tempo([]), null);
 });
+
+test("rhythm reading: every level fills 4 bars of 4 beats, has its own figure, and becomes slots and counts", async () => {
+  const { GRead, GCoach } = await import("./helpers.mjs");
+  GRead.LEVELS.forEach((L, i) => {
+    const bars = GRead.make(i + 1, { seed: 42 });
+    assert.equal(bars.length, 4);
+    bars.forEach(b => assert.equal(b.reduce((a, k) => a + GRead.D[k.replace(/^r/, "")], 0), 16, L.name + ": " + b.join(" ")));
+    const sl = GRead.slots(bars); assert.equal(sl.length, 64);
+    assert.equal(sl.filter(x => x === "X").length, GRead.notes(bars).filter(n => !n.rest).length);
+    assert.match(bars.map(b => b.join(" ")).join(" | "), new RegExp("(^| )" + L.feature + "( |$)"));
+  });
+  assert.deepEqual(GRead.notes([["e", "q", "e", "h"]]).map(n => n.count), ["1", "và", "và", "3"]);
+  assert.match(GRead.svg(GRead.make(8, { seed: 3 })), /^<svg[\s\S]*data-at="0"[\s\S]*<\/svg>$/);
+  /* in the coach: area "doc", 8 levels one after another, the exercise is a 4/4 grid of 16ths */
+  const prog = GCoach.newProg(), ex = GCoach.exercise(prog, "doc", 6);
+  assert.equal(ex.meter * ex.sub * 4, ex.slots.length); assert.equal(GCoach.levelsOf("doc").length, 8);
+  assert.equal(GCoach.state(prog, "doc", 1), "open"); assert.equal(GCoach.state(prog, "doc", 2), "lock");
+  assert.match(GCoach.levelName("doc", 6), /Đảo phách/);
+});

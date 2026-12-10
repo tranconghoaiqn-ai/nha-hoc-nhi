@@ -394,6 +394,34 @@ test("0.21.0: recording check saves how to listen; Cú's song card from a title 
   await page.eval(G("Hub.song.inject = null; DB.set.songSort = ''; document.getElementById('fSort').value = ''; save(); 1"));
 });
 
+test("0.22: Đọc tiết tấu: notes on a staff with counts, graded note by note, next level opens; tap pad", { skip, timeout: 30000 }, async () => {
+  await page.eval(G("Tabs.show('luyen'); window.scrollTo(0, 0); 1"));
+  await page.eval(G("Practice.openLevel('doc', 1); 1"));
+  assert.equal(await page.eval(G("document.getElementById('pRead').hidden")), false);
+  assert.ok(await page.eval(G("document.querySelectorAll('#pReadSvg .tok').length")) >= 12);
+  assert.match(await page.eval(G("document.getElementById('pHow').textContent")), /Lặng đen/);
+  /* every note on time except the first: one red, the rest green; 1 miss of ~14 still passes */
+  await page.eval(G("Runner.inject = plan => plan.expected.slice(1).map(e => e.t + 0.01); document.getElementById('pGo').click(); 1"));
+  await until(G("document.querySelectorAll('#pReadSvg .tok.miss').length === 1"));
+  assert.ok(await page.eval(G("document.querySelectorAll('#pReadSvg .tok.good').length")) >= 10);
+  assert.equal(await page.eval(G("GCoach.state(DB.prog, 'doc', 2)")), "open");
+  /* level 6, syncopation; a new exercise from "Bài khác" */
+  await page.eval(G("Practice.openLevel('doc', 6); 1"));
+  const before = await page.eval(G("Practice.ex.text"));
+  await page.eval(G("document.getElementById('pReadNew').click(); 1"));
+  assert.notEqual(await page.eval(G("Practice.ex.text")), before);
+  await page.eval(G("document.getElementById('pName').scrollIntoView(); 1"));
+  await snap("gt25-doc-tiet-tau");
+  /* tapping: the pad shows during the take; Dừng stops it */
+  await page.eval(G("Runner.inject = null; Practice.openLevel('doc', 1); document.getElementById('pTapOn').click(); document.getElementById('pGo').click(); 1"));
+  await until(G("!document.getElementById('pTapPad').hidden"));
+  await page.eval(G("document.getElementById('pTapPad').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); 1"));
+  assert.equal(await page.eval(G("Runner.busy")), true);
+  await page.eval(G("document.getElementById('pGo').click(); 1"));
+  await until(G("!Runner.busy && document.getElementById('pTapPad').hidden"));
+  await page.eval(G("document.getElementById('pTapOn').click(); Tabs.show('today'); 1"));
+});
+
 test("song book: Excel import, a song's sheet in another key and with a capo, chords tab", { skip, timeout: 30000 }, async () => {
   const b64 = Buffer.from(sampleBook()).toString("base64");
   await page.eval(G("DB.items = []; save(); Tabs.show('songs'); Songs.drawList(); 1"));

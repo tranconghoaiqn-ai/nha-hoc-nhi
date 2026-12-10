@@ -203,3 +203,14 @@ html.kid .tn-note { color: var(--blue); }
 /* Cú's song card */
 #aiOut code.pat { font: 600 15px/1.4 ui-monospace, Menlo, Consolas, monospace; background: var(--paper, #f6f1e7); padding: 2px 6px; border-radius: 6px; white-space: normal; }
 #aiOut ol { margin: 4px 0 8px; padding-left: 22px; }
+/* Đọc tiết tấu: the staff, the lit note, results, and the tap pad */
+.read-box { margin: 6px 0 10px; }
+.read-staff { overflow-x: auto; color: var(--ink, #222); background: var(--paper, #fffaf2); border: 1px solid var(--line); border-radius: 12px; padding: 6px 4px; }
+.read-staff svg { display: block; min-width: 640px; width: 100%; height: auto; }
+.read-staff .tok.now { color: var(--blue, #2b59c3); }
+.read-staff .tok.good { color: var(--green, #2f9e62); }
+.read-staff .tok.off { color: #c98a00; }
+.read-staff .tok.miss { color: var(--red, #c0392b); }
+.read-staff .tok.rest .cnt { opacity: .55; }
+.tap-pad { display: block; width: 100%; min-height: 120px; margin: 10px 0; border: 3px dashed var(--blue, #2b59c3); border-radius: 18px; background: rgba(43,89,195,.06); font: 700 20px/1.2 inherit; color: var(--blue, #2b59c3); touch-action: manipulation; user-select: none; }
+.tap-pad.hit { background: rgba(43,89,195,.22); }
