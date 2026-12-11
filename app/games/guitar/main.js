@@ -1,7 +1,7 @@
 "use strict";
 /* Shared bits of the page: storage, tabs, toast. Inside Nhà Học Nhí (an iframe) the page leaves room for the hub's
    house button at the bottom left. */
-const VERSION = "0.11.1";
+const VERSION = "0.11.2";
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
 const KEY_BASE = "guitarAiTutor.v1";
@@ -107,9 +107,11 @@ const Tabs = (() => {
   function show(id) {
     document.querySelectorAll(".screen").forEach(s => s.classList.toggle("on", s.id === id));
     document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === id));
+    /* on a phone the tab bar scrolls: keep the chosen tab in sight */
+    const b = document.querySelector("#tabs button.on"); if (b && b.scrollIntoView) b.scrollIntoView({ block: "nearest", inline: "center" });
     (hooks[id] || []).forEach(f => f());
   }
-  $("tabs").addEventListener("click", e => { const b = e.target.closest("button[data-tab]"); if (b) show(b.dataset.tab); });
+  $("tabs").addEventListener("click", e => { const b = e.target.closest("button[data-tab]"); if (b) { show(b.dataset.tab); window.scrollTo(0, 0); } });
   const on = (id, f) => (hooks[id] = hooks[id] || []).push(f);
   const current = () => (document.querySelector(".screen.on") || {}).id;
   return { show, on, current };

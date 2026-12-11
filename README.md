@@ -11,6 +11,12 @@ https://<tài-khoản>.github.io/vuong-quoc-co-nhi/    Cờ Nhí (từ 1.4.2)
 https://<tài-khoản>.github.io/kana-nhi/             Kana Nhí (từ 0.2.1)
 ```
 
+## Bản 0.24.1: Guitar AI Tutor 0.11.2, đọc tiết tấu vào lộ trình
+
+- Lộ trình của người lớn ở thẻ Hôm nay có thêm mảng thứ 8 là "Đọc tiết tấu", nút Tập mở thẳng cấp đang mở.
+- Khi đã kiểm tra trình độ, Cú gợi ý một cấp đọc tiết tấu trong ngày. Cú gợi ý vào những ngày chẵn, và cả những hôm "Giữ nhịp" là kỹ năng yếu nhất.
+- Trên điện thoại, thanh 8 thẻ cuộn được và mờ dần ở mép phải để báo còn thẻ phía sau. Thẻ đang mở luôn được cuộn vào giữa. Bấm sang thẻ khác thì trang về đầu.
+
 ## Bản 0.24.0: Sân Kỹ Năng 0.5.0, game vận động vui hơn
 
 - Phản hồi ngay trên khung camera: pháo giấy bắn ra từ tay bé, chữ to "Great! Giỏi lắm!", tiếng "ting", "bốp" tự tạo (không cần tệp âm thanh), đếm ngược 3-2-1 to giữa khung trước Cú bảo, Nhảy, Thử thách.

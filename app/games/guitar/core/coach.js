@@ -311,6 +311,10 @@ const GCoach = (() => {
       out.push({ type: "level", area: next.area, n: next.n, title: (P.style(next.area) ? P.style(next.area).name + " · " : "") + levelName(next.area, next.n),
         why: skillV(prog, weak) != null ? "Kỹ năng " + SKILLS.find(s => s.id === weak).name.toLowerCase() + " đang thấp nhất (" + skillV(prog, weak) + "/100)." :
           next.area !== "scale" && songStyles.includes(next.area) ? "Điệu của bài anh/chị đang muốn học." : "Bắt đầu từ cấp đang mở." });
+    /* rhythm reading: the next open level, when the learner keeps time weakest or every other day while it is unfinished */
+    const docN = levelsOf("doc").find(m => state(prog, "doc", m) === "open");
+    if (docN && prog.placed && (weak === "time" || new Date(now).getDate() % 2 === 0) && !out.some(x => x.area === "doc"))
+      out.push({ type: "level", area: "doc", n: docN, title: "Đọc tiết tấu · " + levelName("doc", docN), why: "Đọc được nốt và dấu lặng thì tự tập bài mới nhanh hơn." });
     /* one song in progress: its next step */
     const songs = items.filter(i => i.kind === "song" && i.status !== "known");
     const rank = i => (i.plan && i.plan.at ? -1 - i.plan.at / 1e13 : 0) + ({ can: 0, want: 1, ok: 2 }[i.status] ?? 3) + (i.links.length ? 0 : 0.5);
@@ -356,7 +360,7 @@ const GCoach = (() => {
   function tuned(prog, seconds, now = Date.now()) { skill(prog, "tune", Math.max(40, Math.min(100, Math.round(100 - Math.max(0, seconds - 60) / 3))), now); }
   /* a quiz round: 10 questions -> % right feeds Hoà âm or Luyện tai */
   function quiz(prog, kind, right, total, now = Date.now()) { if (total) skill(prog, kind === "ear" ? "ear" : "harm", Math.round(100 * right / total), now); }
-  /* ---------- the grown-up's map: the 7 areas of the plan, each with progress and the next thing to do ---------- */
+  /* ---------- the grown-up's map: the 7 areas of the plan plus rhythm reading, each with progress and the next thing to do ---------- */
   function adultMap(prog, items = []) {
     const passedOf = (a, L) => L.filter(m => passed(prog, a, m)).length;
     const styles = P.STYLES.map(s => s.id), styleDone = styles.reduce((x, a) => x + passedOf(a, [1, 2, 3, 4, 5]), 0);
@@ -372,7 +376,8 @@ const GCoach = (() => {
       { id: "intro", name: "Intro và outro", what: "tab chấm từng nốt, đạt 85%", have: tabs.length - soloTabs.length, of: 5, go: { tab: "songs" } },
       { id: "amgiai", name: "Âm giai và thế tay", what: "5 bài âm giai + 5 thế CAGED", have: passedOf("scale", levelsOf("scale")), of: levelsOf("scale").length, go: firstOpen("scale", levelsOf("scale")) ? { area: "scale", n: firstOpen("scale", levelsOf("scale")) } : null },
       { id: "hoaam", name: "Hoà âm và luyện tai", what: "câu đố đạt 80%", have: ((skillV(prog, "harm") || 0) >= 80 ? 1 : 0) + ((skillV(prog, "ear") || 0) >= 80 ? 1 : 0), of: 2, go: { tab: "ear" } },
-      { id: "solo", name: "Solo", what: "tab bài solo đạt 85%", have: soloTabs.length, of: 3, go: { tab: "songs" } }
+      { id: "solo", name: "Solo", what: "tab bài solo đạt 85%", have: soloTabs.length, of: 3, go: { tab: "songs" } },
+      { id: "doc", name: "Đọc tiết tấu", what: "8 cấp: nốt đen, trắng, tròn, móc đơn, lặng, đảo phách, chấm dôi, móc kép", have: passedOf("doc", levelsOf("doc")), of: levelsOf("doc").length, go: firstOpen("doc", levelsOf("doc")) ? { area: "doc", n: firstOpen("doc", levelsOf("doc")) } : null }
     ];
     rows.forEach(r => { r.pct = pct(r.have, r.of); });
     return rows;

@@ -36,7 +36,9 @@ textarea { width: 100%; resize: vertical; }
 
 .top { position: sticky; top: 0; z-index: 10; background: var(--navy); color: #fff; padding: max(8px, env(safe-area-inset-top)) 14px 0; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px 18px; }
 .top h1 { padding-bottom: 8px; }
-.tabs { display: flex; gap: 2px; overflow-x: auto; }
+.tabs { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); }
+.tabs::-webkit-scrollbar { display: none; }
+.tabs button { scroll-snap-align: center; }
 .tabs button { border: 0; background: none; color: #c8cfe6; padding: 10px 14px; font-weight: 700; cursor: pointer; border-radius: 12px 12px 0 0; white-space: nowrap; }
 .tabs button.on { background: var(--paper); color: var(--ink); }
 .screen { display: none; padding: 6px max(14px, env(safe-area-inset-right)) 90px max(14px, env(safe-area-inset-left)); max-width: 1180px; margin: 0 auto; }

@@ -223,8 +223,8 @@ test("0.4.0: the 15-minute session, Hỏi Cú (rules without an account), the no
   for (let k = 0; k < 3; k++) { await page.eval(G("Practice.go(); 1")); await sleep(150); }
   await page.eval(G("Runner.inject = null; Tabs.show('today'); 1"));
   assert.match(await page.eval(G("document.getElementById('noteBook').textContent")), /quạt lên/);
-  /* the grown-up's map of the 7 areas; the 8 stages are for children only */
-  assert.equal(await page.eval(G("document.querySelectorAll('#mapList .map-row').length")), 7);
+  /* the grown-up's map of the 7 areas plus rhythm reading; the 8 stages are for children only */
+  assert.equal(await page.eval(G("document.querySelectorAll('#mapList .map-row').length")), 8);
   assert.equal(await page.eval(G("document.getElementById('stageCard').hidden")), true);
   /* speed ladder: Bolero level 3 was passed, so +5 goes above its tempo and the best tempo is kept */
   await page.eval(G("Practice.openLevel('bolero', 3); document.getElementById('pPlus').click(); document.getElementById('pPlus').click(); Runner.inject = plan => plan.expected.map(e => e.t + 0.01); document.getElementById('pGo').click(); 1"));
