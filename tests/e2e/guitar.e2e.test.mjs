@@ -659,6 +659,41 @@ test("0.18: backing band under the tab player, the beat dot flashes; the editor 
   await page.eval(G("EditUi.close(); 1"));
 });
 
+test("0.19: 🚀 Học bài này: a title only gets its sheet from the chord page (style Disco wins), the song's own accompaniment, the whole-song tab and the lesson path; a link is read when added", { skip, timeout: 60000 }, async () => {
+  await page.eval(G(`Hub.song.inject = null; Hub.sheet.inject = b => b.q === "Không có bài này" ? { error: "not-found" } : ({ site: "hopamchuan.com", url: b.url || "https://hopamchuan.com/song/1/con-dien/", title: "Con điên", artist: "Tam Hổ", style: b.url && /khac/.test(b.url) ? "Slow" : "Disco", key: "C",
+      text: "[Verse 1]\\n[C]Đời thì [Am]vẫn cứ [F]trôi mãi [G]thôi\\n[C]Người thì [Am]vẫn cứ [F]đi mãi [G]thôi\\n\\n[Chorus]\\n[F]Con điên [G]con điên [Em]ơi [Am]ơi\\n[F]Cứ thế [G]mà đi [C]thôi",
+      alts: ["https://hopamchuan.com/song/2/con-dien-khac/"] });
+    Tabs.show('songs'); document.getElementById('startQ').value = "Con điên"; document.getElementById('startGo').click(); 1`));
+  await until(G("Songs.cur && Songs.cur.tabArr && TabPlayer.score && TabPlayer.score.sections.length >= 3"), 25000);
+  assert.equal(await page.eval(G("Songs.cur.title")), "Con điên");
+  assert.deepEqual(JSON.parse(await page.eval(G("JSON.stringify(Songs.cur.styles)"))), ["Disco"]);
+  assert.match(await page.eval(G("Songs.cur.sheet")), /\[C\]Đời thì/);
+  assert.equal(await page.eval(G("Songs.cur.src.style")), "Disco");
+  assert.equal(await page.eval(G("Songs.cur.accomp.style")), "Disco");
+  assert.match(await page.eval(G("document.getElementById('arrInfo').textContent")), /Disco/);
+  assert.equal(await page.eval(G("document.getElementById('stCard').hidden")), false);
+  assert.match(await page.eval(G("document.getElementById('stHead').textContent")), /5\/6/);
+  assert.equal(await page.eval(G("document.getElementById('tlBox').hidden")), false);
+  await new Promise(r => setTimeout(r, 500));
+  await page.eval(G("document.getElementById('stCard').scrollIntoView(); 1"));
+  await snap("gt40-hoc-a-z");
+  /* another version from the search hits: its style replaces Disco */
+  await page.eval(G("[...document.querySelectorAll('#stSteps button')].find(b => /Bản khác/.test(b.textContent)).click(); 1"));
+  await until(G("Songs.cur.src.style === 'Slow'"));
+  assert.deepEqual(JSON.parse(await page.eval(G("JSON.stringify(Songs.cur.styles)"))), ["Slow rock"]);
+  /* the song book shows where each song is */
+  await page.eval(G("Songs.back(); 1"));
+  assert.match(await page.eval(G("document.getElementById('list').textContent")), /🚀 A→Z \d\/6/);
+  /* a song that the site does not have: a clear message, no made-up chords */
+  await page.eval(G("document.getElementById('startQ').value = 'Không có bài này'; document.getElementById('startGo').click(); 1"));
+  await until(G("/Không tìm thấy/.test(document.getElementById('stNote').textContent)"));
+  assert.equal(await page.eval(G("Songs.cur.sheet")), "");
+  /* a chord-page link added by hand is read at once */
+  await page.eval(G("document.getElementById('newLink').value = 'https://hopamchuan.com/song/9/con-dien/'; document.getElementById('addLink').click(); 1"));
+  await until(G("Songs.cur.sheet && Songs.cur.src && Songs.cur.src.url === 'https://hopamchuan.com/song/9/con-dien/'"));
+  await page.eval(G("Hub.sheet.inject = null; Songs.back(); 1"));
+});
+
 test("song book: Excel import, a song's sheet in another key and with a capo, chords tab", { skip, timeout: 30000 }, async () => {
   const b64 = Buffer.from(sampleBook()).toString("base64");
   await page.eval(G("DB.items = []; save(); Tabs.show('songs'); Songs.drawList(); 1"));

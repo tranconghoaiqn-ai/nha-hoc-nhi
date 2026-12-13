@@ -24,7 +24,7 @@ const Songs = (() => {
       const meta = el("div", "small muted");
       const sp = i.kind === "song" && i.plan ? GCoach.songPlan(i, DB.prog, []) : null;
       const lv = i.kind === "song" ? GCoach.songLevel(i) : null;
-      meta.textContent = [i.styles.join(", ") || (i.tag && i.tag.style ? "Cú đoán " + i.tag.style : ""), lv ? "độ khó " + lv + "/5" : "", i.ai ? "🦉 có gợi ý" : "", i.links.length ? i.links.length + " link" : "", i.sheet ? "có lời + hợp âm" : "", sp ? "lộ trình " + sp.done + "/" + sp.total : ""].filter(Boolean).join(" · ");
+      meta.textContent = [i.styles.join(", ") || (i.tag && i.tag.style ? "Cú đoán " + i.tag.style : ""), lv ? "độ khó " + lv + "/5" : "", i.ai ? "🦉 có gợi ý" : "", i.links.length ? i.links.length + " link" : "", i.sheet ? "có lời + hợp âm" : "", sp ? "lộ trình " + sp.done + "/" + sp.total : "", i.kind === "song" && typeof GStart !== "undefined" && (i.sheet || i.tab) ? "🚀 A→Z " + GStart.steps(i, { an: GCoach.songInfo(i), st: GCoach.songStyle(i) }).done + "/6" : "", i.src ? "từ " + i.src.site : ""].filter(Boolean).join(" · ");
       left.append(meta);
       r.append(left, el("span", "badge " + i.status, statusName(i.status)));
       r.onclick = () => open(i.id);
@@ -73,7 +73,7 @@ const Songs = (() => {
     $("sTitle").value = cur.title; $("sKind").value = cur.kind; $("sStatus").value = cur.status; $("sNotes").value = cur.notes; $("sSheet").value = cur.sheet; $("sBpm").value = cur.bpm || "";
     $("sSheet").hidden = !!cur.sheet; $("editSheet").textContent = cur.sheet ? "✎ Sửa" : "✓ Xong";
     $("pasteBox").hidden = true; $("alongCard").hidden = true;
-    drawStyles(); drawLinks(); drawSheet(); drawPlan(); Yt.close(); if (typeof SongAi !== "undefined") SongAi.draw(); if (typeof TabUi !== "undefined") TabUi.open(); if (typeof IntroUi !== "undefined") IntroUi.open(); if (typeof ScoreUi !== "undefined") ScoreUi.drawSong(); if (typeof ArrangeUi !== "undefined") ArrangeUi.open();
+    drawStyles(); drawLinks(); drawSheet(); drawPlan(); Yt.close(); if (typeof SongAi !== "undefined") SongAi.draw(); if (typeof TabUi !== "undefined") TabUi.open(); if (typeof IntroUi !== "undefined") IntroUi.open(); if (typeof ScoreUi !== "undefined") ScoreUi.drawSong(); if (typeof ArrangeUi !== "undefined") ArrangeUi.open(); if (typeof StartUi !== "undefined") StartUi.open();
   }
   function back() { stopScroll(); Yt.close(); cur = null; $("songView").hidden = true; $("songList").hidden = false; drawList(); }
   $("backBtn").onclick = back;

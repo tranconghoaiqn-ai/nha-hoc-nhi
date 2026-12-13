@@ -18,8 +18,14 @@ const ArrangeUi = (() => {
     if (!an) {
       /* only a title or a link: Cú finds the chords on the web first */
       busy = true; $("arrMake").disabled = true;
-      $("arrInfo").textContent = "🦉 Bài chưa có hợp âm: Cú đang tìm trên mạng (20 giây đến 1 phút)...";
-      const r = typeof SongAi !== "undefined" ? await SongAi.run(true) : null;
+      $("arrInfo").textContent = "🦉 Bài chưa có hợp âm: Cú đang tìm trang hợp âm của bài...";
+      let r = null;
+      if (typeof StartUi !== "undefined") {
+        const u = (i.links || []).find(StartUi.supported);
+        r = await StartUi.fetchSheet(i, u ? { url: u } : { q: i.title });
+        if (!r.error) toast("Đã lấy hợp âm từ " + r.page.site + ": " + r.did.join(", ") + ".");
+      }
+      if (!GCoach.songInfo(i) && typeof SongAi !== "undefined") r = await SongAi.run(true);
       busy = false; $("arrMake").disabled = false;
       an = GCoach.songInfo(i);
       if (!an) {

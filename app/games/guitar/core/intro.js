@@ -82,37 +82,63 @@ const GIntro = (() => {
     return { notes: out, sub: level === 1 ? 1 : 2 };
   }
   /* giai điệu: chord tones on the beats near the last note, scale steps between, the last note is the home note */
+  /* giai điệu kiểu fingerstyle: a short rhythm (motif) the melody keeps in every bar, on the two top strings; the
+     slots between are filled by the chord under it (bass first, then inner strings), so it sounds like a tune over its
+     chords and not a run of notes. Strong slots take chord tones near the last note, weak ones a scale step toward
+     the next; bar 3 answers bar 1 (same rhythm and shape); the last bar is the home note, then the chord ringing
+     down to its bass. */
+  const MOTIFS = { 8: [[0, 3, 4, 6], [0, 2, 3, 4, 6], [0, 2, 4, 5, 6], [0, 3, 4, 7]], 6: [[0, 2, 4], [0, 3, 4], [0, 2, 3, 4]], 4: [[0, 2], [0, 2, 3]], 3: [[0, 2], [0]] };
   function melody(chords, { meter, level, key, R }) {
-    const sc = scale(key), sub = level === 1 ? 1 : 2, out = [];
-    const LO = 57, HI = 72; /* A3..C5: strings 3-1 in the first frets */
-    let last = 64 + mod(key.root - 4), prev = null; if (last > HI) last -= 12;
-    const near = (pcs, from, range = 7, still = false) => {
-      const opts = []; for (let m = from - range; m <= from + range; m++) if (m >= LO && m <= HI && pcs.includes(mod(m)) && (still || m !== from)) opts.push(m);
-      /* no back-and-forth trill: avoid going straight back to the note before */
-      if (!still && opts.length > 1 && opts.includes(prev)) opts.splice(opts.indexOf(prev), 1);
-      if (!opts.length) return pcs.includes(mod(from)) ? from : near(pcs, from, range + 5, true);
+    const sc = scale(key), sub = level === 1 ? 1 : 2, per = meter * sub, out = [];
+    const motifs = MOTIFS[per] || MOTIFS[8], motif = motifs[Math.floor(R() * motifs.length)];
+    const LO = 57, HI = 71; /* A3..B4: strings 3-1 in the first frets, where a beginner's hand already is */
+    let last = 64; { const v0 = voicing(chords[0]); if (v0) { const c = []; for (let m = 60; m <= 68; m++) if (v0.t.pcs.includes(mod(m))) c.push(m); if (c.length) last = c[Math.floor(R() * c.length)]; } }
+    let prev = null;
+    const near = (pcs, from, range = 5) => {
+      const opts = []; for (let m = from - range; m <= from + range; m++) if (m >= LO && m <= HI && pcs.includes(mod(m))) opts.push(m);
+      if (opts.length > 1 && opts.includes(prev)) opts.splice(opts.indexOf(prev), 1);
+      /* move: the same note again only when nothing else fits */
+      if (opts.length > 1 && opts.includes(from)) opts.splice(opts.indexOf(from), 1);
+      if (!opts.length) return range < 12 ? near(pcs, from, range + 4) : from;
       opts.sort((a, b) => Math.abs(a - from) - Math.abs(b - from));
       return opts[Math.floor(R() * Math.min(2, opts.length))];
     };
+    const shapes = []; /* the melody's moves in bar 1, reused by bar 3 */
     chords.forEach((c, ci) => {
       const v = voicing(c); if (!v) return;
-      const pcs = v.t.pcs, five = !key.minor ? null : mod(key.root + 7) === v.t.root && !v.t.minor;
+      const pcs = v.t.pcs, five = key.minor && mod(key.root + 7) === v.t.root && !v.t.minor;
       const scl = five ? sc.map(p => p === mod(key.root + 10) ? mod(key.root + 11) : p) : sc;
       const lastBar = ci === chords.length - 1;
-      for (let b = 0; b < meter; b++) {
-        for (let k = 0; k < sub; k++) {
-          let m;
-          if (lastBar && b === meter - 1) m = near([mod(key.root)], last, 7, true);
-          else if (level === 3 && b === 0 && k === 0) { out.push(sf(v.low, v.frets[v.low])); continue; }
-          else if (k === 0) m = near(pcs, last, b === 0 ? 5 : 4);
-          else {
-            /* a step of the scale toward the next beat's likely chord tone */
-            const up = R() < 0.5, cands = []; for (let d = 1; d <= 2; d++) cands.push(last + (up ? d : -d));
-            m = cands.find(x => scl.includes(mod(x)) && x >= LO && x <= HI) || cands.map(x => 2 * last - x).find(x => scl.includes(mod(x)) && x >= LO && x <= HI) || last;
-          }
-          prev = last; last = m;
-          out.push(place(m, Math.min(3, v.pos), [1, 2, 3]) || place(m, 3, [1, 2, 3, 4]));
+      /* the chord under the melody: bass, then the inner strings in turn */
+      const inner = [4, 3].filter(x => v.frets[x] != null && x !== v.low);
+      let fk = 0;
+      const pitch = st => OPEN[st] + v.frets[st];
+      const fill = k => {
+        if (lastBar) { const seq = [v.low, v.low, 4, 3, 2, 3, 4, v.low].map(x => v.frets[x] != null ? x : v.low); return sf(seq[k % seq.length], v.frets[seq[k % seq.length]]); }
+        let st = k <= 1 || !inner.length ? v.low : inner[fk++ % inner.length];
+        /* not the melody's own note again (it would sound like the tune stuck) */
+        if (st !== v.low && pitch(st) === last) st = inner.find(x => pitch(x) !== last) || v.low;
+        return sf(st, v.frets[st]);
+      };
+      for (let k = 0; k < per; k++) {
+        const isMel = lastBar ? k === 0 : motif.includes(k);
+        if (lastBar && k === per - 1) { out.push(sf(v.low, v.frets[v.low])); continue; }
+        if (!isMel) { out.push(fill(k)); continue; }
+        let m;
+        const strong = k % sub === 0;
+        if (lastBar) m = near([mod(key.root)], last, 7);
+        else if (ci === 2 && shapes.length && chords.length >= 4) {
+          /* the answer: the same move as bar 1, moved onto this chord's tones */
+          const want = last + (shapes[motif.indexOf(k)] || 0);
+          m = strong ? near(pcs, want, 2) : (scl.includes(mod(want)) && want >= LO && want <= HI ? want : near(scl, want, 2));
+        } else if (strong) m = near(pcs, last, k === 0 ? 5 : 4);
+        else {
+          const up = R() < 0.5, cands = [1, 2].map(d => last + (up ? d : -d)).concat([1, 2].map(d => last + (up ? -d : d)));
+          m = cands.find(x => scl.includes(mod(x)) && x >= LO && x <= HI) || last;
         }
+        if (ci === 0) shapes.push(m - last);
+        prev = last; last = m;
+        out.push(place(m, Math.min(3, v.pos), [1, 2, 3]) || fill(k));
       }
     });
     return { notes: out.filter(Boolean), sub };

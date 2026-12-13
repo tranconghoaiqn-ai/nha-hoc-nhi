@@ -58,11 +58,17 @@ const Account = (() => {
     if (!data || data.refused) throw new Error(data && data.refused ? "refused" : "ai");
     return data;
   }
+  /* Guitar AI Tutor: a chord page (hopamchuan, hopamviet) read by the server from a link or a title; no AI used */
+  async function sheet(body) {
+    const data = await call(Object.assign({ action: "guitar-sheet" }, body), 30000);
+    if (!data || data.error) throw new Error((data && data.error) || "fetch");
+    return data;
+  }
   /* the family's own AI key: only the provider and last 4 characters ever come back */
   const keyInfo = () => call({ action: "key-info" });
   const setKey = (provider, key) => call({ action: "key-set", provider, key });
   const clearKey = () => call({ action: "key-clear" });
-  return { can, client: () => sb, signIn, signOut, ask, song, keyInfo, setKey, clearKey, get user() { return user; }, onChange: f => listeners.push(f) };
+  return { can, client: () => sb, signIn, signOut, ask, song, sheet, keyInfo, setKey, clearKey, get user() { return user; }, onChange: f => listeners.push(f) };
 })();
 /* Grown-up pages opened inside the hub (Guitar AI Tutor) call Cú through this: a top-level const/let (Account, FAM,
    Family) is not a property of window, so frames cannot reach them as parent.Account. */
@@ -70,4 +76,5 @@ window.HubAI = {
   state() { return !Account.can ? "no-cloud" : !Account.user ? "signed-out" : FAM.ai === false ? "ai-off" : !Family.agreed(FAM) ? "terms" : "on"; },
   ask: body => Account.ask(body),
   song: body => Account.song(body),
+  sheet: body => Account.sheet(body),
 };

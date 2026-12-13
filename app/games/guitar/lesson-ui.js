@@ -26,6 +26,7 @@ const LessonUi = (() => {
       b.onclick = () => { if (busy) return; GLesson.goto(st, k); save(); draw(); };
       path.append(b);
     });
+    st.fin = !now;
     if (!now) {
       $("tlStep").textContent = "🎉 Đã đi hết lộ trình: cả bài ở 100%. Chạm một câu ở trên để ôn lại.";
       $("tlGo").hidden = true; $("tlSkip").hidden = true;

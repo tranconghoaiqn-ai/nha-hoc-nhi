@@ -234,6 +234,11 @@
 
 <section id="songs" class="screen">
   <div id="songList">
+    <div class="card start-card">
+      <h3>🚀 Học một bài mới</h3>
+      <p class="small muted">Gõ tên bài (hoặc dán link hopamchuan.com / hopamviet.vn). Cú lấy lời và hợp âm, điệu, cách đệm, soạn bài tập và dạy từng câu. Bài đã học nằm trong sổ bên dưới, kèm tiến độ.</p>
+      <div class="row"><input id="startQ" type="search" placeholder="Ví dụ: Con điên" aria-label="Tên bài hoặc link"><button id="startGo" class="btn primary">🚀 Học bài này</button></div>
+    </div>
     <div class="row">
       <input id="q" type="search" placeholder="Tìm bài, điệu, ghi chú..." aria-label="Tìm">
       <button id="addBtn" class="btn">＋ Thêm</button><button id="addFileBtn" class="btn" title="Guitar Pro, MusicXML, MIDI">📂 Mở file</button>
@@ -270,6 +275,12 @@
       <select id="sStatus" aria-label="Trạng thái"></select>
     </div>
     <div id="sStyles" class="chips"></div>
+    <div id="stCard" class="card start-card" hidden>
+      <h3 id="stHead">🚀 Học bài này từ A đến Z</h3>
+      <div id="stSteps" class="st-steps"></div>
+      <p id="stNote" class="ai-note" hidden></p>
+      <div class="row"><button id="stGo" class="btn primary">🚀 Cú làm giúp các bước còn lại</button></div>
+    </div>
     <div id="sAiCard" class="card">
       <h3>🦉 Cú soạn cách tập bài</h3>
       <p id="aiHint" class="small muted">Chỉ cần tên bài (và link nếu có). Cú gợi ý điệu, tempo, kiểu rải và quạt, hợp âm từng đoạn, intro và các bước tập. "Tìm trên mạng" thì Cú tự đọc trang hợp âm và video của bài (chậm hơn, 20 giây đến 1 phút).</p>
@@ -534,6 +545,7 @@
 <script src="core/backing.js"></script>
 <script src="core/coach.js"></script>
 <script src="core/vary.js"></script>
+<script src="core/songstart.js"></script>
 <script src="seed.js"></script>
 <script src="audio.js"></script>
 <script src="main.js"></script>
@@ -551,6 +563,7 @@
 <script src="edit-ui.js"></script>
 <script src="lesson-ui.js"></script>
 <script src="song-ai.js"></script>
+<script src="start-ui.js"></script>
 <script src="cu.js"></script>
 </body>
 </html>

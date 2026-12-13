@@ -11,6 +11,15 @@ https://<tài-khoản>.github.io/vuong-quoc-co-nhi/    Cờ Nhí (từ 1.4.2)
 https://<tài-khoản>.github.io/kana-nhi/             Kana Nhí (từ 0.2.1)
 ```
 
+## Bản 0.32.0: Guitar AI Tutor 0.19.0, học bài từ A đến Z chỉ với tên bài
+
+- Sổ bài có ô "🚀 Học một bài mới": gõ tên bài hoặc dán link hopamchuan.com / hopamviet.vn. Máy chủ Cú đọc trang hợp âm (không cần AI): lời + hợp âm, điệu và tone của trang. Điệu trang ghi thắng điệu đoán. "Bản khác" để đổi sang kết quả khác.
+- Thêm link trang hợp âm vào bài thì tự đọc ngay, không phải chép tay.
+- Thẻ "🚀 Học bài này từ A đến Z" trong mỗi bài: lấy lời và hợp âm, điệu, thế hợp âm (gợi ý capo), cách đệm riêng của bài (rải phiên khúc, quạt điệp khúc theo điệu và trình độ, đổi được), bài tập trọn bài, Cú dạy từng câu. Tiến độ "A→Z n/6" hiện trong sổ bài.
+- Cú AI đoán không chắc thì không tự đặt điệu Ballad nữa.
+- Intro Cú soạn thành giai điệu fingerstyle có câu hỏi, câu đáp; âm thanh có bộ chống rè (limiter), nhỏ tiếng hơn để không vỡ.
+- Cần deploy lại hàm cu-sensei (thêm chord-page.ts, sửa index.ts) để đọc trang hợp âm.
+
 ## Bản 0.31.0: Guitar AI Tutor 0.18.0, nhạc đệm và tiếng đàn
 
 - Trình chơi tab: "🥁 Nhạc đệm" (trống, bass theo hợp âm, quạt nhẹ, theo nhịp 2/4, 3/4, 4/4, 6/4), chấm nháy theo phách (phách 1 to hơn), "⛶ Toàn màn hình" (xoay ngang trên máy tính bảng).

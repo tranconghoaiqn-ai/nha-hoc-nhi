@@ -310,3 +310,15 @@ body.sv-open { overflow: hidden; }
 .tp:fullscreen { background: #fbf7ef; padding: 10px; overflow: auto; }
 .tp:fullscreen .tp-legend { display: none; }
 @media (orientation: landscape) { .tp:fullscreen .tp-mid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } }
+/* 🚀 Học bài từ A đến Z */
+.start-card { border: 2px solid var(--accent, #c8742c); }
+.start-card .row input { flex: 1; min-width: 12em; }
+.st-steps { display: grid; gap: 8px; margin: 8px 0; }
+.st-step { display: grid; grid-template-columns: 28px 1fr; gap: 10px; align-items: start; padding: 6px 8px; border-radius: 10px; }
+.st-step.now { background: #fbf1df; }
+.st-step.done { opacity: .78; }
+.st-n { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; border: 2px solid currentColor; font-weight: 700; font-size: 13px; }
+.st-step.done .st-n { background: #3d8b5a; border-color: #3d8b5a; color: #fff; }
+.st-acc { display: grid; gap: 4px; margin-top: 4px; }
+.st-acc code.pat { font: 600 15px/1.4 ui-monospace, Menlo, Consolas, monospace; background: var(--paper, #f6f1e7); padding: 2px 6px; border-radius: 6px; }
+.st-acc > .btn { justify-self: start; }

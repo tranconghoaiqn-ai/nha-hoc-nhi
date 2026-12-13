@@ -1,7 +1,7 @@
 "use strict";
 /* Shared bits of the page: storage, tabs, toast. Inside Nhà Học Nhí (an iframe) the page leaves room for the hub's
    house button at the bottom left. */
-const VERSION = "0.18.0";
+const VERSION = "0.19.0";
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
 const KEY_BASE = "guitarAiTutor.v1";
@@ -95,8 +95,21 @@ const Hub = (() => {
       return await H.song(body);
     } catch (e) { return { error: (e && e.message) || "ai" }; }
   }
+  /* a chord page read by the server (cu-sensei "guitar-sheet"): { url } or { q: title }. Needs the hub account only
+     (no AI). Resolves the page { site, url, title, artist, style, key, text, alts } or { error }: "no-hub", "no-cloud",
+     "signed-out", "site", "not-found", "no-chords", "fetch", "bad-input" (server older than this app), "offline".
+     sheet.inject = test hook. */
+  async function sheet(body) {
+    if (sheet.inject) return sheet.inject(body);
+    try {
+      const H = hubAI(); if (!H) return { error: "no-hub" };
+      const st = H.state(); if (st === "no-cloud" || st === "signed-out") return { error: st };
+      if (!H.sheet) return { error: "old-hub" };
+      return await H.sheet(body);
+    } catch (e) { return { error: (e && e.message) || "fetch" }; }
+  }
   if (inFrame && CHILD) setTimeout(() => post("ready", {}), 50);
-  return { post, mine, all, sendSummary, ask, song };
+  return { post, mine, all, sendSummary, ask, song, sheet };
 })();
 
 let toastT = 0;

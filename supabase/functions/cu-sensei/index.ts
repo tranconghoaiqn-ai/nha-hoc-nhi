@@ -5,6 +5,7 @@
 //   { action: "key-set", provider, key }                 -> checks the key with the provider, stores it encrypted
 //   { action: "key-clear" }                              -> forgets the family's key
 //   { action: "guitar-song", task: "song"|"tag", ... }   -> Guitar AI Tutor's song card / bulk tags (guitar-song.ts)
+//   { action: "guitar-sheet", url? , q? }              -> a chord page read on the server, no AI (chord-page.ts)
 // Which key answers: the family's own key if it saved one; else the shared key (ANTHROPIC_API_KEY) only for accounts
 // listed in OWNER_EMAILS (comma list; "*" or unset = everyone, as in 0.2.0); else 402 need-key.
 // Secrets: ANTHROPIC_API_KEY, OWNER_EMAILS, AI_KEYS_SECRET (needed for own keys), CU_SENSEI_MODEL, CU_SENSEI_DAILY_LIMIT,
@@ -15,6 +16,7 @@ import { ask, checkKey, DEFAULT_MODEL, geminiEnabled, isProvider, ProviderError,
 import { last4, open, plausibleKey, seal } from "./keys.ts";
 import { cleanSong } from "./guitar-song.ts";
 import { guitarSong } from "./guitar-song-ai.ts";
+import { readSheet } from "./chord-page.ts";
 
 const env = (k: string) => Deno.env.get(k) || "";
 const SHARED_KEY = env("ANTHROPIC_API_KEY");
@@ -74,6 +76,16 @@ Deno.serve(async (req) => {
     const { error } = await admin.from("family_ai_keys").upsert({ user_id: userId, provider, key_sealed: sealed, last4: last4(key), updated_at: new Date().toISOString() });
     if (error) return json(500, { error: "store" }, h);
     return json(200, { ok: true, provider, last4: last4(key) }, h);
+  }
+  /* a chord page, read here because the browser may not (no CORS); no AI, no daily count */
+  if (action === "guitar-sheet") {
+    try {
+      const r = await readSheet({ url: body.url, q: body.q });
+      return json("error" in r ? (r.error === "site" || r.error === "bad-input" ? 400 : 404) : 200, r, h);
+    } catch (e) {
+      console.error("cu-sensei guitar-sheet", e instanceof Error ? e.message : String(e));
+      return json(502, { error: "fetch" }, h);
+    }
   }
   if (action !== "ask" && action !== "guitar-song") return json(400, { error: "bad-input" }, h);
 

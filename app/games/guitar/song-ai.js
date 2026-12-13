@@ -29,9 +29,19 @@ const SongAi = (() => {
     const wait = el("p", "ai-note", web ? "🦉 Cú đang tìm trang hợp âm và video của bài..." : "🦉 Cú đang soạn..."); out.append(wait);
     $("aiGo").disabled = $("aiWeb").disabled = true;
     const t0 = Date.now(), tick = setInterval(() => { wait.textContent = (web ? "🦉 Cú đang tìm và đọc trang bài... " : "🦉 Cú đang soạn... ") + Math.round((Date.now() - t0) / 1000) + " giây"; }, 1000);
+    /* the chord page itself first: read by the server without AI, so the sheet, the style and the key are the page's */
+    let got = null;
+    if (web && !item.sheet && typeof StartUi !== "undefined") {
+      const u = (item.links || []).find(StartUi.supported);
+      got = await StartUi.fetchSheet(item, u ? { url: u } : { q: item.title });
+      if (got.error) got = null;
+    }
     const r = await Hub.song(GCoach.songAsk(DB.prog, item, web));
     clearInterval(tick); $("aiGo").disabled = $("aiWeb").disabled = false;
-    if (!r || r.error || !r.song) { draw(); out.prepend(el("p", "ai-note", "🦉 " + errText(r && r.error))); return r; }
+    if (!r || r.error || !r.song) {
+      if (got && cur() === item) Songs.open(item.id);
+      draw(); out.prepend(el("p", "ai-note", (got ? "🦉 Đã lấy " + got.did.join(", ") + " từ " + got.page.site + ". Phần gợi ý thêm của Cú AI: " : "🦉 ") + errText(r && r.error))); return got ? Object.assign({ sheet: true }, r) : r;
+    }
     apply(item, r.song, !!r.web);
     if (web && !r.web) item.ai.webMiss = true, save();
     if (cur() === item) { Songs.open(item.id); $("sAiCard").scrollIntoView({ block: "start" }); }
@@ -42,9 +52,9 @@ const SongAi = (() => {
     item.ai = Object.assign({}, s, { at: Date.now(), web });
     const did = [];
     const had = GCoach.songStyle(item);
-    if (s.style && !had) { item.styles = item.styles.concat(s.style); did.push("điệu " + s.style); }
+    if (s.style && !had && (web || s.sure == null || s.sure >= 0.5)) { item.styles = item.styles.concat(s.style); did.push("điệu " + s.style); }
     /* read from the song's own page: its style wins over the one picked by hand */
-    else if (s.style && web && had && had.name !== s.style && GPatterns.byName(s.style)) { item.styles = [s.style].concat(item.styles.filter(n => !GPatterns.byName(n))); did.push("đổi điệu " + had.name + " → " + s.style + " theo trang bài"); }
+    else if (s.style && web && had && !(item.src && item.src.style) && had.name !== s.style && GPatterns.byName(s.style)) { item.styles = [s.style].concat(item.styles.filter(n => !GPatterns.byName(n))); did.push("đổi điệu " + had.name + " → " + s.style + " theo trang bài"); }
     if (s.bpm && !item.bpm) { item.bpm = s.bpm; did.push(s.bpm + " BPM"); }
     if (!item.sheet && s.sections.length) { item.chart = GCoach.chartOf(s); did.push("hợp âm " + s.sections.length + " đoạn"); }
     const add = (s.sources || []).filter(u => !item.links.includes(u)).slice(0, 3);
@@ -69,9 +79,13 @@ const SongAi = (() => {
     if (a.why) out.append(el("p", "small", a.why));
     const meta = [a.level ? "độ khó " + a.level + "/5" : "", a.sure != null ? "Cú chắc " + Math.round(a.sure * 100) + "%" : "", a.web ? "đã đọc trên mạng" : a.webMiss ? "chưa đọc được link (Cú lúc này không lên mạng được, kiểm tra khoá AI là Claude)" : "theo hiểu biết của Cú", new Date(a.at).toLocaleDateString("vi-VN")].filter(Boolean);
     out.append(el("p", "small muted", meta.join(" · ")));
+    const ac = item.accomp && item.accomp.style === (st && st.name) ? item.accomp : null;
     if (st) for (const [kind, name] of [["pick", "Rải"], ["strum", "Quạt"]]) {
-      const text = GCoach.aiPattern(a, kind), r = row(name, el("code", "pat", text));
-      if (a[kind] !== text) r.append(el("span", "small muted", " (mẫu gốc của điệu)"));
+      let text = GCoach.aiPattern(a, kind), own = a[kind] === text;
+      const mineP = ac && (kind === "pick" ? ac.verse : ac.chorus);
+      if (!own && mineP) text = mineP.text;
+      const r = row(name, el("code", "pat", text));
+      if (!own) r.append(el("span", "small muted", mineP ? " (Cú chọn theo điệu và trình độ: " + mineP.name + ")" : " (mẫu gốc của điệu)"));
       r.append(btn("🎯 Tập mẫu này", () => train(st, text, kind, a.bpm)));
     }
     if (a.feel) row("Cách đệm", a.feel);

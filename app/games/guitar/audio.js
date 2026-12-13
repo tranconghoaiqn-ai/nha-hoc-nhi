@@ -98,7 +98,7 @@ const GAudio = (() => {
      Returns { stop() }. */
   function playScore(sc, { t0, beat, from = 0, to = null, vol = 0.6 }) {
     const c = context(), end = to == null ? sc.beats : to, nodes = [], master = c.createGain();
-    master.gain.value = vol * 0.5; master.connect(body());
+    master.gain.value = vol * 0.3; master.connect(body());
     const at = b => t0 + (b - from) * beat;
     const inRange = n => n.beat >= from - 1e-9 && n.beat < end - 1e-9;
     const nextOf = i => sc.notes.find(m => m.from === i);
@@ -148,11 +148,13 @@ const GAudio = (() => {
     a.type = "peaking"; a.frequency.value = 105; a.Q.value = 1.4; a.gain.value = 5;
     b.type = "peaking"; b.frequency.value = 220; b.Q.value = 1.2; b.gain.value = 3;
     h.type = "highshelf"; h.frequency.value = 3800; h.gain.value = -5;
-    a.connect(b); b.connect(h); h.connect(c.destination); bodyIn = a; return a;
+    /* a limiter last: several ringing strings add up, and without it the sum clips (a harsh, buzzing sound) */
+    const lim = c.createDynamicsCompressor(); lim.threshold.value = -14; lim.knee.value = 8; lim.ratio.value = 10; lim.attack.value = 0.003; lim.release.value = 0.25;
+    a.connect(b); b.connect(h); h.connect(lim); lim.connect(c.destination); bodyIn = a; return a;
   }
   /* 🥁 the backing band (GBacking events): kick, hi-hat, bass and soft strums */
   function backing(evs, { t0, beat, from = 0, vol = 0.5 }) {
-    const c = context(), nodes = [], out = c.createGain(); out.gain.value = vol * 0.5; out.connect(c.destination);
+    const c = context(), nodes = [], out = c.createGain(); out.gain.value = vol * 0.3; out.connect(body());
     const at = b => t0 + (b - from) * beat;
     if (!noiseBuf) { noiseBuf = c.createBuffer(1, c.sampleRate * 0.2, c.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
     const str = (t, midi, v, len) => { const ks = ksBuffer(midi), s = c.createBufferSource(), g = c.createGain(); s.buffer = ks.buf; s.playbackRate.value = ks.fix; g.gain.setValueAtTime(v, t); g.gain.setTargetAtTime(0, t + len, 0.05); s.connect(g); g.connect(out); s.start(t); s.stop(t + len + 0.4); nodes.push(s); };
