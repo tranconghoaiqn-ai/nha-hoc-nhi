@@ -158,6 +158,14 @@
     <div id="strings" class="strings"></div>
     <p class="small muted center">Tự nhận dây đang gảy. Chạm một dây để chỉ chỉnh dây đó; chạm lại để bỏ chọn. Dây giữ đúng 1 giây thì được đánh dấu ✓.</p>
     <div class="lvl"><i id="lvl"></i></div>
+    <div class="row center"><div id="tnMode" class="chips"><button class="chip on" data-mode="one">Từng dây</button><button class="chip" data-mode="all">🎸 Cả 6 dây một lần</button></div></div>
+    <div id="polyBox" class="poly" hidden></div>
+  </div>
+  <div class="card">
+    <h3>🎧 Nghe hợp âm và chiều quạt</h3>
+    <p class="small muted">Bật micro rồi quạt: app đoán hợp âm đang vang và mỗi lần quạt là xuống (↓) hay lên (↑). Đây là đoán từ âm thanh, chính xác hơn khi đàn gần micro và phòng yên.</p>
+    <div class="hear"><b id="hearChord" class="hear-chord">–</b><span id="hearStrum" class="hear-strum"></span></div>
+    <p id="hearInfo" class="small muted"></p>
   </div>
 </section>
 
@@ -521,6 +529,7 @@
 <script src="core/gpimport.js"></script>
 <script src="core/tabedit.js"></script>
 <script src="core/lesson.js"></script>
+<script src="core/poly.js"></script>
 <script src="core/coach.js"></script>
 <script src="core/vary.js"></script>
 <script src="seed.js"></script>

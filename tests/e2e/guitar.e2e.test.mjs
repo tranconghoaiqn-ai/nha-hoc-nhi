@@ -81,6 +81,18 @@ test("tuner: the fake microphone's A string is named A2, string 5, within a few 
   await snap("gt1-tuner");
 });
 
+test("0.17: six strings at once: the plucked A string has its own needle, the others are not heard; a pluck is analysed for chord and strum", { skip, timeout: 30000 }, async () => {
+  await page.eval(G("document.querySelector('#tnMode [data-mode=all]').click(); 1"));
+  await until(G("Tuner.reading && Tuner.reading.poly && Tuner.reading.poly[1].cents != null && Math.abs(Tuner.reading.poly[1].cents) < 8"), 15000);
+  const r = JSON.parse(await page.eval(G("JSON.stringify(Tuner.reading.poly)")));
+  assert.equal(r[0].cents, null, "low E not heard"); assert.equal(r[2].cents, null, "D not heard");
+  assert.equal(await page.eval(G("document.querySelectorAll('#polyBox .poly-row').length")), 6);
+  await until(G("!!Tuner.heard"), 15000);
+  assert.ok(await page.eval(G("Tuner.heard.chord && typeof Tuner.heard.chord.name === 'string'")));
+  await snap("gt31-sau-day");
+  await page.eval(G("document.querySelector('#tnMode [data-mode=one]').click(); 1"));
+});
+
 test("metronome: clicks on the audio clock, beat dots; the beat checker hears strums; trainer climbs", { skip, timeout: 30000 }, async () => {
   await page.eval(G("Tabs.show('metro'); document.querySelector('[data-style=ballad]').click(); 1"));
   assert.equal(await page.eval(G("M().bpm")), 72);

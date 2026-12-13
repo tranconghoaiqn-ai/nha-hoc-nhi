@@ -11,6 +11,12 @@ https://<tài-khoản>.github.io/vuong-quoc-co-nhi/    Cờ Nhí (từ 1.4.2)
 https://<tài-khoản>.github.io/kana-nhi/             Kana Nhí (từ 0.2.1)
 ```
 
+## Bản 0.30.0: Guitar AI Tutor 0.17.0, nghe nhiều dây một lúc
+
+- Lên dây "🎸 Cả 6 dây một lần": quạt 6 dây buông, mỗi dây có kim và lời nhắc riêng (căng, chùng, chưa nghe).
+- Thẻ "🎧 Nghe hợp âm và chiều quạt" ở trang Lên dây: mỗi lần quạt, app đoán hợp âm đang vang (trưởng, thứ, 7, m7, maj7, sus4, dim, có bass) và quạt xuống (↓) hay lên (↑).
+- core/poly.js (GPoly: Goertzel có cửa sổ Hann, strings/chroma/chord/strum), GAudio.samplesLong (16384 mẫu); tests/guitar-poly.test.mjs (âm tổng hợp) + e2e "0.17". Độ chính xác với tiếng đàn thật chưa đo.
+
 ## Bản 0.29.0: Guitar AI Tutor 0.16.0, Cú dạy từng câu
 
 - Trình chơi tab có nút "⏸ Chờ tôi đàn": dải tab dừng ở từng nốt cho tới khi nghe đúng cao độ (qua micro), nốt sai hiện đỏ ngay và ghi "vừa nghe ..., chưa đúng"; xong thì báo % nốt đúng ngay lần đầu.

@@ -291,3 +291,14 @@ body.sv-open { overflow: hidden; }
 /* Cú dạy từng câu (0.16) */
 .tp-wait { margin: 4px 0; padding: 8px 10px; border-radius: 10px; background: #fff7dd; border: 1px solid #f0c94a; font-weight: 700; }
 .chip.done { border-color: #2f9e44; color: #2b8a3e; }
+
+/* 0.17: six strings at once, chord + strum */
+.poly { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+.poly-row { display: grid; grid-template-columns: 92px 1fr 110px; gap: 8px; align-items: center; font-size: 14px; }
+.poly-row.off { opacity: .45; }
+.poly-bar { position: relative; height: 12px; border-radius: 6px; background: linear-gradient(90deg, #ffe3e3, #fff3bf 40%, #d3f9d8 45%, #d3f9d8 55%, #fff3bf 60%, #ffe3e3); }
+.poly-bar i { position: absolute; top: -3px; width: 4px; height: 18px; margin-left: -2px; border-radius: 2px; background: #1f2a44; transition: left .2s var(--ease-out, ease-out); }
+.poly-row.ok .poly-bar i { background: #2f9e44; }
+.hear { display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; }
+.hear-chord { font-size: 44px; color: var(--blue, #2f48aa); min-width: 90px; }
+.hear-strum { font-size: 26px; letter-spacing: 2px; font-weight: 800; }

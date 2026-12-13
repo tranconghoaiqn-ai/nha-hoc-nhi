@@ -3,7 +3,7 @@
    with echo cancelling, noise suppression and auto gain OFF (they eat a guitar's attack). Out: metronome clicks
    scheduled on the audio clock, never with setTimeout, so beats stay even. */
 const GAudio = (() => {
-  let ctx = null, stream = null, src = null, analyser = null, worklet = null, sink = null, frameFns = [], deviceId = "";
+  let ctx = null, stream = null, src = null, analyser = null, longA = null, worklet = null, sink = null, frameFns = [], deviceId = "";
   function context() {
     if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: "interactive" });
     if (ctx.state === "suspended") ctx.resume();
@@ -22,6 +22,8 @@ const GAudio = (() => {
     src = c.createMediaStreamSource(stream);
     analyser = c.createAnalyser(); analyser.fftSize = 4096; analyser.smoothingTimeConstant = 0;
     src.connect(analyser);
+    /* a third of a second for listening to several strings at once (GPoly) */
+    longA = c.createAnalyser(); longA.fftSize = 16384; longA.smoothingTimeConstant = 0; src.connect(longA);
     try {
       await c.audioWorklet.addModule(new URL("worklet.js", document.baseURI).href);
       worklet = new AudioWorkletNode(c, "guitar-energy");
@@ -33,10 +35,11 @@ const GAudio = (() => {
   }
   function stop() {
     if (stream) stream.getTracks().forEach(t => t.stop());
-    [src, analyser, worklet, sink].forEach(n => { try { n && n.disconnect(); } catch (e) {} });
-    stream = src = analyser = worklet = sink = null;
+    [src, analyser, longA, worklet, sink].forEach(n => { try { n && n.disconnect(); } catch (e) {} });
+    stream = src = analyser = longA = worklet = sink = null;
   }
-  let tbuf = null;
+  let tbuf = null, lbuf = null;
+  function samplesLong() { if (!longA) return null; if (!lbuf) lbuf = new Float32Array(longA.fftSize); longA.getFloatTimeDomainData(lbuf); return lbuf; }
   function samples() { if (!analyser) return null; if (!tbuf || tbuf.length !== analyser.fftSize) tbuf = new Float32Array(analyser.fftSize); analyser.getFloatTimeDomainData(tbuf); return tbuf; }
   const onFrames = f => { frameFns.push(f); return () => { frameFns = frameFns.filter(x => x !== f); }; };
   async function inputs() {
@@ -159,5 +162,5 @@ const GAudio = (() => {
       clicks, now: () => context().currentTime
     };
   }
-  return { context, start, stop, running, samples, onFrames, inputs, trackLabel, click, pluck, thump, metronome, playScore, ksBuffer, get worklet() { return !!worklet; }, get stream() { return stream; }, get sampleRate() { return ctx ? ctx.sampleRate : 48000; }, get deviceId() { return deviceId; } };
+  return { context, start, stop, running, samples, samplesLong, onFrames, inputs, trackLabel, click, pluck, thump, metronome, playScore, ksBuffer, get worklet() { return !!worklet; }, get stream() { return stream; }, get sampleRate() { return ctx ? ctx.sampleRate : 48000; }, get deviceId() { return deviceId; } };
 })();
