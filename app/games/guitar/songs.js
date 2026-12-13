@@ -56,7 +56,7 @@ const Songs = (() => {
     for (const i of todo) {
       const r = el("div", "q-row"); r.append(el("b", null, i.title));
       const ch = el("div", "chips");
-      for (const n of GSongbook.STYLE_NAMES.slice(0, 7)) { const b = el("button", "chip", n); b.onclick = () => { i.styles = [n]; save(); r.remove(); $("tagBtn").textContent = "🏷 Gán điệu nhanh (" + DB.items.filter(x => x.kind === "song" && !x.styles.length).length + ")"; }; ch.append(b); }
+      for (const n of GSongbook.STYLE_NAMES.filter(n => GPatterns.byName(n))) { const b = el("button", "chip", n); b.onclick = () => { i.styles = [n]; save(); r.remove(); $("tagBtn").textContent = "🏷 Gán điệu nhanh (" + DB.items.filter(x => x.kind === "song" && !x.styles.length).length + ")"; }; ch.append(b); }
       r.append(ch); box.append(r);
     }
   }

@@ -13,7 +13,11 @@ const GPatterns = (() => {
     { id: "valse", name: "Valse", meter: 3, sub: 2, bpm: 120, pick: "B - 3 2 3 2", strum: "B - X L X L", adv: "B - Đ - Đ -" },
     { id: "bossa", name: "Bossa nova", meter: 4, sub: 2, bpm: 120, pick: "B 3 2 B - 3 B 3", strum: "B X - X B - X -", adv: "B X - X B X - X" },
     { id: "rumba", name: "Rumba", meter: 4, sub: 2, bpm: 100, pick: "B 3 2 B 3 2 B 3", strum: "X - - X - - X -", adv: "X - L X - L X L" },
-    { id: "fox", name: "Fox", meter: 4, sub: 1, bpm: 120, pick: "B 3 B 3", strum: "B X B X", adv: "B Đ B Đ" }
+    { id: "fox", name: "Fox", meter: 4, sub: 1, bpm: 120, pick: "B 3 B 3", strum: "B X B X", adv: "B Đ B Đ" },
+    { id: "disco", name: "Disco", meter: 4, sub: 2, bpm: 120, pick: "B 3 2 3 B 3 2 3", strum: "X L X L X L X L", adv: "B L Đ L B L Đ L" },
+    { id: "chacha", name: "Cha cha cha", meter: 4, sub: 2, bpm: 116, pick: "B 3 2 3 B 3 2 1", strum: "X - X - X L X -", adv: "B - Đ - B L Đ -" },
+    { id: "tango", name: "Tango", meter: 4, sub: 2, bpm: 120, pick: "B - 3 2 B - 3 2", strum: "X - X - X - X L", adv: "X - Đ - X - Đ L" },
+    { id: "blues", name: "Blues", meter: 4, sub: 3, bpm: 80, pick: "B - 3 2 - 3 B - 3 2 - 3", strum: "X - L X - L X - L X - L", adv: "X - L Đ - L X - L Đ - L" }
   ];
   const style = id => STYLES.find(s => s.id === id) || null;
   const byName = n => STYLES.find(s => s.name === n) || null;

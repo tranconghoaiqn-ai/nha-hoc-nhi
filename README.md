@@ -11,6 +11,13 @@ https://<tài-khoản>.github.io/vuong-quoc-co-nhi/    Cờ Nhí (từ 1.4.2)
 https://<tài-khoản>.github.io/kana-nhi/             Kana Nhí (từ 0.2.1)
 ```
 
+## Bản 0.27.1: Guitar AI Tutor 0.14.1, thêm điệu Disco, Cha cha cha, Tango, Blues; Cú đọc link bài; nghe ra điệu
+
+- 4 điệu mới (mỗi điệu có rải, quạt, nâng cao và 6–7 biến tấu, có trong Luyện, Sổ bài, Cú soạn bài tập): Disco, Cha cha cha, Tango, Blues (shuffle, chia ba).
+- Bài có link trang hợp âm (hopamviet, hopamchuan...): nút 🦉 Cú gợi ý luôn để Cú đọc link đó trước, lấy điệu trang ghi. Điệu trang ghi thay điệu đang chọn tay (báo rõ "đổi điệu ... theo trang bài"). Khi Cú không lên mạng được, thẻ ghi rõ "chưa đọc được link".
+- 🎧 Nghe điệu và tempo từ video: ngoài tempo, Cú xem tiếng đánh rơi vào đâu trong ô nhịp (nhịp 3 hay 4, chia đôi hay chia ba, phách nghịch mạnh hay nhẹ) để đoán điệu, có nút đặt điệu và tempo.
+- Cần cập nhật hàm cu-sensei (guitar-song.ts) để Cú trả lời được 4 điệu mới và đọc link trước.
+
 ## Bản 0.27.0: Guitar AI Tutor 0.14.0, Cú soạn bài tập từ tên bài hoặc link
 
 - Thẻ Tab của mỗi bài có **🦉 Cú soạn bài tập** (chọn Rải, Quạt hoặc Nâng cao): cả bài thành tab để nghe, xem cần đàn sáng, tập và chấm từng câu, không cần file Guitar Pro.

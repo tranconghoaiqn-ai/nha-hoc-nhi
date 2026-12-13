@@ -24,10 +24,10 @@ test("parse: keeps what fits, drops patterns of the wrong length, cuts long text
   assert.deepEqual(s.intro.chords, ["Dm", "E7", "Am"]); assert.equal(s.level, 2);
   assert.deepEqual(s.sources, ["https://hopamchuan.com/song/1", "https://www.youtube.com/watch?v=abc"]);
   assert.equal(S.parseSong("không có json"), null);
-  assert.equal(S.parseSong('{"style":"Tango","strum":"X - X L"}').style, "");
+  assert.equal(S.parseSong('{"style":"Samba","strum":"X - X L"}').style, "");
 });
 test("tags: rows checked against the list", () => {
-  const r = S.parseTag('[[0,"Bolero",66,2,0.9],[1,"Disco",120,9,2],[7,"Ballad",70,3,0.5]]', 2);
+  const r = S.parseTag('[[0,"Bolero",66,2,0.9],[1,"Samba",120,9,2],[7,"Ballad",70,3,0.5]]', 2);
   assert.deepEqual(r, [{ i: 0, style: "Bolero", bpm: 66, level: 2, sure: 0.9 }, { i: 1, style: "", bpm: 120, level: null, sure: 0.5 }]);
 });
 test("web answer: text after the last tool result, and the pages Cú opened", () => {
@@ -38,4 +38,12 @@ test("web answer: text after the last tool result, and the pages Cú opened", ()
     { type: "text", text: '{"style":' }, { type: "text", text: '"Rumba"}' }];
   assert.equal(S.finalText(content), '{"style":"Rumba"}');
   assert.deepEqual(S.seenUrls(content), ["https://hopamchuan.com/song/9", "https://a.vn/1", "https://b.vn/2"]);
+});
+
+test("Disco, Cha cha cha, Tango, Blues are styles Cú may answer; saved links are read first", () => {
+  assert.equal(S.parseSong('{"style":"Disco","bpm":124,"strum":"X L X L X L X L"}').style, "Disco");
+  assert.equal(S.parseSong('{"style":"Disco","strum":"X L X L X L X L"}').strum, "X L X L X L X L");
+  assert.equal(S.parseSong('{"style":"Blues","pick":"B - 3 2 - 3 B - 3 2 - 3"}').pick, "B - 3 2 - 3 B - 3 2 - 3");
+  assert.match(S.SONG_SYSTEM, /ĐỌC CÁC LINK ĐÓ TRƯỚC/);
+  assert.match(S.SONG_SYSTEM, /Disco, Cha cha cha, Tango, Blues/);
 });

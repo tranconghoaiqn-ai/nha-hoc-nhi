@@ -33,6 +33,7 @@ const SongAi = (() => {
     clearInterval(tick); $("aiGo").disabled = $("aiWeb").disabled = false;
     if (!r || r.error || !r.song) { draw(); out.prepend(el("p", "ai-note", "🦉 " + errText(r && r.error))); return r; }
     apply(item, r.song, !!r.web);
+    if (web && !r.web) item.ai.webMiss = true, save();
     if (cur() === item) { Songs.open(item.id); $("sAiCard").scrollIntoView({ block: "start" }); }
     return r;
   }
@@ -40,7 +41,10 @@ const SongAi = (() => {
   function apply(item, s, web) {
     item.ai = Object.assign({}, s, { at: Date.now(), web });
     const did = [];
-    if (s.style && !GCoach.songStyle(item)) { item.styles = item.styles.concat(s.style); did.push("điệu " + s.style); }
+    const had = GCoach.songStyle(item);
+    if (s.style && !had) { item.styles = item.styles.concat(s.style); did.push("điệu " + s.style); }
+    /* read from the song's own page: its style wins over the one picked by hand */
+    else if (s.style && web && had && had.name !== s.style && GPatterns.byName(s.style)) { item.styles = [s.style].concat(item.styles.filter(n => !GPatterns.byName(n))); did.push("đổi điệu " + had.name + " → " + s.style + " theo trang bài"); }
     if (s.bpm && !item.bpm) { item.bpm = s.bpm; did.push(s.bpm + " BPM"); }
     if (!item.sheet && s.sections.length) { item.chart = GCoach.chartOf(s); did.push("hợp âm " + s.sections.length + " đoạn"); }
     const add = (s.sources || []).filter(u => !item.links.includes(u)).slice(0, 3);
@@ -63,7 +67,7 @@ const SongAi = (() => {
     if (st && (!mine || mine.name !== st.name)) head.append(btn("Dùng " + st.name, () => { item.styles = [st.name].concat(item.styles.filter(n => n !== st.name)); save(); Songs.open(item.id); }));
     if (a.bpm && item.bpm !== a.bpm) head.append(btn("Đặt " + a.bpm + " BPM", () => { item.bpm = a.bpm; save(); $("sBpm").value = a.bpm; Songs.drawPlan(); draw(); }));
     if (a.why) out.append(el("p", "small", a.why));
-    const meta = [a.level ? "độ khó " + a.level + "/5" : "", a.sure != null ? "Cú chắc " + Math.round(a.sure * 100) + "%" : "", a.web ? "đã đọc trên mạng" : "theo hiểu biết của Cú", new Date(a.at).toLocaleDateString("vi-VN")].filter(Boolean);
+    const meta = [a.level ? "độ khó " + a.level + "/5" : "", a.sure != null ? "Cú chắc " + Math.round(a.sure * 100) + "%" : "", a.web ? "đã đọc trên mạng" : a.webMiss ? "chưa đọc được link (Cú lúc này không lên mạng được, kiểm tra khoá AI là Claude)" : "theo hiểu biết của Cú", new Date(a.at).toLocaleDateString("vi-VN")].filter(Boolean);
     out.append(el("p", "small muted", meta.join(" · ")));
     if (st) for (const [kind, name] of [["pick", "Rải"], ["strum", "Quạt"]]) {
       const text = GCoach.aiPattern(a, kind), r = row(name, el("code", "pat", text));
@@ -104,7 +108,7 @@ const SongAi = (() => {
   /* ---------- 🎧 tempo by ear: the microphone hears the video (or a recording) play for 15 seconds ---------- */
   let listening = false;
   function tempoRow() {
-    const r = el("div", "row"), b = btn(listening ? "⏹ Đang nghe..." : "🎧 Nghe tempo bài từ video", () => listen()), info = el("span", "small muted");
+    const r = el("div", "row"), b = btn(listening ? "⏹ Đang nghe..." : "🎧 Nghe điệu và tempo từ video", () => listen()), info = el("span", "small muted");
     info.id = "aiTempo"; r.append(b, info); return r;
   }
   /* the heard tempo, halved or doubled into the style's usual range */
@@ -124,12 +128,28 @@ const SongAi = (() => {
     const frames = [], off = GAudio.onFrames(f => frames.push(...f));
     await new Promise(r => setTimeout(r, secs * 1000));
     off(); listening = false;
-    const st = GCoach.songStyle(item), heard = GRhythm.tempo(frames, { key: "h" }), b = fit(heard, st);
+    const st = GCoach.songStyle(item), heard = GRhythm.tempo(frames, { key: "h" }), g = GRhythm.styleGuess(frames, { key: "h" });
     draw();
     const info = $("aiTempo");
-    if (!b) { if (info) info.textContent = "Chưa nghe rõ nhịp: tăng loa, để điện thoại gần loa hơn, rồi thử lại."; return null; }
-    if (info) { info.textContent = "Cú nghe khoảng " + b + " BPM" + (heard !== b ? " (nghe " + heard + ", quy về nhịp điệu " + st.name + ")" : "") + ". "; info.append(btn("Đặt " + b + " BPM", () => { item.bpm = b; save(); $("sBpm").value = b; Songs.drawPlan(); toast("Tempo bài: " + b + " BPM."); })); }
-    return b;
+    if (!heard) { if (info) info.textContent = "Chưa nghe rõ nhịp: tăng loa, để điện thoại gần loa hơn, rồi thử lại."; return null; }
+    /* the groove: where the hits fall in the bar says the style; its tempo is the felt beat of that style */
+    const top = g && g.ranked[0], guess = top && top.score >= 0.8 ? GPatterns.style(top.id) : null;
+    const b = guess ? g.bpm : fit(heard, st);
+    if (info) {
+      info.textContent = "";
+      if (guess) {
+        const second = g.ranked[1] && g.ranked[1].score >= top.score - 0.05 ? GPatterns.style(g.ranked[1].id) : null;
+        info.append("🦉 Cú nghe: khoảng " + b + " BPM, nhịp " + g.meter + (g.triplet ? ", mỗi phách chia ba" : ", mỗi phách chia đôi") +
+          (g.offbeat >= 0.7 ? ", phách nghịch nhấn mạnh gần bằng phách chính" : g.offbeat <= 0.3 ? ", phách nghịch nhẹ" : "") +
+          " → giống " + guess.name + (second ? " (hoặc " + second.name + ")" : "") + ". Đây là đoán theo tai, chưa chắc bằng trang hợp âm ghi. ");
+        if (!(st && st.id === guess.id)) info.append(btn("Đặt điệu " + guess.name + ", " + b + " BPM", () => { item.styles = [guess.name].concat((item.styles || []).filter(n => !GPatterns.byName(n))); item.bpm = b; save(); Songs.open(item.id); toast("Điệu " + guess.name + ", " + b + " BPM."); }));
+        else info.append(btn("Đặt " + b + " BPM", () => { item.bpm = b; save(); $("sBpm").value = b; Songs.drawPlan(); toast("Tempo bài: " + b + " BPM."); }));
+      } else {
+        info.textContent = "Cú nghe khoảng " + b + " BPM" + (heard !== b && st ? " (nghe " + heard + ", quy về nhịp điệu " + st.name + ")" : "") + ". Chưa nghe rõ cách nhấn phách để đoán điệu: nghe đoạn có trống hoặc tiếng đàn đệm rõ. ";
+        info.append(btn("Đặt " + b + " BPM", () => { item.bpm = b; save(); $("sBpm").value = b; Songs.drawPlan(); toast("Tempo bài: " + b + " BPM."); }));
+      }
+    }
+    return Object.assign({ bpm: b }, guess ? { style: guess.name, groove: g } : {});
   }
 
   /* ---------- 🦉 Cú xếp bài: many titles at once ---------- */
@@ -157,7 +177,9 @@ const SongAi = (() => {
     return { done, err };
   }
 
-  $("aiGo").onclick = () => run(false);
+  /* a saved link to a chord page is the song's own page: Cú always reads it (the web way), never guesses past it */
+  const pageLink = item => (item.links || []).some(u => /hopam|chord|tab|guitar|amnhac|loibaihat/i.test(u));
+  $("aiGo").onclick = () => { const i = cur(); run(!!(i && pageLink(i))); };
   $("aiWeb").onclick = () => run(true);
   $("aiTagBtn").onclick = tagAll;
   return { run, apply, draw, train, listen, fit, tagAll };

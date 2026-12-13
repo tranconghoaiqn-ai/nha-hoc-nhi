@@ -6,7 +6,7 @@ const GSongbook = (() => {
     { id: "want", name: "Muốn học" }, { id: "can", name: "Có thể học" }, { id: "ok", name: "Tạm ổn" }, { id: "known", name: "Thuộc" }
   ];
   const RANK = { want: 0, can: 1, ok: 2, known: 3 };
-  const STYLE_NAMES = ["Ballad", "Slow rock", "Bolero", "Valse", "Bossa nova", "Rumba", "Fox", "Solo", "Vòng hợp âm"];
+  const STYLE_NAMES = ["Ballad", "Slow rock", "Bolero", "Valse", "Bossa nova", "Rumba", "Fox", "Disco", "Cha cha cha", "Tango", "Blues", "Solo", "Vòng hợp âm"];
   /* sheet name -> style, by its letters only (Slowrock, slow rock, BOSSANOVA ...) */
   const squash = s => String(s || "").normalize("NFC").toLowerCase().replace(/[^a-zà-ỹđ0-9]/g, "");
   const BY_SQUASH = Object.fromEntries(STYLE_NAMES.map(n => [squash(n), n]));

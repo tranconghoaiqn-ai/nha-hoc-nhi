@@ -518,6 +518,17 @@ test("0.14: Cú soạn bài tập: a song with only its title gets its chords fr
   await page.eval(G("Runner.inject = plan => ({ hits: plan.expected.map(e => e.t + 0.01), readings: plan.expected.flatMap(e => [{ t: e.t + 0.1, midi: e.midi }, { t: e.t + 0.15, midi: e.midi }]) }); document.getElementById('tpLoop').checked = true; document.getElementById('tpLoop').dispatchEvent(new Event('change')); document.getElementById('tabGo').click(); 1"));
   await until(G("/một câu/.test(document.getElementById('tabResult').textContent)"), 20000);
   await page.eval(G("Runner.inject = null; Hub.song.inject = null; document.getElementById('tpLoop').checked = false; document.getElementById('tpLoop').dispatchEvent(new Event('change')); 1"));
+  /* 0.14.1: a saved chord-page link is always read (the web way), and the page's Disco is a style of the app */
+  await page.eval(G(`window.__asked = null; Hub.song.inject = b => { window.__asked = b; return { web: b.web, song: { style: "Disco", why: "Trang ghi điệu Disco.", bpm: 124, key: "Am", capo: 0, level: 2, sure: 0.9, pick: "", strum: "X L X L X L X L", feel: "",
+      sections: [{ name: "Phiên khúc", chords: ["Am", "G", "F", "E"] }], intro: { chords: ["Am", "G"], how: "" }, steps: [], sources: [] } }; };
+    Tabs.show('songs'); document.getElementById('addBtn').click(); Songs.cur.title = "Con điên"; Songs.cur.links = ["https://hopamviet.vn/chord/song/con-dien/W8IUUB8B.html"]; Songs.cur.styles = ["Ballad"]; save(); Songs.open(Songs.cur.id);
+    document.getElementById('aiGo').click(); 1`));
+  await until(G("window.__asked && Songs.cur.ai && Songs.cur.ai.style === 'Disco'"));
+  assert.equal(await page.eval(G("window.__asked.web")), true);
+  assert.deepEqual(await page.eval(G("Songs.cur.styles")), ["Disco"]);
+  assert.match(await page.eval(G("document.getElementById('aiOut').textContent")), /Disco/);
+  assert.ok(await page.eval(G("GPatterns.byName('Disco') && GPatterns.byName('Disco').strum === 'X L X L X L X L'")));
+  await page.eval(G("Hub.song.inject = null; 1"));
 });
 
 test("song book: Excel import, a song's sheet in another key and with a capo, chords tab", { skip, timeout: 30000 }, async () => {

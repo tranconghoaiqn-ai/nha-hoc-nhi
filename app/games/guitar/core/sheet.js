@@ -42,7 +42,7 @@ const GSheet = (() => {
     }
     return m;
   }
-  const STYLE_WORDS = [[/slow ?rock|slow/i, "Slow rock"], [/bolero/i, "Bolero"], [/ballad/i, "Ballad"], [/valse|van-?xơ|waltz/i, "Valse"], [/rumba/i, "Rumba"], [/bossa/i, "Bossa nova"], [/fox/i, "Fox"]];
+  const STYLE_WORDS = [[/slow ?rock|slow/i, "Slow rock"], [/bolero/i, "Bolero"], [/ballad/i, "Ballad"], [/valse|van-?xơ|waltz/i, "Valse"], [/rumba/i, "Rumba"], [/bossa/i, "Bossa nova"], [/fox/i, "Fox"], [/disco/i, "Disco"], [/cha ?-?cha|chachacha/i, "Cha cha cha"], [/tango/i, "Tango"], [/blues/i, "Blues"]];
   function styleName(s) { for (const [re, n] of STYLE_WORDS) if (re.test(s)) return n; return null; }
   const isMeta = l => /^\s*(điệu|nhịp điệu|rhythm|style|tone|key|giọng|tempo|bpm|capo|sáng tác|tác giả|nhạc sĩ|st|ca sĩ|trình bày|thể hiện)\s*[:\-]/i.test(l);
 

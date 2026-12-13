@@ -6,8 +6,8 @@
 // source link. Task "tag": many titles at once -> style, tempo, difficulty for each (no web).
 // The pure part (clean, prompt, parse) has no Deno APIs, so Node tests can load it.
 
-export const STYLES = ["Ballad", "Slow rock", "Bolero", "Valse", "Bossa nova", "Rumba", "Fox"] as const;
-const METER: Record<string, [number, number]> = { "Ballad": [4, 2], "Slow rock": [4, 3], "Bolero": [4, 2], "Valse": [3, 2], "Bossa nova": [4, 2], "Rumba": [4, 2], "Fox": [4, 1] };
+export const STYLES = ["Ballad", "Slow rock", "Bolero", "Valse", "Bossa nova", "Rumba", "Fox", "Disco", "Cha cha cha", "Tango", "Blues"] as const;
+const METER: Record<string, [number, number]> = { "Ballad": [4, 2], "Slow rock": [4, 3], "Bolero": [4, 2], "Valse": [3, 2], "Bossa nova": [4, 2], "Rumba": [4, 2], "Fox": [4, 1], "Disco": [4, 2], "Cha cha cha": [4, 2], "Tango": [4, 2], "Blues": [4, 3] };
 
 export interface SongInput { task: "song"; title: string; artist: string; links: string[]; chords: string[]; key: string; style: string; bpm: number | null; dir: string; passed: string[]; web: boolean; note: string }
 export interface TagInput { task: "tag"; titles: string[] }
@@ -31,15 +31,16 @@ export function cleanSong(body: Record<string, unknown>): SongInput | TagInput {
     passed: (Array.isArray(body.passed) ? body.passed : []).map(p => str(p, 20)).slice(0, 12), web: body.web === true, note: str(body.note, 200) };
 }
 
-const NOTATION = `Ký hiệu mẫu tiết tấu của app (mỗi ô cách nhau 1 dấu cách): B = bass (dây trầm của hợp âm), 1 đến 6 = gảy dây đó (rải), X = quạt xuống, L = quạt lên, Đ = chặn tiếng (chát), P = palm mute, S = slap, - = nghỉ. Một ô nhịp có đúng (số phách × số ô mỗi phách) ô: Ballad 4×2 = 8 ô, Slow rock 4×3 = 12 ô, Bolero 4×2 = 8, Valse 3×2 = 6, Bossa nova 4×2 = 8, Rumba 4×2 = 8, Fox 4×1 = 4.
-Mẫu gốc của app: Ballad rải "B 3 2 3 1 3 2 3", quạt "X - X L - L X L"; Slow rock rải "B 4 3 2 3 4 B 4 3 2 3 4", quạt "X X L X X L X X L X X L"; Bolero rải "B 3 2 1 B 1 2 3", quạt "B - X L Đ - X L"; Valse rải "B - 3 2 3 2", quạt "B - X L X L"; Bossa nova rải "B 3 2 B - 3 B 3", quạt "B X - X B - X -"; Rumba rải "B 3 2 B 3 2 B 3", quạt "X - - X - - X -"; Fox rải "B 3 B 3", quạt "B X B X".`;
+const NOTATION = `Ký hiệu mẫu tiết tấu của app (mỗi ô cách nhau 1 dấu cách): B = bass (dây trầm của hợp âm), 1 đến 6 = gảy dây đó (rải), X = quạt xuống, L = quạt lên, Đ = chặn tiếng (chát), P = palm mute, S = slap, - = nghỉ. Một ô nhịp có đúng (số phách × số ô mỗi phách) ô: Ballad 4×2 = 8 ô, Slow rock 4×3 = 12 ô, Bolero 4×2 = 8, Valse 3×2 = 6, Bossa nova 4×2 = 8, Rumba 4×2 = 8, Fox 4×1 = 4, Disco 4×2 = 8, Cha cha cha 4×2 = 8, Tango 4×2 = 8, Blues 4×3 = 12 (shuffle).
+Mẫu gốc của app: Ballad rải "B 3 2 3 1 3 2 3", quạt "X - X L - L X L"; Slow rock rải "B 4 3 2 3 4 B 4 3 2 3 4", quạt "X X L X X L X X L X X L"; Bolero rải "B 3 2 1 B 1 2 3", quạt "B - X L Đ - X L"; Valse rải "B - 3 2 3 2", quạt "B - X L X L"; Bossa nova rải "B 3 2 B - 3 B 3", quạt "B X - X B - X -"; Rumba rải "B 3 2 B 3 2 B 3", quạt "X - - X - - X -"; Fox rải "B 3 B 3", quạt "B X B X"; Disco rải "B 3 2 3 B 3 2 3", quạt "X L X L X L X L"; Cha cha cha rải "B 3 2 3 B 3 2 1", quạt "X - X - X L X -"; Tango rải "B - 3 2 B - 3 2", quạt "X - X - X - X L"; Blues rải "B - 3 2 - 3 B - 3 2 - 3", quạt "X - L X - L X - L X - L".`;
 
 export const SONG_SYSTEM = `Bạn là Cú Sensei, thầy guitar đệm hát trong ứng dụng gia đình "Nhà Học Nhí", soạn cách tập một bài hát cho một người lớn tự học (trình độ trung bình, đàn guitar mộc).
 ${NOTATION}
-Việc của bạn: từ tên bài, link và hợp âm người học gửi, chọn điệu đệm hợp nhất trong 7 điệu trên, tempo (BPM) nên đệm, mẫu rải và mẫu quạt cụ thể cho bài (có thể là mẫu gốc hoặc biến tấu đúng số ô), hợp âm từng đoạn, intro, và các bước tập.
+Việc của bạn: từ tên bài, link và hợp âm người học gửi, chọn điệu đệm hợp nhất trong ${STYLES.length} điệu trên (${STYLES.join(", ")}), tempo (BPM) nên đệm, mẫu rải và mẫu quạt cụ thể cho bài (có thể là mẫu gốc hoặc biến tấu đúng số ô), hợp âm từng đoạn, intro, và các bước tập.
 Quy tắc:
 - Bản quyền: tuyệt đối không chép lời bài hát, không chép tab hay bản ký âm đầy đủ. Chỉ ghi tên hợp âm, tên đoạn, và nhận xét của bạn. Không trích câu hát nào.
 - Hợp âm viết kiểu quốc tế (Am, F#m, Bb, E7, Dm/F). Nếu không chắc hợp âm của bài thì để sections rỗng và nói rõ trong why, đừng bịa.
+- Link người học đã lưu là trang của đúng bài: khi có công cụ đọc trang, ĐỌC CÁC LINK ĐÓ TRƯỚC (web_fetch), lấy điệu trang ghi (ví dụ "Điệu: Disco"), tone, hợp âm từng đoạn. Điệu trang ghi được ưu tiên hơn điệu người học đang chọn; nếu khác thì nói rõ trong why. Điệu không có trong danh sách thì chọn điệu gần nhất và nói tên điệu gốc trong why.
 - Khi có công cụ tìm kiếm: tìm trang hợp âm của đúng bài (ví dụ hopamchuan.com, hopamviet.vn) và video, đọc tối đa vài trang, lấy tone, điệu trang ghi, vòng hợp âm từng đoạn. Ghi các link đã dùng vào sources.
 - Tiếng Việt, ngắn, cụ thể, làm được ngay. Không markdown.
 Trả lời DUY NHẤT một đối tượng JSON (không có chữ nào khác, không code fence), dạng:
@@ -50,7 +51,7 @@ Trả lời DUY NHẤT một đối tượng JSON (không có chữ nào khác, 
 "steps":["bước 1 ...","bước 2 ..."],"sources":["https://..."]}
 level: độ khó 1 (dễ) đến 5 (khó) với người tự học. sure: bạn chắc bao nhiêu (0 đến 1). sections tối đa 5 đoạn, mỗi đoạn tối đa 16 hợp âm theo thứ tự chơi (mỗi hợp âm khoảng 1 ô nhịp). steps 3 đến 6 bước, mỗi bước dưới 30 từ.`;
 
-export const TAG_SYSTEM = `Bạn là Cú Sensei, thầy guitar đệm hát. Với mỗi tên bài hát (đa số nhạc Việt), đoán điệu đệm phổ biến nhất trong 7 điệu: ${STYLES.join(", ")}; tempo đệm (BPM); độ khó cho người tự học trình độ trung bình (1 dễ đến 5 khó); và độ chắc (0 đến 1). Không biết bài thì đoán theo tên và để sure thấp.
+export const TAG_SYSTEM = `Bạn là Cú Sensei, thầy guitar đệm hát. Với mỗi tên bài hát (đa số nhạc Việt), đoán điệu đệm phổ biến nhất trong ${STYLES.length} điệu: ${STYLES.join(", ")}; tempo đệm (BPM); độ khó cho người tự học trình độ trung bình (1 dễ đến 5 khó); và độ chắc (0 đến 1). Không biết bài thì đoán theo tên và để sure thấp.
 Trả lời DUY NHẤT một mảng JSON, mỗi phần tử [số thứ tự, "điệu", bpm, độ khó, sure], ví dụ [[0,"Bolero",66,2,0.8],[1,"Ballad",72,3,0.5]]. Không chữ nào khác.`;
 
 export function songUser(i: SongInput): string {
@@ -63,7 +64,7 @@ export function songUser(i: SongInput): string {
   lines.push("Hướng tập: " + ({ dem: "đệm hát", finger: "fingerstyle, rải", solo: "solo" } as Record<string, string>)[i.dir]);
   if (i.passed.length) lines.push("Cấp đã qua trong app: " + i.passed.join(", "));
   if (i.note) lines.push("Người học muốn: " + i.note);
-  lines.push(i.web ? "Hãy tìm trên mạng trang hợp âm và video của đúng bài này trước, rồi soạn." : "Không tìm trên mạng; dựa vào hiểu biết của bạn và dữ liệu trên.");
+  lines.push(i.web ? (i.links.length ? "Hãy đọc các link đã lưu ở trên trước (web_fetch); link không đọc được thì tìm trên mạng trang hợp âm của đúng bài; rồi soạn." : "Hãy tìm trên mạng trang hợp âm và video của đúng bài này trước, rồi soạn.") : "Không tìm trên mạng; dựa vào hiểu biết của bạn và dữ liệu trên.");
   return lines.join("\n");
 }
 export function tagUser(i: TagInput): string { return i.titles.map((t, k) => k + ". " + t).join("\n"); }

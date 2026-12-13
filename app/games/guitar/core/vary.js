@@ -61,6 +61,39 @@ const GVary = (() => {
       { id: "r-xen", name: "Quạt chặn xen", lvl: 3, text: "X - Đ X - Đ X L" },
       { id: "r-raiquat", name: "Rải quạt xen kẽ (2 ô)", lvl: 3, text: "B 3 2 B 3 2 B 3 X - L X - L X L" }
     ],
+    disco: [
+      { id: "d-quat", name: "Quạt đều móc đơn", lvl: 1, text: "X L X L X L X L" },
+      { id: "d-rai", name: "Rải bass + 3 dây", lvl: 1, text: "B 3 2 3 B 3 2 3" },
+      { id: "d-bass", name: "Bass + quạt", lvl: 2, text: "B L X L B L X L" },
+      { id: "d-chan", name: "Chặn phách 2 và 4", lvl: 2, text: "B L Đ L B L Đ L" },
+      { id: "d-palm", name: "Palm nảy", lvl: 2, text: "P L P L P L P L" },
+      { id: "d-slap", name: "Bass + slap", lvl: 3, text: "B L S L B L S L" },
+      { id: "d-2o", name: "Bass luân phiên + chặn (2 ô)", lvl: 3, text: "B L Đ L 4 L Đ L B L Đ L 4 L Đ L" }
+    ],
+    chacha: [
+      { id: "c-quat", name: "Quạt 1 2 3-và 4", lvl: 1, text: "X - X - X L X -" },
+      { id: "c-rai", name: "Rải cha cha", lvl: 1, text: "B 3 2 3 B 3 2 1" },
+      { id: "c-chan", name: "Bass + chặn", lvl: 2, text: "B - Đ - B L Đ -" },
+      { id: "c-bass", name: "Bass luân phiên", lvl: 2, text: "B - X - 4 X X -" },
+      { id: "c-palm", name: "Palm + chặn", lvl: 2, text: "P - Đ - P L Đ -" },
+      { id: "c-2o", name: "Quạt sang chặn (2 ô)", lvl: 3, text: "X - X - X L X - B - Đ - B L Đ -" }
+    ],
+    tango: [
+      { id: "t-quat", name: "Quạt 4 phách dứt khoát", lvl: 1, text: "X - X - X - X -" },
+      { id: "t-rai", name: "Rải tango", lvl: 1, text: "B - 3 2 B - 3 2" },
+      { id: "t-l", name: "Quạt + lên cuối ô", lvl: 2, text: "X - X - X - X L" },
+      { id: "t-chan", name: "Chặn phách 2 và 4", lvl: 2, text: "X - Đ - X - Đ L" },
+      { id: "t-bass", name: "Bass luân phiên", lvl: 2, text: "B - X - 4 - X L" },
+      { id: "t-2o", name: "Quạt sang chặn (2 ô)", lvl: 3, text: "X - X - X - X L X - Đ - X L X -" }
+    ],
+    blues: [
+      { id: "bl-quat", name: "Quạt shuffle", lvl: 1, text: "X - L X - L X - L X - L" },
+      { id: "bl-rai", name: "Rải shuffle", lvl: 1, text: "B - 3 2 - 3 B - 3 2 - 3" },
+      { id: "bl-shuf", name: "Bass shuffle", lvl: 2, text: "B - 4 B - 4 B - 4 B - 4" },
+      { id: "bl-chan", name: "Chặn phách 2 và 4", lvl: 2, text: "X - L Đ - L X - L Đ - L" },
+      { id: "bl-palm", name: "Palm shuffle", lvl: 2, text: "P - P P - P P - P P - P" },
+      { id: "bl-2o", name: "Quạt sang bass shuffle (2 ô)", lvl: 3, text: "X - L X - L X - L X - L B - 4 B - 4 B - 4 B - 4" }
+    ],
     fox: [
       { id: "f-rai", name: "Bass + nốt", lvl: 1, text: "B 3 B 3" },
       { id: "f-quat", name: "Bass + quạt", lvl: 1, text: "B X B X" },
