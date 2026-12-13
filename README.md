@@ -11,6 +11,13 @@ https://<tài-khoản>.github.io/vuong-quoc-co-nhi/    Cờ Nhí (từ 1.4.2)
 https://<tài-khoản>.github.io/kana-nhi/             Kana Nhí (từ 0.2.1)
 ```
 
+## Bản 0.27.0: Guitar AI Tutor 0.14.0, Cú soạn bài tập từ tên bài hoặc link
+
+- Thẻ Tab của mỗi bài có **🦉 Cú soạn bài tập** (chọn Rải, Quạt hoặc Nâng cao): cả bài thành tab để nghe, xem cần đàn sáng, tập và chấm từng câu, không cần file Guitar Pro.
+- Bài chỉ có tên hoặc link: Cú tự tìm hợp âm trên mạng trước (cần Cú AI bật), rồi soạn. Bài đã dán trang hợp âm thì soạn ngay, không cần mạng.
+- Bản tập gồm: intro Cú soạn theo hợp âm (giai điệu, hoặc đi bass với Bolero; không phải intro gốc), mỗi đoạn của bài một lần (Phiên khúc, Điệp khúc...) với mẫu đệm của điệu, mỗi hợp âm một ô nhịp, chia câu 4 ô nhịp, đoạn Kết về hợp âm chủ. Theo đúng tông và capo đã chọn cho bài; tempo tập bắt đầu ở 80%.
+- Tab của app hiểu thêm dòng `Capo 2` (cao độ khi chấm tính cả capo).
+
 ## Bản 0.26.0: Guitar AI Tutor 0.13.0, mở bản nhạc Guitar Pro, MusicXML, MIDI
 
 - Sổ bài có nút **📂 Mở file**, và thẻ Tab của mỗi bài có nút **📂 Mở file Guitar Pro / MusicXML / MIDI** (.gp, .gp3, .gp4, .gp5, .gpx, .xml, .musicxml, .mxl, .mid). File được đọc bằng alphaTab 1.9.0 (MPL-2.0), tải lần đầu khoảng 3 MB rồi giữ để dùng không cần mạng.

@@ -37,7 +37,7 @@ const GTabScore = (() => {
 
   function parse(text, { sub = 2 } = {}) {
     const lines = String(text || "").split(/\r?\n/).map(l => l.replace(/\s+$/, ""));
-    let meter = 4, open = null;
+    let meter = 4, open = null, capo = 0;
     const notes = [], sections = [], chords = [];
     let col0 = 0; /* columns already placed by earlier blocks */
     for (let i = 0; i < lines.length; i++) {
@@ -46,6 +46,8 @@ const GTabScore = (() => {
       if (m) { meter = +m[1]; continue; }
       const tu = l.match(/^\s*(?:Lên dây|Tuning)\s*:?\s*(.+)$/i);
       if (tu && readTuning(tu[1])) { open = readTuning(tu[1]); continue; }
+      const cp = l.match(/^\s*Capo\s*:?\s*(\d{1,2})\s*$/i);
+      if (cp) { capo = +cp[1]; continue; }
       const s = !isTabLine(l) && l.match(SECTION);
       if (s) { sections.push({ name: s[1].trim(), note: s[2].trim(), col: col0 }); continue; }
       if (!isTabLine(l)) continue;
@@ -66,7 +68,7 @@ const GTabScore = (() => {
       }
       col0 += block.xs.length; i = k - 1;
     }
-    return finish({ notes, sections, chords, meter, sub, cols: col0, open: open || OPEN });
+    return finish({ notes, sections, chords, meter, sub, cols: col0, open: open || OPEN, capo });
   }
 
   /* six rows of one block -> notes with their column index inside the block (xs = character positions of columns) */
@@ -117,7 +119,7 @@ const GTabScore = (() => {
     sc.notes.forEach(n => { if (n.from) n.from = n.from.i; });
     for (const n of sc.notes) {
       n.beat = n.col / sub;
-      n.midi = n.dead ? null : (sc.open || OPEN)[n.string] + n.fret;
+      n.midi = n.dead ? null : (sc.open || OPEN)[n.string] + n.fret + (sc.capo || 0);
       n.name = n.midi == null ? "x" : name(n.midi);
       const next = sc.notes.find(m => m.string === n.string && m.col > n.col);
       const nextCol = sc.notes.find(m => m.col > n.col);
@@ -168,11 +170,12 @@ const GTabScore = (() => {
   }
 
   /* back to text: columns of [{string, fret, tech, bend, vib, dead}] (a column may be empty = a rest step) */
-  function toText(cols, { meter = 4, sub = 2, sections = [], chords = [], open = null } = {}) {
+  function toText(cols, { meter = 4, sub = 2, sections = [], chords = [], open = null, capo = 0 } = {}) {
     const cell = n => (n.tech === "h" ? "h" : n.tech === "p" ? "p" : n.tech === "su" ? "/" : n.tech === "sd" ? "\\" : "") +
       (n.dead ? "x" : String(n.fret)) + (n.bend ? "b" + (n.fret + n.bend) : "") + (n.vib ? "~" : "");
     const per = meter * sub, out = ["Nhịp " + meter + "/4"];
     if (open && [1, 2, 3, 4, 5, 6].some(k => open[k] !== OPEN[k])) out.push(tuningLine(open));
+    if (capo) out.push("Capo " + capo);
     out.push("");
     const lineCols = per * 2; /* two bars per line */
     for (let start = 0; start < cols.length; start += lineCols) {

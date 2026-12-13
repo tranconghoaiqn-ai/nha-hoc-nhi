@@ -497,6 +497,29 @@ test("0.13: Bản nhạc: the sample .gp opens with alphaTab (staff + tab, 2 tra
   await page.eval(G("ScoreUi.close(); document.getElementById('svView').value = 'both'; document.getElementById('svView').dispatchEvent(new Event('change')); 1"));
 });
 
+test("0.14: Cú soạn bài tập: a song with only its title gets its chords from Cú, then a whole-song tab with câu to play and grade", { skip, timeout: 40000 }, async () => {
+  await page.eval(G(`Hub.song.inject = b => ({ web: b.web, song: { style: "Bolero", why: "", bpm: 64, key: "Am", capo: 0, level: 2, sure: 0.8, pick: "", strum: "", feel: "",
+      sections: [{ name: "Phiên khúc", chords: ["Am", "Dm", "E7", "Am", "Am", "Dm", "G", "C"] }, { name: "Điệp khúc", chords: ["Dm", "G", "C", "Am", "Dm", "E7", "Am"] }],
+      intro: { chords: ["Dm", "E7", "Am"], how: "" }, steps: [], sources: [] } });
+    Tabs.show('songs'); document.getElementById('addBtn').click(); Songs.cur.title = "Bài chỉ có tên"; save(); Songs.open(Songs.cur.id); 1`));
+  await page.eval(G("document.getElementById('arrMake').click(); 1"));
+  await until(G("Songs.cur.tabArr && TabPlayer.score && TabPlayer.score.sections.length >= 5"), 20000);
+  const names = JSON.parse(await page.eval(G("JSON.stringify(TabPlayer.score.sections.map(s => s.name))")));
+  assert.deepEqual(names, ["Intro", "Phiên khúc 1", "Phiên khúc 2", "Điệp khúc 1", "Điệp khúc 2", "Kết"]);
+  assert.equal(await page.eval(G("Songs.cur.tabBpm")), 50);
+  assert.match(await page.eval(G("document.getElementById('arrInfo').textContent")), /Bolero, Rải, 19 ô nhịp, 6 câu/);
+  /* quạt: the tab changes, the old Cú tab is replaced, not kept as the learner's */
+  await page.eval(G("[...document.querySelectorAll('#arrKinds .chip')][1].click(); document.getElementById('arrMake').click(); 1"));
+  await until(G("/Quạt/.test(document.getElementById('arrInfo').textContent)"));
+  assert.equal(await page.eval(G("Songs.cur.tabPrev || ''")), "");
+  await page.eval(G("TabPlayer.cursorAt = 18; 1"));
+  await snap("gt28-cu-soan-bai");
+  /* one câu graded */
+  await page.eval(G("Runner.inject = plan => ({ hits: plan.expected.map(e => e.t + 0.01), readings: plan.expected.flatMap(e => [{ t: e.t + 0.1, midi: e.midi }, { t: e.t + 0.15, midi: e.midi }]) }); document.getElementById('tpLoop').checked = true; document.getElementById('tpLoop').dispatchEvent(new Event('change')); document.getElementById('tabGo').click(); 1"));
+  await until(G("/một câu/.test(document.getElementById('tabResult').textContent)"), 20000);
+  await page.eval(G("Runner.inject = null; Hub.song.inject = null; document.getElementById('tpLoop').checked = false; document.getElementById('tpLoop').dispatchEvent(new Event('change')); 1"));
+});
+
 test("song book: Excel import, a song's sheet in another key and with a capo, chords tab", { skip, timeout: 30000 }, async () => {
   const b64 = Buffer.from(sampleBook()).toString("base64");
   await page.eval(G("DB.items = []; save(); Tabs.show('songs'); Songs.drawList(); 1"));

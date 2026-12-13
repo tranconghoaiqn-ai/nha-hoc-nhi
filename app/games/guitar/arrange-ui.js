@@ -1,0 +1,51 @@
+"use strict";
+/* "🦉 Cú soạn bài tập" in a song's Tab card: the whole song as a tab (GArrange) from its chords. A song with only a
+   title or a link gets its chords first from Cú's web lookup (SongAi.run(true)), then the tab is made. The old tab
+   is kept for "↶ Lấy lại tab cũ". */
+const ArrangeUi = (() => {
+  let kind = DB.set.arrKind || "pick", busy = false;
+  const cur = () => Songs.cur;
+  function draw() {
+    const i = cur(), kb = $("arrKinds"); kb.textContent = "";
+    GArrange.KINDS.forEach(k => { const b = el("button", "chip" + (k.id === kind ? " on" : ""), k.name); b.onclick = () => { kind = k.id; DB.set.arrKind = kind; save(); draw(); }; kb.append(b); });
+    $("arrInfo").textContent = i && i.tabArr && (i.tab || "").length === i.tabArr.n ? "Tab đang là bài tập Cú soạn: " + i.tabArr.style + ", " + (GArrange.KINDS.find(k => k.id === i.tabArr.kind) || {}).name + ", " + i.tabArr.bars + " ô nhịp, " + i.tabArr.sections + " câu." : "";
+  }
+  function styleOf(i, an) { return GCoach.songStyle(i) || (an && an.style && GPatterns.byName(an.style.name || an.style)) || GPatterns.style("ballad"); }
+
+  async function make() {
+    const i = cur(); if (!i || busy) return null;
+    let an = GCoach.songInfo(i);
+    if (!an) {
+      /* only a title or a link: Cú finds the chords on the web first */
+      busy = true; $("arrMake").disabled = true;
+      $("arrInfo").textContent = "🦉 Bài chưa có hợp âm: Cú đang tìm trên mạng (20 giây đến 1 phút)...";
+      const r = typeof SongAi !== "undefined" ? await SongAi.run(true) : null;
+      busy = false; $("arrMake").disabled = false;
+      an = GCoach.songInfo(i);
+      if (!an) {
+        $("arrInfo").textContent = (r && r.error === "off" || r && r.error === "need-key" || !r ? "Cú AI chưa bật nên chưa tự tìm được hợp âm. " : "Cú chưa tìm được hợp âm của bài. ") +
+          "Mở trang hợp âm (ví dụ hợp âm chuẩn), chép cả trang rồi dán vào ô lời bài, sau đó bấm lại.";
+        return null;
+      }
+    }
+    const st = styleOf(i, an);
+    const res = GArrange.make(an, { style: st, kind, shift: i.shift || 0, capo: i.capo || 0, seed: Date.now() });
+    if (!res) { toast("Chưa soạn được: các hợp âm của bài chưa đọc được."); return null; }
+    if (i.tab && i.tab.trim() && !i.tabArr && !i.tabGen) i.tabPrev = i.tab;
+    i.tab = res.text; i.tabSub = res.sub;
+    const bpm = i.bpm || res.bpm || st.bpm;
+    i.tabBpm = Math.max(40, Math.round(bpm * 0.8 / 5) * 5);
+    delete i.tabGen; i.tabArr = { style: res.style, kind: res.kind, bars: res.bars, sections: res.sections, n: res.text.length, at: Date.now() };
+    save(); TabUi.open(); if (typeof IntroUi !== "undefined") IntroUi.open(); draw();
+    setTimeout(() => $("tpStage").scrollIntoView({ block: "start" }), 50);
+    toast("Cú đã soạn " + res.bars + " ô nhịp, " + res.sections + " câu (" + res.style + ", " + (GArrange.KINDS.find(k => k.id === kind) || {}).name.toLowerCase() + "), tempo " + i.tabBpm + " để tập. Bấm ▶ nghe, bật Lặp câu để tập từng câu." + (res.skipped.length ? " Bỏ qua hợp âm lạ: " + res.skipped.join(", ") + "." : ""));
+    return res;
+  }
+  $("arrMake").onclick = make;
+  /* the learner edits the tab by hand: it is no longer Cú's */
+  $("sTab").addEventListener("input", () => { const i = cur(); if (i && i.tabArr) { delete i.tabArr; save(); draw(); } });
+  /* the intro maker's undo brings back the tab from before Cú's arrangement too */
+  $("inUndo").addEventListener("click", () => { const i = cur(); if (i && i.tabArr && !i.tabPrev) { delete i.tabArr; save(); draw(); } });
+  function open() { draw(); }
+  return { open, make, draw, set kind(k) { kind = k; } };
+})();
