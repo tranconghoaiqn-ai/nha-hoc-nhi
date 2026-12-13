@@ -464,6 +464,39 @@ test("0.12: tab player: sample intro with techniques, strip + neck + chord + câ
   assert.ok(await page.eval(G("DB.set.lat[Mic.latKey()].ms >= 50")));
 });
 
+test("0.13: Bản nhạc: the sample .gp opens with alphaTab (staff + tab, 2 tracks, mute/solo/volume), picked bars go to the tab player", { skip, timeout: 60000 }, async () => {
+  await page.eval(G("Tabs.show('songs'); Songs.open(DB.items.find(i => i.kind === 'song').id); ScoreUi.sample(Songs.cur); 1"));
+  await until(G("!document.getElementById('scoreView').hidden && ScoreUi.score && ScoreUi.score.tracks.length === 2"), 30000);
+  await until(G("document.querySelectorAll('#svScore svg').length > 0 && /ô nhịp/.test(document.getElementById('svInfo').textContent)"), 30000);
+  assert.equal(await page.eval(G("document.querySelectorAll('#svTracks .sv-track').length")), 2);
+  assert.match(await page.eval(G("document.getElementById('svInfo').textContent")), /8 ô nhịp · 66 BPM · đang xem: Guitar/);
+  assert.equal(await page.eval(G("Songs.cur.score.name")), "bai-mau.gp");
+  /* alphaTab draws its own attribution into the staff lines of longer scores (over 10 bars); the app never hides it */
+  /* mute the bass, solo off, volume of the guitar */
+  await page.eval(G("document.querySelectorAll('#svTracks .sv-track')[1].querySelector('button.btn.tiny').click(); 1"));
+  assert.equal(await page.eval(G("ScoreUi.score.tracks[1].playbackInfo.isMute")), true);
+  /* the sound font loads and the player runs */
+  await until(G("/Nghe/.test(document.getElementById('svPlay').textContent)"), 30000);
+  await page.eval(G("document.getElementById('svPlay').click(); 1"));
+  await sleep(1500);
+  assert.ok(await page.eval(G("ScoreUi.api.tickPosition > 0")), "player moved");
+  await snap("gt27-ban-nhac");
+  await page.eval(G("document.getElementById('svStop').click(); 1"));
+  /* tab only view */
+  await page.eval(G("document.getElementById('svView').value = 'tab'; document.getElementById('svView').dispatchEvent(new Event('change')); 1"));
+  /* bars 3-4 (câu 2) to the tab player */
+  await page.eval(G("ScoreUi.select(3, 4); document.getElementById('svPractice').click(); 1"));
+  await until(G("document.getElementById('scoreView').hidden && TabPlayer.score && TabPlayer.score.notes.length === 8"));
+  assert.match(await page.eval(G("document.getElementById('sTab').value")), /\[Câu 2\]/);
+  assert.equal(await page.eval(G("document.getElementById('tabBpm').value")), "66");
+  assert.equal(await page.eval(G("TabPlayer.score.notes.filter(n => n.tech === 'su').length")), 1);
+  assert.match(await page.eval(G("document.getElementById('tabOpenFile').textContent")), /Bản nhạc: bai-mau.gp/);
+  /* the file was kept on this device: it opens again from the song */
+  await page.eval(G("document.getElementById('tabOpenFile').click(); 1"));
+  await until(G("!document.getElementById('scoreView').hidden && ScoreUi.score && ScoreUi.score.masterBars.length === 8"), 30000);
+  await page.eval(G("ScoreUi.close(); document.getElementById('svView').value = 'both'; document.getElementById('svView').dispatchEvent(new Event('change')); 1"));
+});
+
 test("song book: Excel import, a song's sheet in another key and with a capo, chords tab", { skip, timeout: 30000 }, async () => {
   const b64 = Buffer.from(sampleBook()).toString("base64");
   await page.eval(G("DB.items = []; save(); Tabs.show('songs'); Songs.drawList(); 1"));

@@ -18,16 +18,34 @@ const GTabScore = (() => {
   const CHORD = /^[A-G][#b]?(m|maj|min|dim|aug|sus|add)?\d{0,2}(sus\d|add\d|maj\d)?(\/[A-G][#b]?)?$/;
   const SECTION = /^\s*\[([^\]]{1,30})\]\s*(.*)$/;
   const name = midi => SOLF[((midi % 12) + 12) % 12];
+  /* "Lên dây: D A D G B E" (low string first): each open string is the nearest pitch of that name to standard tuning */
+  const PC = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+  function readTuning(names) {
+    const t = names.trim().split(/[\s,]+/).filter(Boolean);
+    if (t.length !== 6) return null;
+    const open = {};
+    for (let k = 0; k < 6; k++) {
+      const m = t[k].match(/^([A-Ga-g])([#b]?)$/); if (!m) return null;
+      const pc = PC[m[1].toUpperCase()] + (m[2] === "#" ? 1 : m[2] === "b" ? -1 : 0), std = OPEN[6 - k];
+      let d = ((pc - std) % 12 + 12) % 12; if (d > 5) d -= 12;
+      open[6 - k] = std + d;
+    }
+    return open;
+  }
+  const LETTER = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"];
+  const tuningLine = open => "Lên dây: " + [6, 5, 4, 3, 2, 1].map(s => LETTER[((open[s] % 12) + 12) % 12]).join(" ");
 
   function parse(text, { sub = 2 } = {}) {
     const lines = String(text || "").split(/\r?\n/).map(l => l.replace(/\s+$/, ""));
-    let meter = 4;
+    let meter = 4, open = null;
     const notes = [], sections = [], chords = [];
     let col0 = 0; /* columns already placed by earlier blocks */
     for (let i = 0; i < lines.length; i++) {
       const l = lines[i];
       const m = l.match(/^\s*(?:Nhịp|Meter)\s*:?\s*(\d)\s*\/\s*(\d)/i);
       if (m) { meter = +m[1]; continue; }
+      const tu = l.match(/^\s*(?:Lên dây|Tuning)\s*:?\s*(.+)$/i);
+      if (tu && readTuning(tu[1])) { open = readTuning(tu[1]); continue; }
       const s = !isTabLine(l) && l.match(SECTION);
       if (s) { sections.push({ name: s[1].trim(), note: s[2].trim(), col: col0 }); continue; }
       if (!isTabLine(l)) continue;
@@ -48,7 +66,7 @@ const GTabScore = (() => {
       }
       col0 += block.xs.length; i = k - 1;
     }
-    return finish({ notes, sections, chords, meter, sub, cols: col0 });
+    return finish({ notes, sections, chords, meter, sub, cols: col0, open: open || OPEN });
   }
 
   /* six rows of one block -> notes with their column index inside the block (xs = character positions of columns) */
@@ -99,7 +117,7 @@ const GTabScore = (() => {
     sc.notes.forEach(n => { if (n.from) n.from = n.from.i; });
     for (const n of sc.notes) {
       n.beat = n.col / sub;
-      n.midi = n.dead ? null : OPEN[n.string] + n.fret;
+      n.midi = n.dead ? null : (sc.open || OPEN)[n.string] + n.fret;
       n.name = n.midi == null ? "x" : name(n.midi);
       const next = sc.notes.find(m => m.string === n.string && m.col > n.col);
       const nextCol = sc.notes.find(m => m.col > n.col);
@@ -150,10 +168,12 @@ const GTabScore = (() => {
   }
 
   /* back to text: columns of [{string, fret, tech, bend, vib, dead}] (a column may be empty = a rest step) */
-  function toText(cols, { meter = 4, sub = 2, sections = [], chords = [] } = {}) {
+  function toText(cols, { meter = 4, sub = 2, sections = [], chords = [], open = null } = {}) {
     const cell = n => (n.tech === "h" ? "h" : n.tech === "p" ? "p" : n.tech === "su" ? "/" : n.tech === "sd" ? "\\" : "") +
       (n.dead ? "x" : String(n.fret)) + (n.bend ? "b" + (n.fret + n.bend) : "") + (n.vib ? "~" : "");
-    const per = meter * sub, out = ["Nhịp " + meter + "/4", ""];
+    const per = meter * sub, out = ["Nhịp " + meter + "/4"];
+    if (open && [1, 2, 3, 4, 5, 6].some(k => open[k] !== OPEN[k])) out.push(tuningLine(open));
+    out.push("");
     const lineCols = per * 2; /* two bars per line */
     for (let start = 0; start < cols.length; start += lineCols) {
       const part = cols.slice(start, start + lineCols);
@@ -189,7 +209,7 @@ const GTabScore = (() => {
       { name: "Câu 3", note: "Luyến 0→2 dây Sol, láy 3→1 dây Si, về Am", col: 16 }, { name: "Câu 4", note: "Kết Am, rung nốt cuối", col: 24 }],
     chords: [{ name: "Am", col: 0 }, { name: "Em", col: 12 }, { name: "Am", col: 20 }] });
 
-  const api = { OPEN, SOLF, name, parse, plan, sectionAt, chordAt, toText, SAMPLE };
+  const api = { OPEN, SOLF, name, readTuning, tuningLine, parse, plan, sectionAt, chordAt, toText, SAMPLE };
   if (typeof module !== "undefined") module.exports = api;
   return api;
 })();

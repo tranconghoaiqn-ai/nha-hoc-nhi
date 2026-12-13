@@ -11,6 +11,14 @@ https://<tài-khoản>.github.io/vuong-quoc-co-nhi/    Cờ Nhí (từ 1.4.2)
 https://<tài-khoản>.github.io/kana-nhi/             Kana Nhí (từ 0.2.1)
 ```
 
+## Bản 0.26.0: Guitar AI Tutor 0.13.0, mở bản nhạc Guitar Pro, MusicXML, MIDI
+
+- Sổ bài có nút **📂 Mở file**, và thẻ Tab của mỗi bài có nút **📂 Mở file Guitar Pro / MusicXML / MIDI** (.gp, .gp3, .gp4, .gp5, .gpx, .xml, .musicxml, .mxl, .mid). File được đọc bằng alphaTab 1.9.0 (MPL-2.0), tải lần đầu khoảng 3 MB rồi giữ để dùng không cần mạng.
+- Màn **Bản nhạc**: khuông nhạc + tab (hoặc chỉ tab, chỉ khuông), phát đủ các track với tiếng nhạc cụ, mỗi track có tắt tiếng (M), nghe riêng (S) và âm lượng; tốc độ 50–125%; chạm một nốt rồi kéo để chọn đoạn, lặp đoạn chọn.
+- **🎯 Tập đoạn này**: các ô nhịp chọn của track guitar 6 dây thành tab của bài (giữ vuốt, luyến, láy, nhấn, rung, chùm ba, câu, hợp âm, kiểu lên dây khác như Drop D) để nghe, xem cần đàn sáng, chơi và chấm như bản 0.12.
+- File nằm trên máy (IndexedDB), bài chỉ ghi tên file và track đã chọn. Có **📄 Bản mẫu (.gp)** để thử ngay.
+- Tab của app hiểu thêm dòng `Lên dây: D A D G B E`; số nốt mỗi phách có thêm 6 và 8.
+
 ## Bản 0.25.0: Guitar AI Tutor 0.12.0, trình chơi tab chạy theo thời gian thực
 
 - Thẻ Tab của mỗi bài có trình chơi mới. Dải tab trôi qua một vạch đứng. Dưới mỗi nốt ghi tên nốt (La, Đô...) và ngón tay phải (p i m a). Cần đàn sáng đúng nốt đang chơi, nốt sắp tới hiện mờ trước nửa phách, nốt vuốt có vệt chạy dọc dây. Khung hợp âm cho biết hợp âm hiện tại, hợp âm kế tiếp và có thanh đếm ngược. Thẻ câu ghi tên câu, cách đánh, tiến độ và thời gian. Tất cả vẽ theo đồng hồ âm thanh, đã trừ độ trễ loa.

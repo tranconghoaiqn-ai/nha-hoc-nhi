@@ -228,7 +228,7 @@
   <div id="songList">
     <div class="row">
       <input id="q" type="search" placeholder="Tìm bài, điệu, ghi chú..." aria-label="Tìm">
-      <button id="addBtn" class="btn">＋ Thêm</button>
+      <button id="addBtn" class="btn">＋ Thêm</button><button id="addFileBtn" class="btn" title="Guitar Pro, MusicXML, MIDI">📂 Mở file</button>
       <label class="btn">📥 Nhập Excel<input id="xlsxFile" type="file" accept=".xlsx" hidden></label>
       <button id="tagBtn" class="btn">🏷 Gán điệu nhanh</button>
       <button id="aiTagBtn" class="btn">🦉 Cú xếp bài</button>
@@ -313,9 +313,12 @@
       <textarea id="sTab" rows="7" class="mono" placeholder="Dán tab 6 dòng (có thể thêm dòng [Câu 1] ghi chú, dòng hợp âm trên tab, Nhịp 2/4), ví dụ:&#10;e|-----0-----|&#10;B|---1---1---|&#10;G|-0-------0-|&#10;D|-----------|&#10;A|3----------|&#10;E|-----------|"></textarea>
       <div class="row">
         <label class="field">Tempo <input id="tabBpm" type="number" min="30" max="200" value="70" inputmode="numeric"></label>
-        <label class="field">Nốt mỗi phách <select id="tabSub"><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option><option value="4">4</option></select></label>
+        <label class="field">Nốt mỗi phách <select id="tabSub"><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option><option value="4">4</option><option value="6">6</option><option value="8">8</option></select></label>
         <button id="tabListen" class="btn small">🔊 Nghe</button><button id="tabGo" class="btn small primary">🎯 Chơi và chấm</button>
         <button id="tabSample" class="btn small">📄 Bài mẫu</button>
+      </div>
+      <div class="row">
+        <button id="tabOpenFile" class="btn small">📂 Mở file Guitar Pro / MusicXML / MIDI</button><button id="tabNewFile" class="btn small" hidden>Đổi file</button>
       </div>
       <div id="tpStage" class="tp" hidden>
         <canvas id="tpTab" class="tp-tab" aria-label="Tab chạy theo nhạc"></canvas>
@@ -437,6 +440,25 @@
 
 <div id="toast" class="toast" hidden></div>
 
+<section id="scoreView" class="sv" hidden aria-label="Bản nhạc">
+  <header class="sv-head">
+    <b id="svTitle">Bản nhạc</b>
+    <button id="svClose" class="btn small" aria-label="Đóng">✕ Đóng</button>
+  </header>
+  <div class="sv-bar">
+    <button id="svPlay" class="btn small primary">⏳ Đang tải tiếng</button><button id="svStop" class="btn small">⏹</button>
+    <label class="field">Tốc độ <select id="svSpeed"><option value="0.5">50%</option><option value="0.6">60%</option><option value="0.75">75%</option><option value="0.9">90%</option><option value="1" selected>100%</option><option value="1.1">110%</option><option value="1.25">125%</option></select></label>
+    <label class="check"><input id="svLoop" type="checkbox"> Lặp đoạn chọn</label>
+    <label class="field">Xem <select id="svView"><option value="both">Khuông + tab</option><option value="tab">Chỉ tab</option><option value="staff">Chỉ khuông</option></select></label>
+    <button id="svPractice" class="btn small primary">🎯 Tập đoạn này</button>
+    <button id="svSample" class="btn small">📄 Bản mẫu (.gp)</button>
+  </div>
+  <div id="svTracks" class="sv-tracks"></div>
+  <p class="small sv-sel"><span id="svSel"></span> <button id="svClear" class="btn tiny" hidden>Bỏ chọn</button></p>
+  <p id="svInfo" class="small muted"></p>
+  <div id="svBody" class="sv-body"><div id="svScore"></div></div>
+  <input id="svFile" type="file" hidden accept=".gp,.gp3,.gp4,.gp5,.gpx,.gp7,.xml,.musicxml,.mxl,.mid,.midi,.cap,.capx">
+</section>
 <script src="core/pitch.js"></script>
 <script src="core/music.js"></script>
 <script src="core/rhythm.js"></script>
@@ -448,6 +470,7 @@
 <script src="core/intro.js"></script>
 <script src="core/reading.js"></script>
 <script src="core/tabscore.js"></script>
+<script src="core/gpimport.js"></script>
 <script src="core/coach.js"></script>
 <script src="core/vary.js"></script>
 <script src="seed.js"></script>
@@ -462,6 +485,7 @@
 <script src="vary-ui.js"></script>
 <script src="tab-player.js"></script>
 <script src="theory-ui.js"></script>
+<script src="score-ui.js"></script>
 <script src="song-ai.js"></script>
 <script src="cu.js"></script>
 </body>

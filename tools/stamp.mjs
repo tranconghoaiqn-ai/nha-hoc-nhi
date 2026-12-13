@@ -20,8 +20,8 @@ export function buildId(files = appFiles()) {
   return h.digest("hex").slice(0, 10);
 }
 /* big libraries fetched only when used, then kept by sw.js: the face library and models (about 8 MB, face sign-in)
-   and MediaPipe pose (about 21 MB, the camera games of Sân Kỹ Năng) */
-export const LAZY = ["vendor/face-api/", "vendor/mediapipe/"];
+   MediaPipe pose (about 21 MB, the camera games of Sân Kỹ Năng) and alphaTab (about 3 MB, Guitar's Bản nhạc) */
+export const LAZY = ["vendor/face-api/", "vendor/mediapipe/", "vendor/alphatab/"];
 export function precacheList(files = appFiles()) { return ["./"].concat(files.filter(f => !LAZY.some(l => f.startsWith(l)))); }
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const files = appFiles(), id = buildId(files), list = precacheList(files);

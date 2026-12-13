@@ -237,3 +237,23 @@ html.kid .tn-note { color: var(--blue); }
 .notice { position: fixed; left: 50%; bottom: 76px; transform: translateX(-50%); z-index: 31; background: var(--card, #fff); color: var(--ink); border: 2px solid var(--blue, #2f48aa); border-radius: 14px; padding: 10px 12px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; max-width: min(640px, 92vw); box-shadow: 0 8px 24px rgba(0,0,0,.18); }
 .notice[hidden] { display: none; }
 @media (max-width: 560px) { .tp-mid { grid-template-columns: 1fr; } }
+
+/* 0.13 Bản nhạc: Guitar Pro / MusicXML / MIDI opened with alphaTab, full screen over the app */
+.sv { position: fixed; inset: 0; z-index: 40; background: var(--bg, #fbf7ef); display: flex; flex-direction: column; gap: 6px; padding: 8px 10px 0; }
+.sv[hidden] { display: none; }
+body.sv-open { overflow: hidden; }
+.sv-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.sv-head b { font-size: 1.05rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sv-bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.sv-tracks { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
+.sv-track { display: flex; align-items: center; gap: 4px; border: 1px solid var(--line, #e3dccd); border-radius: 12px; padding: 3px 6px; background: var(--card, #fff); flex: none; }
+.sv-track.on { border-color: var(--blue, #2f48aa); }
+.sv-track input[type=range] { width: 70px; }
+.btn.tiny { min-height: 28px; padding: 2px 8px; font-size: .8rem; }
+.sv-sel, #svInfo { margin: 0; }
+.sv-body { flex: 1; overflow: auto; background: #fff; border-radius: 12px 12px 0 0; border: 1px solid var(--line, #e3dccd); -webkit-overflow-scrolling: touch; }
+#svScore { min-height: 200px; }
+#svScore .at-cursor-bar { background: rgba(47, 72, 170, .08); }
+#svScore .at-selection div { background: rgba(47, 72, 170, .14); }
+#svScore .at-cursor-beat { background: rgba(214, 79, 47, .75); width: 3px; }
+#svScore .at-highlight * { fill: #d64f2f; stroke: #d64f2f; }
