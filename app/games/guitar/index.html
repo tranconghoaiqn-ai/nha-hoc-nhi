@@ -318,7 +318,7 @@
         <button id="tabSample" class="btn small">📄 Bài mẫu</button>
       </div>
       <div class="row">
-        <button id="tabOpenFile" class="btn small">📂 Mở file Guitar Pro / MusicXML / MIDI</button><button id="tabNewFile" class="btn small" hidden>Đổi file</button>
+        <button id="tabEdit" class="btn small primary">✏️ Soạn tab</button><button id="tabOpenFile" class="btn small">📂 Mở file Guitar Pro / MusicXML / MIDI</button><button id="tabNewFile" class="btn small" hidden>Đổi file</button>
       </div>
       <div id="tpStage" class="tp" hidden>
         <canvas id="tpTab" class="tp-tab" aria-label="Tab chạy theo nhạc"></canvas>
@@ -458,12 +458,44 @@
     <label class="field">Xem <select id="svView"><option value="both">Khuông + tab</option><option value="tab">Chỉ tab</option><option value="staff">Chỉ khuông</option></select></label>
     <button id="svPractice" class="btn small primary">🎯 Tập đoạn này</button>
     <button id="svSample" class="btn small">📄 Bản mẫu (.gp)</button>
+    <button id="svPrint" class="btn small">🖨 In / PDF</button>
   </div>
   <div id="svTracks" class="sv-tracks"></div>
   <p class="small sv-sel"><span id="svSel"></span> <button id="svClear" class="btn tiny" hidden>Bỏ chọn</button></p>
   <p id="svInfo" class="small muted"></p>
   <div id="svBody" class="sv-body"><div id="svScore"></div></div>
   <input id="svFile" type="file" hidden accept=".gp,.gp3,.gp4,.gp5,.gpx,.gp7,.xml,.musicxml,.mxl,.mid,.midi,.cap,.capx">
+</section>
+<section id="edView" class="sv ed" hidden aria-label="Soạn tab">
+  <header class="sv-head">
+    <b id="edTitle">✏️ Soạn tab</b>
+    <button id="edClose" class="btn small" aria-label="Đóng">✕ Đóng</button>
+  </header>
+  <div class="sv-bar">
+    <button id="edUndo" class="btn small" title="Hoàn tác (Ctrl+Z)">↶</button><button id="edRedo" class="btn small" title="Làm lại (Ctrl+Y)">↷</button>
+    <button id="edPlay" class="btn small">🔊 Nghe</button><button id="edPlayHere" class="btn small">▶ Từ ô chọn</button>
+    <label class="field">Tempo <input id="edBpm" type="number" min="30" max="200" value="70" inputmode="numeric"></label>
+    <button id="edHear" class="btn small">🎙 Đàn để nhập</button>
+    <button id="edCheck" class="btn small">✓ Kiểm tra</button>
+    <button id="edSave" class="btn small primary">💾 Lưu vào bài</button><button id="edTry" class="btn small">🎯 Lưu và chơi thử</button><button id="edLock" class="btn small">🔒 Chốt bản</button>
+  </div>
+  <div class="sv-bar">
+    <label class="field">Nhịp <select id="edMeter"><option value="2">2/4</option><option value="3">3/4</option><option value="4">4/4</option><option value="6">6/4</option></select></label>
+    <label class="field">Nốt mỗi phách <select id="edSub"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="6">6</option><option value="8">8</option></select></label>
+    <button id="edBarAdd" class="btn small">+ Ô nhịp</button><button id="edBarDel" class="btn small">− Ô nhịp</button><button id="edBarCopy" class="btn small">⎘ Chép ô</button><button id="edBarPaste" class="btn small">📋 Dán ô</button>
+    <label class="field">Câu <input id="edSec" size="9" placeholder="Câu 1"></label><input id="edSecNote" size="14" placeholder="ghi chú cách chơi" aria-label="Ghi chú câu"><button id="edSecSet" class="btn small">Đặt câu ở ô nhịp này</button>
+    <label class="field">Hợp âm <input id="edChord" size="5" placeholder="Am"></label><button id="edChordSet" class="btn small">Đặt</button>
+  </div>
+  <p class="small ed-status"><span id="edPos"></span> · <span id="edInfo" class="muted"></span></p>
+  <div id="edIssues" class="chips"></div>
+  <div id="edGrid" class="ed-grid" aria-label="Tab đang soạn"></div>
+  <div class="ed-tools">
+    <div class="row"><span class="small">Phím</span><div id="edPad" class="ed-pad"></div><label class="check"><input id="edAuto" type="checkbox" checked> Tự sang ô kế</label></div>
+    <div id="edTech" class="row"><span class="small">Kỹ thuật</span></div>
+    <div id="edNeck" class="ed-neck" aria-label="Cần đàn để nhập nốt"></div>
+    <div class="row"><span class="small">Xuất</span><button id="edGp" class="btn small">⬇ Guitar Pro (.gp)</button><button id="edMidi" class="btn small">⬇ MIDI</button><button id="edPrint" class="btn small">🖨 Bản khuông + tab (in, PDF)</button></div>
+    <div id="edVersRow" class="row" hidden><span class="small">Bản đã chốt</span><div id="edVers" class="chips"></div></div>
+  </div>
 </section>
 <script src="core/pitch.js"></script>
 <script src="core/music.js"></script>
@@ -478,6 +510,7 @@
 <script src="core/tabscore.js"></script>
 <script src="core/arrange.js"></script>
 <script src="core/gpimport.js"></script>
+<script src="core/tabedit.js"></script>
 <script src="core/coach.js"></script>
 <script src="core/vary.js"></script>
 <script src="seed.js"></script>
@@ -494,6 +527,7 @@
 <script src="theory-ui.js"></script>
 <script src="score-ui.js"></script>
 <script src="arrange-ui.js"></script>
+<script src="edit-ui.js"></script>
 <script src="song-ai.js"></script>
 <script src="cu.js"></script>
 </body>

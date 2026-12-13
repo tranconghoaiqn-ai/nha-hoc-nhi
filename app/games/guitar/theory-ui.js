@@ -38,7 +38,12 @@ const Diagram = (() => {
 const TabUi = (() => {
   const cur = () => Songs.cur;
   let score = null;
-  const read = () => { score = GTabScore.parse($("sTab").value, { sub: +$("tabSub").value || 2 }); return score.notes.length ? score : null; };
+  /* a tab written in the editor plays from its doc (rests kept) while the text is unchanged */
+  const read = () => {
+    const i = cur(), doc = i && i.tabDoc && i.tabDoc.text === $("sTab").value ? i.tabDoc.doc : null;
+    score = doc ? GTabScore.fromCols(doc.cols, doc) : GTabScore.parse($("sTab").value, { sub: +$("tabSub").value || 2 });
+    return score.notes.length ? score : null;
+  };
   const range = () => { const sec = TabPlayer.loop && score ? GTabScore.sectionAt(score, TabPlayer.cursor) : null; return sec ? { from: sec.beat, to: sec.end } : {}; };
   const ex = () => {
     const sc = read(); if (!sc) return null;

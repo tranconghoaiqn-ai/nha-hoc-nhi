@@ -83,7 +83,7 @@ const GTabScore = (() => {
         if (ch === "x" || ch === "X") { if (r[x - 1] !== "x") { last = { x, string, fret: null, dead: true, pick: true }; raw.push(last); } continue; }
         if (!/\d/.test(ch) || /\d/.test(r[x - 1] || "")) continue;
         const fret = +r.slice(x).match(/^\d{1,2}/)[0], before = r[x - 1] || "", len = String(fret).length;
-        if (before === "b" && last) { last.bendTo = fret; x += len - 1; continue; }        /* 7b9: bend to the pitch of fret 9 */
+        if (before === "b" && last) { last.bendTo = fret; if (r[x + len] === "~") last.vib = true; x += len - 1; continue; }        /* 7b9: bend to the pitch of fret 9 */
         if (before === "(" && last && last.bendTo != null) { x += len - 1; continue; }     /* (7) release: not a new note */
         const n = { x, string, fret, pick: true };
         if (last && !last.dead && (before === "h" || before === "p" || before === "/" || before === "\\" || before === "s")) {
@@ -197,6 +197,21 @@ const GTabScore = (() => {
     return out.join("\n").replace(/\n+$/, "\n");
   }
 
+  /* straight from columns (the editor's doc): rests kept, which the text cannot carry */
+  function fromCols(cols, { meter = 4, sub = 2, sections = [], chords = [], open = null, capo = 0 } = {}) {
+    const notes = [], lastOn = {};
+    cols.forEach((col, c) => col.slice().sort((a, b) => a.string - b.string).forEach(x => {
+      const o = { col: c, string: x.string, fret: x.dead ? null : x.fret, pick: true };
+      if (x.dead) o.dead = true;
+      const prev = lastOn[x.string];
+      if (x.tech && prev && !prev.dead && !x.dead) { o.tech = x.tech; o.pick = false; o.from = prev; }
+      if (x.bend) o.bend = x.bend; if (x.vib) o.vib = true;
+      notes.push(o); lastOn[x.string] = o;
+    }));
+    let last = -1; cols.forEach((c, i) => { if (c.length) last = i; });
+    return finish({ notes, sections: sections.map(s => ({ name: s.name, note: s.note || "", col: s.col })), chords: chords.map(x => ({ name: x.name, col: x.col })), meter, sub, cols: last + 1, open: open || OPEN, capo });
+  }
+
   /* the app's own example: an Am-Em intro in 2/4 with a slide, a hammer-on, a pull-off and a vibrato */
   const SAMPLE_COLS = (() => {
     const c = s => s ? s.split(" ").map(t => { const m = t.match(/^(\d):([hp/\\]?)(\d+)(~?)$/); return { string: +m[1], fret: +m[3], tech: { h: "h", p: "p", "/": "su", "\\": "sd" }[m[2]], vib: !!m[4] }; }) : [];
@@ -212,7 +227,7 @@ const GTabScore = (() => {
       { name: "Câu 3", note: "Luyến 0→2 dây Sol, láy 3→1 dây Si, về Am", col: 16 }, { name: "Câu 4", note: "Kết Am, rung nốt cuối", col: 24 }],
     chords: [{ name: "Am", col: 0 }, { name: "Em", col: 12 }, { name: "Am", col: 20 }] });
 
-  const api = { OPEN, SOLF, name, readTuning, tuningLine, parse, plan, sectionAt, chordAt, toText, SAMPLE };
+  const api = { OPEN, SOLF, name, readTuning, tuningLine, parse, plan, sectionAt, chordAt, toText, fromCols, SAMPLE };
   if (typeof module !== "undefined") module.exports = api;
   return api;
 })();

@@ -166,6 +166,7 @@ const ScoreUi = (() => {
   $("tabNewFile").onclick = () => { $("svFile").dataset.forSong = "1"; $("svFile").click(); };
   $("addFileBtn").onclick = () => { $("svFile").dataset.forSong = ""; $("svFile").click(); };
   $("svSample").onclick = () => sample(item);
+  $("svPrint").onclick = () => { if (api && score) api.print(); else toast("Mở bản nhạc trước."); };
 
   /* the song view: the button says which file is kept */
   function drawSong() {
@@ -173,7 +174,7 @@ const ScoreUi = (() => {
     $("tabOpenFile").textContent = i.score ? "🎼 Bản nhạc: " + i.score.name : "📂 Mở file Guitar Pro / MusicXML / MIDI";
     $("tabNewFile").hidden = !i.score;
   }
-  return { openBytes, openFile, openSaved, sample, practice, close, drawSong, Files,
+  return { openBytes, openFile, openSaved, sample, practice, close, drawSong, Files, lib,
     get api() { return api; }, get score() { return score; }, get track() { return track; }, set track(t) { track = t; },
     select(a, b) { sel = { a, b }; drawSel(); } };
 })();

@@ -11,6 +11,15 @@ https://<tài-khoản>.github.io/vuong-quoc-co-nhi/    Cờ Nhí (từ 1.4.2)
 https://<tài-khoản>.github.io/kana-nhi/             Kana Nhí (từ 0.2.1)
 ```
 
+## Bản 0.28.0: Guitar AI Tutor 0.15.0, trình soạn tab
+
+- Thẻ Tab của bài có nút "✏️ Soạn tab": lưới tab theo ô nhịp, chạm ô rồi chọn phím (bàn phím 0-15 hoặc cần đàn ảo), hoặc "🎙 Đàn để nhập" (nốt nghe được đặt lên dây gần tay nhất).
+- Kỹ thuật luyến, láy, vuốt, nhấn, rung, chặn tiếng (kiểm tra hợp lệ, có lý do khi sai); thêm, xoá, chép, dán ô nhịp; đặt câu (tên + ghi chú) và hợp âm; hoàn tác/làm lại; phím tắt trên máy tính.
+- "✓ Kiểm tra" chỉ chỗ khó tay (bấm quá xa, nhảy thế bấm, phím vượt cần đàn); nghe từ đầu hoặc từ ô chọn, có tô cột đang phát.
+- Lưu vào bài (giữ cả dấu lặng qua item.tabDoc), "🎯 Lưu và chơi thử" có chấm, "🔒 Chốt bản" giữ 10 bản; bản nháp tự giữ.
+- Xuất Guitar Pro (.gp), MIDI, và bản khuông + tab để in hoặc lưu PDF (nút "🖨 In / PDF" trong Bản nhạc).
+- core/tabedit.js (GTabEdit), edit-ui.js; GTabScore.fromCols; tests/guitar-edit.test.mjs + e2e "0.15: Soạn tab".
+
 ## Bản 0.27.1: Guitar AI Tutor 0.14.1, thêm điệu Disco, Cha cha cha, Tango, Blues; Cú đọc link bài; nghe ra điệu
 
 - 4 điệu mới (mỗi điệu có rải, quạt, nâng cao và 6–7 biến tấu, có trong Luyện, Sổ bài, Cú soạn bài tập): Disco, Cha cha cha, Tango, Blues (shuffle, chia ba).

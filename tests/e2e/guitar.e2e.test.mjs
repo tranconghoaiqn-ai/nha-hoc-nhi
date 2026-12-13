@@ -531,6 +531,71 @@ test("0.14: Cú soạn bài tập: a song with only its title gets its chords fr
   await page.eval(G("Hub.song.inject = null; 1"));
 });
 
+test("0.15: Soạn tab: write with the pad and the neck, techniques, a rest, câu and chord, undo, play-to-enter, listen, save, graded try, lock, exports", { skip, timeout: 60000 }, async () => {
+  await page.eval(G("Tabs.show('songs'); document.getElementById('addBtn').click(); Songs.cur.title = 'Bài tự soạn'; save(); Songs.open(Songs.cur.id); document.getElementById('tabEdit').click(); 1"));
+  await until(G("!document.getElementById('edView').hidden && document.querySelectorAll('#edGrid .ed-bar').length === 4"));
+  /* 2/4 for a short exercise (allowed while empty) */
+  await page.eval(G("const m = document.getElementById('edMeter'); m.value = '2'; m.dispatchEvent(new Event('change')); 1"));
+  assert.equal(await page.eval(G("EditUi.doc.meter")), 2);
+  /* string 5 open, pad: then string 3 fret 2 on the neck, then fret 4 with a hammer-on */
+  await page.eval(G(`const cell = (c, s) => document.querySelector('#edGrid .ed-cell[data-c="' + c + '"][data-s="' + s + '"]');
+    cell(0, 5).click(); [...document.querySelectorAll('#edPad button')][0].click();
+    document.querySelector('#edNeck .ed-fret[data-s="3"][data-f="2"]').click();
+    document.querySelector('#edNeck .ed-fret[data-s="3"][data-f="4"]').click();
+    EditUi.cursor = { c: 2, s: 3 }; document.querySelector('#edTech [data-tech="h"]').click(); 1`));
+  assert.equal(await page.eval(G("EditUi.doc.cols[2][0].tech")), "h");
+  /* a pull-off going up is refused with a reason */
+  await page.eval(G("document.querySelector('#edTech [data-tech=\"p\"]').click(); 1"));
+  assert.match(await page.eval(G("document.getElementById('toast').textContent")), /thấp hơn/);
+  /* undo / redo */
+  await page.eval(G("document.getElementById('edUndo').click(); 1"));
+  assert.equal(await page.eval(G("EditUi.doc.cols[2][0].tech || ''")), "");
+  await page.eval(G("document.getElementById('edRedo').click(); 1"));
+  assert.equal(await page.eval(G("EditUi.doc.cols[2][0].tech")), "h");
+  /* column 3 left empty (a rest), then play-to-enter: E4 heard -> open string 1 near an open-position hand */
+  await page.eval(G("EditUi.cursor = { c: 4, s: 1 }; EditUi.enter(64); EditUi.enter(67); 1"));
+  assert.deepEqual(JSON.parse(await page.eval(G("JSON.stringify([EditUi.doc.cols[4], EditUi.doc.cols[5]])"))), [[{ string: 1, fret: 0 }], [{ string: 1, fret: 3 }]]);
+  /* câu and chords */
+  await page.eval(G("EditUi.cursor = { c: 0, s: 1 }; document.getElementById('edSec').value = 'Câu 1'; document.getElementById('edSecNote').value = 'rải Am'; document.getElementById('edSecSet').click(); document.getElementById('edChord').value = 'Am'; document.getElementById('edChordSet').click(); 1"));
+  /* bar 1 copied into bar 3 */
+  await page.eval(G("document.getElementById('edBarCopy').click(); EditUi.cursor = { c: 8, s: 1 }; document.getElementById('edBarPaste').click(); 1"));
+  assert.equal(await page.eval(G("EditUi.doc.chords.length")), 2);
+  /* checks */
+  await page.eval(G("document.getElementById('edCheck').click(); 1"));
+  assert.match(await page.eval(G("document.getElementById('edInfo').textContent")), /Không thấy chỗ nào khó tay/);
+  /* listen from the start: the playing column is lit */
+  await page.eval(G("document.getElementById('edBpm').value = '120'; document.getElementById('edPlay').click(); 1"));
+  await until(G("document.querySelector('#edGrid .ed-cell.play')"), 5000);
+  await page.eval(G("document.getElementById('edPlay').click(); 1"));
+  await snap("gt29-soan-tab");
+  /* save: the song's tab plays from the doc, the rest at column 3 kept */
+  await page.eval(G("document.getElementById('edSave').click(); 1"));
+  await until(G("Songs.cur.tabDoc && !Songs.cur.tabDraft && TabPlayer.score && TabPlayer.score.notes.length === 8"));
+  assert.match(await page.eval(G("Songs.cur.tab")), /\[Câu 1\] rải Am/);
+  assert.equal(await page.eval(G("TabPlayer.score.notes.find(n => n.col === 4).beat")), 2);
+  assert.equal(await page.eval(G("Songs.cur.tabBpm")), 120);
+  /* lock a version */
+  await page.eval(G("document.getElementById('edLock').click(); 1"));
+  assert.equal(await page.eval(G("Songs.cur.tabVersions.length")), 1);
+  assert.equal(await page.eval(G("document.querySelectorAll('#edVers .chip').length")), 1);
+  /* MIDI export downloads a file */
+  await page.eval(G("window.__dl = []; const o = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () { if (this.download) window.__dl.push(this.download); else o.call(this); }; document.getElementById('edMidi').click(); document.getElementById('edGp').click(); 1"));
+  await until(G("window.__dl.length === 2"), 30000);
+  assert.deepEqual(await page.eval(G("window.__dl")), ["Bài tự soạn.mid", "Bài tự soạn.gp"]);
+  /* the printable score opens in the score view (staff + tab) */
+  await page.eval(G("document.getElementById('edPrint').click(); 1"));
+  await until(G("!document.getElementById('scoreView').hidden && ScoreUi.score && ScoreUi.score.masterBars.length === 3"), 30000);
+  await page.eval(G("ScoreUi.close(); 1"));
+  /* try with grading: the editor closes and the take runs */
+  await page.eval(G("Runner.inject = plan => ({ hits: plan.expected.map(e => e.t + 0.01), readings: plan.expected.flatMap(e => [{ t: e.t + 0.1, midi: e.midi }, { t: e.t + 0.15, midi: e.midi }]) }); document.getElementById('edTry').click(); 1"));
+  await until(G("document.getElementById('edView').hidden && /%/.test(document.getElementById('tabResult').textContent)"), 20000);
+  await page.eval(G("Runner.inject = null; 1"));
+  /* reopening edits the saved doc again */
+  await page.eval(G("document.getElementById('tabEdit').click(); 1"));
+  assert.equal(await page.eval(G("EditUi.doc.cols.flat().length")), 8);
+  await page.eval(G("EditUi.close(); 1"));
+});
+
 test("song book: Excel import, a song's sheet in another key and with a capo, chords tab", { skip, timeout: 30000 }, async () => {
   const b64 = Buffer.from(sampleBook()).toString("base64");
   await page.eval(G("DB.items = []; save(); Tabs.show('songs'); Songs.drawList(); 1"));
