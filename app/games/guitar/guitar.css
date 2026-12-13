@@ -302,3 +302,11 @@ body.sv-open { overflow: hidden; }
 .hear { display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; }
 .hear-chord { font-size: 44px; color: var(--blue, #2f48aa); min-width: 90px; }
 .hear-strum { font-size: 26px; letter-spacing: 2px; font-weight: 800; }
+
+/* 0.18: backing, beat flash, full screen */
+.tp-beat { display: inline-flex; width: 30px; height: 30px; border-radius: 50%; align-items: center; justify-content: center; background: #e9e3d5; color: #776; font-style: normal; font-weight: 800; transition: transform .1s var(--ease-out, ease-out), background .1s; }
+.tp-beat.on { background: #ffd43b; color: #1f2a44; transform: scale(1.15); }
+.tp-beat.on.one { background: #f08c00; color: #fff; transform: scale(1.3); }
+.tp:fullscreen { background: #fbf7ef; padding: 10px; overflow: auto; }
+.tp:fullscreen .tp-legend { display: none; }
+@media (orientation: landscape) { .tp:fullscreen .tp-mid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } }

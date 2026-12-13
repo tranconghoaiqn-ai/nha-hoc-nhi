@@ -168,19 +168,23 @@ const TabPlayer = (() => {
     const c = GAudio.context(), beat = 60 / (bpm * speed), t0 = c.currentTime + 0.25 + sc.meter * beat;
     for (let k = 0; k < sc.meter; k++) GAudio.click(c.currentTime + 0.25 + k * beat, k === 0 ? 2 : 1, DB.set.metro.vol * 0.6);
     const voice = GAudio.playScore(sc, { t0, beat, from: a, to: z, vol: DB.set.metro.vol });
-    playing = { voice, t0, beat, from: a, to: z };
+    const band = $("tpBack").checked ? GAudio.backing(GBacking.events({ meter: sc.meter, from: a, to: z, chordAt: x => (GTabScore.chordAt(sc, x).cur || {}).name }), { t0, beat, from: a, vol: DB.set.metro.vol }) : null;
+    playing = { voice, band, t0, beat, from: a, to: z, lastBeat: -1 };
     $("tpPlay").textContent = "⏸ Dừng";
     const tick = () => {
       if (!playing) return;
       const b = a + (visual() - t0) / beat;
       if (b >= z + 0.4) { if (loopSec && sec) { play(a, z); return; } cursor = 0; stop(); draw(Math.min(b, z)); return; }
       cursor = Math.max(a, b); draw(b);
+      /* the visual metronome: a dot that flashes on each beat, bigger on the first of the bar */
+      const bi = Math.floor(b + 0.02);
+      if (bi !== playing.lastBeat && b >= a) { playing.lastBeat = bi; const d = $("tpBeat"); d.className = "tp-beat on" + (bi % sc.meter === 0 ? " one" : ""); d.textContent = String(bi % sc.meter + 1); setTimeout(() => { d.className = "tp-beat"; }, 120); }
       raf = requestAnimationFrame(tick);
     };
     tick();
   }
   function stop() {
-    if (playing) { playing.voice.stop(); playing = null; }
+    if (playing) { playing.voice.stop(); if (playing.band) playing.band.stop(); playing = null; }
     cancelAnimationFrame(raf); if ($("tpPlay")) $("tpPlay").textContent = "▶ Nghe và xem";
   }
   /* a graded take: TabUi runs the microphone; we draw from its clock (seconds from the first count-in click) */
@@ -285,6 +289,17 @@ const TabPlayer = (() => {
   $("tpPlay").onclick = () => { waitOff(); $("tpWaitInfo").hidden = true; if (playing) { stop(); return; } play(); };
   $("tpSpeed").onchange = e => { speed = +e.target.value || 1; DB.set.tabSpeed = speed; save(); if (playing) play(cursor); else draw(cursor); };
   $("tpLoop").onchange = e => { loopSec = e.target.checked; };
+  $("tpBack").checked = !!DB.set.tabBacking;
+  $("tpBack").onchange = e => { DB.set.tabBacking = e.target.checked; save(); if (playing) play(cursor); };
+  /* full screen (landscape on a phone or tablet) */
+  $("tpFull").onclick = async () => {
+    const st = $("tpStage");
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else { await st.requestFullscreen(); try { await screen.orientation.lock("landscape"); } catch (e) {} }
+    } catch (e) { toast("Máy này không cho toàn màn hình: xoay ngang máy là đủ."); }
+  };
+  document.addEventListener("fullscreenchange", () => { $("tpFull").textContent = document.fullscreenElement ? "✕ Thu nhỏ" : "⛶ Toàn màn hình"; if (sc) setTimeout(() => { fit(); draw(cursor); }, 80); });
   $("tpStart").onclick = () => { stop(); cursor = 0; results = null; draw(0); };
   if (DB.set.tabSpeed) { speed = DB.set.tabSpeed; $("tpSpeed").value = String(speed); }
 

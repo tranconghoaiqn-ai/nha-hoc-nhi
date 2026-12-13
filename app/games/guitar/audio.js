@@ -98,7 +98,7 @@ const GAudio = (() => {
      Returns { stop() }. */
   function playScore(sc, { t0, beat, from = 0, to = null, vol = 0.6 }) {
     const c = context(), end = to == null ? sc.beats : to, nodes = [], master = c.createGain();
-    master.gain.value = vol * 0.5; master.connect(c.destination);
+    master.gain.value = vol * 0.5; master.connect(body());
     const at = b => t0 + (b - from) * beat;
     const inRange = n => n.beat >= from - 1e-9 && n.beat < end - 1e-9;
     const nextOf = i => sc.notes.find(m => m.from === i);
@@ -140,6 +140,32 @@ const GAudio = (() => {
     return { stop() { nodes.forEach(n => { try { n.stop(); } catch (e) {} }); try { master.gain.setTargetAtTime(0, c.currentTime, 0.02); } catch (e) {} }, end: at(end) };
   }
 
+  /* the guitar body: a resonance around 100 and 200 Hz, a softer top; everything the tab player plays goes through it */
+  let bodyIn = null;
+  function body() {
+    const c = context(); if (bodyIn && bodyIn.context === c) return bodyIn;
+    const a = c.createBiquadFilter(), b = c.createBiquadFilter(), h = c.createBiquadFilter();
+    a.type = "peaking"; a.frequency.value = 105; a.Q.value = 1.4; a.gain.value = 5;
+    b.type = "peaking"; b.frequency.value = 220; b.Q.value = 1.2; b.gain.value = 3;
+    h.type = "highshelf"; h.frequency.value = 3800; h.gain.value = -5;
+    a.connect(b); b.connect(h); h.connect(c.destination); bodyIn = a; return a;
+  }
+  /* 🥁 the backing band (GBacking events): kick, hi-hat, bass and soft strums */
+  function backing(evs, { t0, beat, from = 0, vol = 0.5 }) {
+    const c = context(), nodes = [], out = c.createGain(); out.gain.value = vol * 0.5; out.connect(c.destination);
+    const at = b => t0 + (b - from) * beat;
+    if (!noiseBuf) { noiseBuf = c.createBuffer(1, c.sampleRate * 0.2, c.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+    const str = (t, midi, v, len) => { const ks = ksBuffer(midi), s = c.createBufferSource(), g = c.createGain(); s.buffer = ks.buf; s.playbackRate.value = ks.fix; g.gain.setValueAtTime(v, t); g.gain.setTargetAtTime(0, t + len, 0.05); s.connect(g); g.connect(out); s.start(t); s.stop(t + len + 0.4); nodes.push(s); };
+    for (const e of evs) {
+      const t = at(e.beat); if (t < c.currentTime) continue;
+      if (e.kind === "kick") { const o = c.createOscillator(), g = c.createGain(); o.frequency.setValueAtTime(110, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.12); g.gain.setValueAtTime(0.9, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.25); o.connect(g); g.connect(out); o.start(t); o.stop(t + 0.3); nodes.push(o); }
+      else if (e.kind === "hat") { const n = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); n.buffer = noiseBuf; f.type = "highpass"; f.frequency.value = 7000; g.gain.setValueAtTime(0.25, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.05); n.connect(f); f.connect(g); g.connect(out); n.start(t); n.stop(t + 0.07); nodes.push(n); }
+      else if (e.kind === "bass") str(t, e.midi, 0.9, beat * 0.9);
+      else if (e.kind === "strum") { const ms = e.up ? e.midis.slice().reverse() : e.midis; ms.forEach((m, k) => str(t + k * 0.012, m, e.up ? 0.18 : 0.3, beat * 0.45)); }
+    }
+    return { stop() { nodes.forEach(n => { try { n.stop(); } catch (e) {} }); try { out.gain.setTargetAtTime(0, c.currentTime, 0.02); } catch (e) {} } };
+  }
+
   /* metronome: get = () => current settings {bpm, meter, sub, accent, vol}; onBar(bar) may return a new bpm */
   function metronome(get, { onBar } = {}) {
     let timer = 0, next = 0, step = 0, bar = 0, bpm = 0;
@@ -162,5 +188,5 @@ const GAudio = (() => {
       clicks, now: () => context().currentTime
     };
   }
-  return { context, start, stop, running, samples, samplesLong, onFrames, inputs, trackLabel, click, pluck, thump, metronome, playScore, ksBuffer, get worklet() { return !!worklet; }, get stream() { return stream; }, get sampleRate() { return ctx ? ctx.sampleRate : 48000; }, get deviceId() { return deviceId; } };
+  return { context, start, stop, running, samples, samplesLong, onFrames, inputs, trackLabel, click, pluck, thump, metronome, playScore, ksBuffer, backing, body, get worklet() { return !!worklet; }, get stream() { return stream; }, get sampleRate() { return ctx ? ctx.sampleRate : 48000; }, get deviceId() { return deviceId; } };
 })();

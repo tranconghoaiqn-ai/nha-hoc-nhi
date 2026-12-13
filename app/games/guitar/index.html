@@ -342,6 +342,7 @@
           <label class="field">Tốc độ <select id="tpSpeed"><option value="0.5">50%</option><option value="0.6">60%</option><option value="0.7">70%</option><option value="0.8">80%</option><option value="0.9">90%</option><option value="1" selected>100%</option><option value="1.1">110%</option><option value="1.2">120%</option></select></label>
           <label class="check"><input id="tpLoop" type="checkbox"> Lặp câu đang xem (nghe và chấm riêng câu)</label>
           <button id="tpWait" class="btn small">⏸ Chờ tôi đàn</button>
+          <label class="check"><input id="tpBack" type="checkbox"> 🥁 Nhạc đệm</label><button id="tpFull" class="btn small">⛶ Toàn màn hình</button><i id="tpBeat" class="tp-beat" aria-hidden="true"></i>
         </div>
         <p id="tpWaitInfo" class="tp-wait" hidden></p>
         <p class="small muted tp-legend">Số trên dây = phím bấm · số trong chấm trên cần đàn = ngón tay trái · p i m a = ngón cái, trỏ, giữa, áp út tay phải · / \ = vuốt · h = luyến · p = láy · cong = nhấn dây · sóng = rung. Kéo dải tab để xem trước.</p>
@@ -499,7 +500,7 @@
   <div class="sv-bar">
     <label class="field">Nhịp <select id="edMeter"><option value="2">2/4</option><option value="3">3/4</option><option value="4">4/4</option><option value="6">6/4</option></select></label>
     <label class="field">Nốt mỗi phách <select id="edSub"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="6">6</option><option value="8">8</option></select></label>
-    <button id="edBarAdd" class="btn small">+ Ô nhịp</button><button id="edBarDel" class="btn small">− Ô nhịp</button><button id="edBarCopy" class="btn small">⎘ Chép ô</button><button id="edBarPaste" class="btn small">📋 Dán ô</button>
+    <button id="edBarAdd" class="btn small">+ Ô nhịp</button><button id="edBarDel" class="btn small">− Ô nhịp</button><button id="edBarCopy" class="btn small">⎘ Chép ô</button><button id="edBarPaste" class="btn small">📋 Dán ô</button><button id="edDown" class="btn small" title="Mọi nốt xuống 1 phím (và hợp âm)">−1 phím</button><button id="edUp" class="btn small" title="Mọi nốt lên 1 phím (và hợp âm)">+1 phím</button>
     <label class="field">Câu <input id="edSec" size="9" placeholder="Câu 1"></label><input id="edSecNote" size="14" placeholder="ghi chú cách chơi" aria-label="Ghi chú câu"><button id="edSecSet" class="btn small">Đặt câu ở ô nhịp này</button>
     <label class="field">Hợp âm <input id="edChord" size="5" placeholder="Am"></label><button id="edChordSet" class="btn small">Đặt</button>
   </div>
@@ -530,6 +531,7 @@
 <script src="core/tabedit.js"></script>
 <script src="core/lesson.js"></script>
 <script src="core/poly.js"></script>
+<script src="core/backing.js"></script>
 <script src="core/coach.js"></script>
 <script src="core/vary.js"></script>
 <script src="seed.js"></script>

@@ -11,6 +11,13 @@ https://<tài-khoản>.github.io/vuong-quoc-co-nhi/    Cờ Nhí (từ 1.4.2)
 https://<tài-khoản>.github.io/kana-nhi/             Kana Nhí (từ 0.2.1)
 ```
 
+## Bản 0.31.0: Guitar AI Tutor 0.18.0, nhạc đệm và tiếng đàn
+
+- Trình chơi tab: "🥁 Nhạc đệm" (trống, bass theo hợp âm, quạt nhẹ, theo nhịp 2/4, 3/4, 4/4, 6/4), chấm nháy theo phách (phách 1 to hơn), "⛶ Toàn màn hình" (xoay ngang trên máy tính bảng).
+- Tiếng đàn tổng hợp đi qua "thân đàn" (cộng hưởng 105 và 220 Hz, dịu tiếng rít).
+- Trình soạn tab: "+1 phím" / "−1 phím" dịch cả tab, hợp âm đổi theo.
+- core/backing.js (GBacking), GAudio.backing/body, GTabEdit.shiftFrets; tests/guitar-backing.test.mjs + e2e "0.18".
+
 ## Bản 0.30.0: Guitar AI Tutor 0.17.0, nghe nhiều dây một lúc
 
 - Lên dây "🎸 Cả 6 dây một lần": quạt 6 dây buông, mỗi dây có kim và lời nhắc riêng (căng, chùng, chưa nghe).

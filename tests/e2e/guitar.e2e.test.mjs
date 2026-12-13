@@ -645,6 +645,20 @@ test("0.16: Cú dạy từng câu: listen, wait mode (wrong note red, right note
   await page.eval(G("TabPlayer.setSpeed(1); 1"));
 });
 
+test("0.18: backing band under the tab player, the beat dot flashes; the editor moves the tab by a fret", { skip, timeout: 30000 }, async () => {
+  await page.eval(G("Tabs.show('songs'); document.getElementById('addBtn').click(); Songs.cur.title = 'Có nhạc đệm'; Songs.cur.tab = GTabScore.SAMPLE; Songs.cur.tabBpm = 120; save(); Songs.open(Songs.cur.id); 1"));
+  await until(G("TabPlayer.score && TabPlayer.score.notes.length > 20"));
+  await page.eval(G("const b = document.getElementById('tpBack'); b.checked = true; b.dispatchEvent(new Event('change')); TabPlayer.setSpeed(1); document.getElementById('tpPlay').click(); 1"));
+  await until(G("document.getElementById('tpBeat').textContent !== ''"), 10000);
+  assert.equal(await page.eval(G("DB.set.tabBacking")), true);
+  await page.eval(G("TabPlayer.stop(); const b = document.getElementById('tpBack'); b.checked = false; b.dispatchEvent(new Event('change')); 1"));
+  await page.eval(G("document.getElementById('tabEdit').click(); document.getElementById('edDown').click(); 1"));
+  assert.match(await page.eval(G("document.getElementById('toast').textContent")), /dây buông/);
+  await page.eval(G("document.getElementById('edUp').click(); 1"));
+  assert.equal(await page.eval(G("EditUi.doc.chords[0].name")), "Bbm");
+  await page.eval(G("EditUi.close(); 1"));
+});
+
 test("song book: Excel import, a song's sheet in another key and with a capo, chords tab", { skip, timeout: 30000 }, async () => {
   const b64 = Buffer.from(sampleBook()).toString("base64");
   await page.eval(G("DB.items = []; save(); Tabs.show('songs'); Songs.drawList(); 1"));

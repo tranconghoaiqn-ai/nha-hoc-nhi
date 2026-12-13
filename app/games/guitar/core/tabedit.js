@@ -94,6 +94,17 @@ const GTabEdit = (() => {
     d.chords.sort((a, b) => a.col - b.col);
   }
 
+  /* every note up or down n frets (a transposition that keeps the shapes), chord names follow */
+  function shiftFrets(d, n) {
+    const fr = d.cols.flat().filter(x => !x.dead).map(x => x.fret);
+    if (fr.some(f => f + n < 0)) return "Có dây buông: không xuống thêm được. Thử kẹp capo hoặc đổi thế bấm.";
+    if (fr.some(f => f + n > 24)) return "Vượt phím 24.";
+    d.cols.forEach(c => c.forEach(x => { if (!x.dead) x.fret += n; }));
+    const M = typeof GMusic !== "undefined" ? GMusic : null;
+    if (M) d.chords.forEach(c => { c.name = M.transpose(c.name, n); });
+    return null;
+  }
+
   /* ---------- checks ---------- */
   function check(d) {
     const out = [], per = d.meter * d.sub;
@@ -186,7 +197,7 @@ const GTabEdit = (() => {
   /* the hand's position around a column: the lowest fretted note in the bar so far */
   function handAt(d, c) { for (let k = c - 1; k >= Math.max(0, c - d.meter * d.sub); k--) { const f = (d.cols[k] || []).filter(n => n.fret > 0 && !n.dead).map(n => n.fret); if (f.length) return Math.min(...f); } return 0; }
 
-  const api = { blank, fromText, toText, trimmed, snap, restore, bars, barOf, setNote, clearNote, noteAt, prevOn, setTech, insertBar, deleteBar, copyBar, pasteBar, setSection, setChord, check, toTex, toMidi, placesOf, handAt, pitchName };
+  const api = { shiftFrets, blank, fromText, toText, trimmed, snap, restore, bars, barOf, setNote, clearNote, noteAt, prevOn, setTech, insertBar, deleteBar, copyBar, pasteBar, setSection, setChord, check, toTex, toMidi, placesOf, handAt, pitchName };
   if (typeof module !== "undefined") module.exports = api;
   return api;
 })();

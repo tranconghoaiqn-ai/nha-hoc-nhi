@@ -147,6 +147,8 @@ const EditUi = (() => {
     if (d.cols.some(c => c.length)) { toast("Đổi " + (k === "meter" ? "nhịp" : "số nốt mỗi phách") + " khi tab còn trống. Tab đã có nốt: giữ như cũ."); $("edMeter").value = d.meter; $("edSub").value = d.sub; return; }
     act(() => { d[k] = v; d.cols = Array.from({ length: d.meter * d.sub * 4 }, () => []); d.sections = []; d.chords = []; cur.c = 0; });
   }
+  $("edUp").onclick = () => act(() => E.shiftFrets(d, 1));
+  $("edDown").onclick = () => act(() => E.shiftFrets(d, -1));
   $("edUndo").onclick = () => back(undo, redo);
   $("edRedo").onclick = () => back(redo, undo);
   $("edClose").onclick = close;
