@@ -287,3 +287,7 @@ body.sv-open { overflow: hidden; }
 .ed-fret.on { color: #fff; background: radial-gradient(circle, var(--blue, #2f48aa) 11px, transparent 12px); font-weight: 800; }
 .chip.warn { border-color: #e0a100; background: #fff7dd; font-weight: 500; font-size: 13px; text-align: left; }
 @media (hover: hover) and (pointer: fine) { .ed-fret:hover { color: #fff; } .ed-cell:hover { background: #f3f0e8; } }
+
+/* Cú dạy từng câu (0.16) */
+.tp-wait { margin: 4px 0; padding: 8px 10px; border-radius: 10px; background: #fff7dd; border: 1px solid #f0c94a; font-weight: 700; }
+.chip.done { border-color: #2f9e44; color: #2b8a3e; }

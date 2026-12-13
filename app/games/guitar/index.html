@@ -333,11 +333,20 @@
           <button id="tpPlay" class="btn small primary">▶ Nghe và xem</button><button id="tpStart" class="btn small">⏮</button>
           <label class="field">Tốc độ <select id="tpSpeed"><option value="0.5">50%</option><option value="0.6">60%</option><option value="0.7">70%</option><option value="0.8">80%</option><option value="0.9">90%</option><option value="1" selected>100%</option><option value="1.1">110%</option><option value="1.2">120%</option></select></label>
           <label class="check"><input id="tpLoop" type="checkbox"> Lặp câu đang xem (nghe và chấm riêng câu)</label>
+          <button id="tpWait" class="btn small">⏸ Chờ tôi đàn</button>
         </div>
+        <p id="tpWaitInfo" class="tp-wait" hidden></p>
         <p class="small muted tp-legend">Số trên dây = phím bấm · số trong chấm trên cần đàn = ngón tay trái · p i m a = ngón cái, trỏ, giữa, áp út tay phải · / \ = vuốt · h = luyến · p = láy · cong = nhấn dây · sóng = rung. Kéo dải tab để xem trước.</p>
       </div>
       <div id="tabSlots" class="slots"></div>
       <p id="tabResult" class="small"></p>
+      <div id="tlBox" class="intro-gen" hidden>
+        <p class="small"><b>🦉 Cú dạy từng câu</b>: nghe mẫu, đàn từng nốt (app chờ), rồi theo nhịp 60%, 80%, 100%. Chỉ lên tốc độ khi đạt từ 85%; sau mỗi hai câu thì nối lại, cuối cùng cả bài.</p>
+        <div id="tlPath" class="chips"></div>
+        <p id="tlStep"></p>
+        <div class="row"><button id="tlGo" class="btn small primary">▶ Bắt đầu</button><button id="tlSkip" class="btn small">Bỏ qua bước này</button><button id="tlReset" class="btn small">Học lại từ đầu</button></div>
+        <p id="tlInfo" class="small muted"></p>
+      </div>
       <div id="arrGen" class="intro-gen">
         <p class="small"><b>🦉 Cú soạn bài tập</b>: cả bài thành tab để nghe, xem cần đàn và chơi theo từng câu. Chỉ cần tên bài hoặc link: Cú tự tìm hợp âm nếu bài chưa có. Intro là Cú soạn theo hợp âm, phần đệm theo điệu của bài, mỗi hợp âm một ô nhịp.</p>
         <div class="row"><div id="arrKinds" class="chips"></div>
@@ -511,6 +520,7 @@
 <script src="core/arrange.js"></script>
 <script src="core/gpimport.js"></script>
 <script src="core/tabedit.js"></script>
+<script src="core/lesson.js"></script>
 <script src="core/coach.js"></script>
 <script src="core/vary.js"></script>
 <script src="seed.js"></script>
@@ -528,6 +538,7 @@
 <script src="score-ui.js"></script>
 <script src="arrange-ui.js"></script>
 <script src="edit-ui.js"></script>
+<script src="lesson-ui.js"></script>
 <script src="song-ai.js"></script>
 <script src="cu.js"></script>
 </body>

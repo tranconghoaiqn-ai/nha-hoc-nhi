@@ -44,7 +44,8 @@ const TabUi = (() => {
     score = doc ? GTabScore.fromCols(doc.cols, doc) : GTabScore.parse($("sTab").value, { sub: +$("tabSub").value || 2 });
     return score.notes.length ? score : null;
   };
-  const range = () => { const sec = TabPlayer.loop && score ? GTabScore.sectionAt(score, TabPlayer.cursor) : null; return sec ? { from: sec.beat, to: sec.end } : {}; };
+  let force = null; /* a range set by Cú's lesson for one take */
+  const range = () => { if (force) return force; const sec = TabPlayer.loop && score ? GTabScore.sectionAt(score, TabPlayer.cursor) : null; return sec ? { from: sec.beat, to: sec.end } : {}; };
   const ex = () => {
     const sc = read(); if (!sc) return null;
     const r = range(), p0 = GTabScore.plan(sc, 60, r);
@@ -84,7 +85,7 @@ const TabUi = (() => {
     TabPlayer.showResults(out.plan, r.rows);
     const solo = (item.styles || []).includes("Solo") || /solo/i.test(item.title);
     GCoach.skill(DB.prog, solo ? "solo" : "intro", r.score); GCoach.addTime(DB.prog, out.seconds);
-    const whole = !TabPlayer.loop;
+    const whole = !TabPlayer.loop && !force;
     if (whole && TabPlayer.speed >= 1) item.tabBest = Math.max(item.tabBest || 0, r.score);
     save(); if (Songs.cur === item) Songs.drawPlan();
     $("tabResult").textContent = "⭐".repeat(r.stars) + " " + r.score + "% · " + (whole ? "" : "một câu · ") + (TabPlayer.speed < 1 ? Math.round(TabPlayer.speed * 100) + "% tốc độ · " : "") + GCoach.comment(r, e) +
@@ -93,8 +94,14 @@ const TabUi = (() => {
     $("tabInfo").textContent = $("tabInfo").textContent.replace(/ · tốt nhất \d+%/, "") + (item.tabBest ? " · tốt nhất " + item.tabBest + "%" : "");
     return r;
   };
-  function open() { const i = cur(); if (!i) return; $("sTab").value = i.tab || ""; $("tabBpm").value = i.tabBpm || 70; $("tabSub").value = i.tabSub || 2; $("tabResult").textContent = ""; refresh(); }
-  return { open, ex, refresh };
+  /* one graded take over beats from-to at a speed (Cú's lesson) */
+  async function take(r, sp) {
+    if (Runner.busy) return null;
+    force = r; TabPlayer.setSpeed(sp);
+    try { return await $("tabGo").onclick(); } finally { force = null; }
+  }
+  function open() { const i = cur(); if (!i) return; $("sTab").value = i.tab || ""; $("tabBpm").value = i.tabBpm || 70; $("tabSub").value = i.tabSub || 2; $("tabResult").textContent = ""; refresh(); if (typeof LessonUi !== "undefined") LessonUi.open(); }
+  return { open, ex, refresh, take };
 })();
 
 /* "Cú tạo intro": loops from the song (end of the chorus, its own intro, first line) and the usual loops of its key;

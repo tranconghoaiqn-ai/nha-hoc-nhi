@@ -596,6 +596,43 @@ test("0.15: Soạn tab: write with the pad and the neck, techniques, a rest, câ
   await page.eval(G("EditUi.close(); 1"));
 });
 
+test("0.16: Cú dạy từng câu: listen, wait mode (wrong note red, right note on), 60% take passed, a weak 80% take goes back, the path moves on", { skip, timeout: 60000 }, async () => {
+  await page.eval(G("Tabs.show('songs'); document.getElementById('addBtn').click(); Songs.cur.title = 'Học từng câu'; Songs.cur.tab = GTabScore.SAMPLE; Songs.cur.tabBpm = 66; Songs.cur.tabSub = 2; save(); Songs.open(Songs.cur.id); 1"));
+  await until(G("document.querySelectorAll('#tlPath .chip').length === 7"));
+  assert.match(await page.eval(G("document.getElementById('tlStep').textContent")), /Câu 1: Nghe mẫu/);
+  /* listen: plays câu 1 at 70% and moves on */
+  await page.eval(G("document.getElementById('tlGo').click(); 1"));
+  assert.equal(await page.eval(G("TabPlayer.speed")), 0.7);
+  assert.match(await page.eval(G("document.getElementById('tlStep').textContent")), /Từng nốt/);
+  /* wait mode without the microphone: readings fed by hand */
+  await page.eval(G("TabPlayer.stop(); document.getElementById('tlGo').click(); 1"));
+  await until(G("TabPlayer.waiting && TabPlayer.waiting.steps.length === 8"));
+  assert.match(await page.eval(G("document.getElementById('tpWaitInfo').textContent")), /Nốt 1\/8: đàn dây 5 phím 0 \(La\)/);
+  /* a wrong note first: shown red, the step stays */
+  await page.eval(G("[50, 50, 50].forEach(m => TabPlayer.feed(m, 0.05)); 1"));
+  assert.match(await page.eval(G("document.getElementById('tpWaitInfo').textContent")), /vừa nghe Rê, chưa đúng/);
+  assert.equal(await page.eval(G("TabPlayer.waiting.k")), 0);
+  /* then every note right (a fresh pluck: silence between) */
+  await page.eval(G("TabPlayer.waiting.steps.slice().forEach(st => { TabPlayer.feed(null); for (let k = 0; k < 3; k++) TabPlayer.feed(st.notes[0].midi, 0.05); }); 1"));
+  await until(G("!TabPlayer.waiting && /60%/.test(document.getElementById('tlStep').textContent)"));
+  assert.match(await page.eval(G("document.getElementById('tpWaitInfo').textContent")), /Xong: 88% nốt đúng ngay lần đầu, 1 lần sai/);
+  await page.eval(G("document.getElementById('tpStage').scrollIntoView({ block: 'start' }); 1"));
+  await snap("gt30-cu-day-tung-cau");
+  /* 60%: a clean take on câu 1 only */
+  await page.eval(G("Runner.inject = plan => ({ hits: plan.expected.map(e => e.t + 0.01), readings: plan.expected.flatMap(e => [{ t: e.t + 0.1, midi: e.midi }, { t: e.t + 0.15, midi: e.midi }]) }); document.getElementById('tlGo').click(); 1"));
+  await until(G("/80%/.test(document.getElementById('tlStep').textContent) && !LessonUi.busy"), 20000);
+  /* 80%: nothing heard -> back to 60% */
+  await page.eval(G("Runner.inject = plan => ({ hits: [], readings: [] }); document.getElementById('tlGo').click(); 1"));
+  await until(G("!LessonUi.busy && /Về 60%/.test(document.getElementById('tlInfo').textContent)"), 20000);
+  assert.equal(await page.eval(G("Songs.cur.tabLesson.s")), 2);
+  /* the best mark is not the whole song's */
+  assert.equal(await page.eval(G("Songs.cur.tabBest || 0")), 0);
+  /* tap Câu 2 on the path */
+  await page.eval(G("Runner.inject = null; document.querySelectorAll('#tlPath .chip')[1].click(); 1"));
+  assert.match(await page.eval(G("document.getElementById('tlStep').textContent")), /Câu 2: Nghe mẫu/);
+  await page.eval(G("TabPlayer.setSpeed(1); 1"));
+});
+
 test("song book: Excel import, a song's sheet in another key and with a capo, chords tab", { skip, timeout: 30000 }, async () => {
   const b64 = Buffer.from(sampleBook()).toString("base64");
   await page.eval(G("DB.items = []; save(); Tabs.show('songs'); Songs.drawList(); 1"));

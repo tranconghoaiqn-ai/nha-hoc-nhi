@@ -11,6 +11,12 @@ https://<tài-khoản>.github.io/vuong-quoc-co-nhi/    Cờ Nhí (từ 1.4.2)
 https://<tài-khoản>.github.io/kana-nhi/             Kana Nhí (từ 0.2.1)
 ```
 
+## Bản 0.29.0: Guitar AI Tutor 0.16.0, Cú dạy từng câu
+
+- Trình chơi tab có nút "⏸ Chờ tôi đàn": dải tab dừng ở từng nốt cho tới khi nghe đúng cao độ (qua micro), nốt sai hiện đỏ ngay và ghi "vừa nghe ..., chưa đúng"; xong thì báo % nốt đúng ngay lần đầu.
+- Thẻ "🦉 Cú dạy từng câu" dưới tab: lộ trình mỗi câu nghe mẫu 70%, đàn từng nốt (app chờ), rồi theo nhịp 60%, 80%, 100%; chỉ lên khi đạt từ 85%, dưới 50% ở 80/100% thì lùi một tốc độ; sau mỗi hai câu có bước nối, cuối cùng cả bài. Chạm một câu trên lộ trình để học câu đó; lưu theo bài (item.tabLesson).
+- core/lesson.js (GLesson), lesson-ui.js; TabPlayer.wait/feed/setSpeed; TabUi.take; tests/guitar-lesson.test.mjs + e2e "0.16: Cú dạy từng câu".
+
 ## Bản 0.28.0: Guitar AI Tutor 0.15.0, trình soạn tab
 
 - Thẻ Tab của bài có nút "✏️ Soạn tab": lưới tab theo ô nhịp, chạm ô rồi chọn phím (bàn phím 0-15 hoặc cần đàn ảo), hoặc "🎙 Đàn để nhập" (nốt nghe được đặt lên dây gần tay nhất).

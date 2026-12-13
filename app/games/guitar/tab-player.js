@@ -13,6 +13,7 @@ const TabPlayer = (() => {
   function setScore(score, tempo) {
     sc = score && score.notes.length ? score : null; bpm = tempo || bpm; results = null; lastChord = ""; lowCache.clear();
     if (playing) stop();
+    waitOff(); if ($("tpWaitInfo")) $("tpWaitInfo").hidden = true;
     cursor = 0; $("tpStage").hidden = !sc; if (sc) { fit(); draw(cursor); }
   }
   const setBpm = b => { bpm = b; };
@@ -192,19 +193,104 @@ const TabPlayer = (() => {
     cursor = plan.from; draw(cursor);
   }
 
+  /* ---------- wait mode: the strip stops on each note until its pitch is heard ---------- */
+  let waiting = null;
+  function waitSteps(from, to) {
+    const cols = new Map();
+    for (const n of sc.notes) {
+      if (n.dead || n.beat < from - 1e-9 || n.beat >= to - 1e-9) continue;
+      if (!cols.has(n.col)) cols.set(n.col, []);
+      cols.get(n.col).push(n);
+    }
+    return [...cols.entries()].sort((a, b) => a[0] - b[0]).map(([col, ns]) => ({ col, beat: ns[0].beat, notes: ns, wrong: 0 }));
+  }
+  const where = n => "dây " + n.string + " phím " + n.fret + " (" + n.name + ")";
+  function waitText() {
+    const w = waiting; if (!w) return "";
+    const st = w.steps[w.k]; if (!st) return "";
+    return "Nốt " + (w.k + 1) + "/" + w.steps.length + ": đàn " + st.notes.map(where).join(" + ") + (st.heard != null ? " · vừa nghe " + GTabScore.name(st.heard) + ", chưa đúng" : "");
+  }
+  /* from/to in beats; onDone({score, steps, miss}) */
+  function wait({ from = 0, to = null, onDone = null, mic = true } = {}) {
+    if (!sc) return null;
+    stop(); waitOff();
+    const z = to == null ? sc.beats : to, steps = waitSteps(from, z);
+    if (!steps.length) return null;
+    results = {};
+    waiting = { steps, k: 0, first: 0, miss: 0, onDone, last: null, same: 0, armed: true, low: 1, acc: null, raf: 0 };
+    cursor = steps[0].beat; draw(cursor);
+    $("tpWait").textContent = "⏹ Thôi chờ"; $("tpWaitInfo").hidden = false; $("tpWaitInfo").textContent = waitText();
+    if (mic) listenLoop();
+    return waiting;
+  }
+  async function listenLoop() {
+    const w = waiting;
+    if (!(await Mic.ensure())) { waitOff(); return; }
+    const loop = () => {
+      if (waiting !== w) return;
+      const buf = GAudio.samples(), r = buf && GPitch.detect(buf, GAudio.sampleRate);
+      feed(r ? Math.round(GPitch.midiOf(r.freq)) : null, buf ? GPitch.rms(buf) : 0);
+      w.raf = requestAnimationFrame(loop);
+    };
+    w.raf = requestAnimationFrame(loop);
+  }
+  /* one reading: a midi note (null = no clear pitch) and the loudness. A new note counts once it holds for 3 readings
+     after a fresh pluck (louder again) or a change of pitch (hammer-on, pull-off, slide). Octave slips of the pitch
+     reader on low strings are let through. */
+  function feed(midi, level = 0.05) {
+    const w = waiting; if (!w) return null;
+    if (midi == null) { w.same = 0; w.last = null; w.armed = true; return null; }
+    if (level < w.low) w.low = level;
+    if (!w.armed && ((level > 0.01 && level > w.low * 1.8) || midi !== w.acc)) w.armed = true;
+    w.same = midi === w.last ? w.same + 1 : 1; w.last = midi;
+    if (w.same < 3 || !w.armed) return null;
+    w.armed = false; w.low = level; w.acc = midi;
+    const st = w.steps[w.k];
+    const ok = st.notes.some(n => n.midi === midi || Math.abs(n.midi - midi) === 12);
+    if (ok) {
+      st.notes.forEach(n => { results[n.i] = st.wrong ? 1 : 2; });
+      if (!st.wrong) w.first++;
+      delete st.heard; w.k++;
+      if (w.k >= w.steps.length) {
+        const res = { score: Math.round(100 * w.first / w.steps.length), steps: w.steps.length, miss: w.miss };
+        const done = w.onDone; waitOff(); draw(cursor);
+        $("tpWaitInfo").hidden = false; $("tpWaitInfo").textContent = "Xong: " + res.score + "% nốt đúng ngay lần đầu" + (res.miss ? ", " + res.miss + " lần sai" : "") + ".";
+        if (done) done(res);
+        return true;
+      }
+      cursor = w.steps[w.k].beat;
+    } else {
+      st.wrong++; w.miss++; st.heard = midi;
+      st.notes.forEach(n => { results[n.i] = 0; });
+    }
+    draw(cursor); $("tpWaitInfo").textContent = waitText();
+    return ok;
+  }
+  function waitOff() {
+    if (waiting) cancelAnimationFrame(waiting.raf);
+    waiting = null;
+    if ($("tpWait")) $("tpWait").textContent = "⏸ Chờ tôi đàn";
+  }
+  $("tpWait").onclick = () => {
+    if (waiting) { waitOff(); $("tpWaitInfo").hidden = true; return; }
+    const sec = loopSec ? GTabScore.sectionAt(sc, cursor) : null;
+    wait({ from: sec ? sec.beat : 0, to: sec ? sec.end : null, onDone: r => { $("tabResult").textContent = "Chờ từng nốt: " + r.score + "% đúng ngay lần đầu." + (r.score >= 85 ? " Sẵn sàng đàn theo nhịp ở 60%." : " Đàn lại vài lần nữa cho quen tay."); } });
+  };
+
   /* drag the strip to look through the tab while nothing plays */
   let drag = null;
   $("tpTab").addEventListener("pointerdown", e => { if (playing || !sc) return; drag = { x: e.clientX, c: cursor }; $("tpTab").setPointerCapture(e.pointerId); });
   $("tpTab").addEventListener("pointermove", e => { if (!drag) return; const W = $("tpTab").clientWidth, ppb = Math.max(70, Math.min(130, W / 7)); cursor = Math.max(0, Math.min(sc.beats, drag.c - (e.clientX - drag.x) / ppb)); draw(cursor); });
   $("tpTab").addEventListener("pointerup", () => { drag = null; });
-  $("tpPlay").onclick = () => { if (playing) { stop(); return; } play(); };
+  $("tpPlay").onclick = () => { waitOff(); $("tpWaitInfo").hidden = true; if (playing) { stop(); return; } play(); };
   $("tpSpeed").onchange = e => { speed = +e.target.value || 1; DB.set.tabSpeed = speed; save(); if (playing) play(cursor); else draw(cursor); };
   $("tpLoop").onchange = e => { loopSec = e.target.checked; };
   $("tpStart").onclick = () => { stop(); cursor = 0; results = null; draw(0); };
   if (DB.set.tabSpeed) { speed = DB.set.tabSpeed; $("tpSpeed").value = String(speed); }
 
   return {
-    setScore, setBpm, play, stop, follow, showResults, draw: () => draw(cursor),
+    setScore, setBpm, play, stop, follow, showResults, draw: () => draw(cursor), wait, feed, waitOff,
+    get waiting() { return waiting; }, setSpeed(v) { speed = v; $("tpSpeed").value = String(v); if (!playing) draw(cursor); },
     get speed() { return speed; }, get playing() { return !!playing; }, get cursor() { return cursor; }, get score() { return sc; },
     get loop() { return loopSec; }, set cursorAt(b) { cursor = b; draw(b); }
   };
