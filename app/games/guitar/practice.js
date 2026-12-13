@@ -26,6 +26,7 @@ const Runner = (() => {
   const api = { inject: null, tap: false };
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   function planOf(ex, bpm) {
+    if (ex.planFn) return ex.planFn(bpm);
     return ex.melodic ? P.melodyPlan({ notes: ex.notes, bpm }) : P.takePlan({ slots: ex.slots, meter: ex.meter, sub: ex.sub, bpm, bars: ex.bars || 4 });
   }
   /* onTick(t) gets the time inside the take (s, from the first count-in click) while it plays */
@@ -246,6 +247,7 @@ const Practice = (() => {
     $("pComment").textContent = "🦉 " + C.comment(res, ex) + (r.firstPass ? " Đã qua cấp! Hôm khác qua lần nữa là vững." : r.solidNow ? " Cấp này đã vững ★." : "") +
       (r.unlocked.length ? " Mở: " + r.unlocked.map(k => { const [a, m] = k.split(":"); return (areas().find(x => x.id === a) || { name: a }).name + " cấp " + m; }).join(", ") + "." : "");
     if (typeof Check !== "undefined") { const h = Check.hint(res); if (h) $("pComment").append(" ", h); }
+    if (!Runner.tap) Drift.after(res);
     if (typeof VaryUi !== "undefined" && plan) VaryUi.detail($("pDetail"), plan, res, ex, P.style(area) ? b => VaryUi.focus(ex, b, bpm) : null);
     drawAreas(); drawLevels(); drawBpm(); Today.draw(); Hub.sendSummary(); if (typeof Cu !== "undefined") Cu.draw();
   }

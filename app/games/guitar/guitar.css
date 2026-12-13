@@ -216,3 +216,24 @@ html.kid .tn-note { color: var(--blue); }
 .read-staff .tok.rest .cnt { opacity: .55; }
 .tap-pad { display: block; width: 100%; min-height: 120px; margin: 10px 0; border: 3px dashed var(--blue, #2b59c3); border-radius: 18px; background: rgba(43,89,195,.06); font: 700 20px/1.2 inherit; color: var(--blue, #2b59c3); touch-action: manipulation; user-select: none; }
 .tap-pad.hit { background: rgba(43,89,195,.22); }
+
+/* 0.12 tab player */
+.tp { margin: 10px 0; display: grid; gap: 8px; }
+.tp canvas { width: 100%; display: block; border-radius: 12px; touch-action: pan-y; }
+.tp-tab { cursor: grab; } .tp-tab:active { cursor: grabbing; }
+.tp-neck { background: #f3ebdd; }
+.tp-mid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 8px; }
+.tp-card { background: #1f2a44; color: #fff; border-radius: 12px; padding: 8px 12px; display: grid; gap: 2px; align-content: start; }
+.tp-card small { color: #c8cfe6; font-size: 11px; letter-spacing: .04em; }
+.tp-card b { font-size: 18px; }
+.tp-chord b { font-size: 34px; line-height: 1.1; color: #ffd43b; min-width: 64px; }
+.tp-chord .diagram { width: 56px; height: 66px; background: #fff; border-radius: 6px; }
+.tp-sec b { color: #ffd43b; }
+.tp-sec p { margin: 0; font-size: 13px; color: #e9ecf5; }
+.tp-bar { height: 5px; border-radius: 3px; background: rgba(255,255,255,.18); overflow: hidden; margin-top: 4px; }
+.tp-bar i { display: block; height: 100%; width: 0; background: #ffd43b; }
+.tp-time { justify-self: end; }
+.tp-legend { margin: 0; }
+.notice { position: fixed; left: 50%; bottom: 76px; transform: translateX(-50%); z-index: 31; background: var(--card, #fff); color: var(--ink); border: 2px solid var(--blue, #2f48aa); border-radius: 14px; padding: 10px 12px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; max-width: min(640px, 92vw); box-shadow: 0 8px 24px rgba(0,0,0,.18); }
+.notice[hidden] { display: none; }
+@media (max-width: 560px) { .tp-mid { grid-template-columns: 1fr; } }

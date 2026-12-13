@@ -310,11 +310,28 @@
     </div>
     <div class="card">
       <div class="row between"><h3>🎼 Tab (intro, solo)</h3><span id="tabInfo" class="small muted"></span></div>
-      <textarea id="sTab" rows="7" class="mono" placeholder="Dán tab 6 dòng, ví dụ:&#10;e|-----0-----|&#10;B|---1---1---|&#10;G|-0-------0-|&#10;D|-----------|&#10;A|3----------|&#10;E|-----------|"></textarea>
+      <textarea id="sTab" rows="7" class="mono" placeholder="Dán tab 6 dòng (có thể thêm dòng [Câu 1] ghi chú, dòng hợp âm trên tab, Nhịp 2/4), ví dụ:&#10;e|-----0-----|&#10;B|---1---1---|&#10;G|-0-------0-|&#10;D|-----------|&#10;A|3----------|&#10;E|-----------|"></textarea>
       <div class="row">
         <label class="field">Tempo <input id="tabBpm" type="number" min="30" max="200" value="70" inputmode="numeric"></label>
         <label class="field">Nốt mỗi phách <select id="tabSub"><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option><option value="4">4</option></select></label>
         <button id="tabListen" class="btn small">🔊 Nghe</button><button id="tabGo" class="btn small primary">🎯 Chơi và chấm</button>
+        <button id="tabSample" class="btn small">📄 Bài mẫu</button>
+      </div>
+      <div id="tpStage" class="tp" hidden>
+        <canvas id="tpTab" class="tp-tab" aria-label="Tab chạy theo nhạc"></canvas>
+        <div class="tp-mid">
+          <div id="tpChord" class="tp-card tp-chord"><small>HỢP ÂM</small><div class="row"><b id="tpChordName">–</b><span id="tpChordShape"></span></div>
+            <small id="tpNext"></small><div class="tp-bar"><i id="tpNextBar"></i></div></div>
+          <div class="tp-card tp-sec"><small>ĐOẠN</small><b id="tpSecName"></b><p id="tpSecNote"></p><small id="tpSecNext"></small>
+            <div class="tp-bar"><i id="tpSecBar"></i></div><small id="tpTime" class="tp-time"></small></div>
+        </div>
+        <canvas id="tpNeck" class="tp-neck" aria-label="Cần đàn"></canvas>
+        <div class="row tp-ctl">
+          <button id="tpPlay" class="btn small primary">▶ Nghe và xem</button><button id="tpStart" class="btn small">⏮</button>
+          <label class="field">Tốc độ <select id="tpSpeed"><option value="0.5">50%</option><option value="0.6">60%</option><option value="0.7">70%</option><option value="0.8">80%</option><option value="0.9">90%</option><option value="1" selected>100%</option><option value="1.1">110%</option><option value="1.2">120%</option></select></label>
+          <label class="check"><input id="tpLoop" type="checkbox"> Lặp câu đang xem (nghe và chấm riêng câu)</label>
+        </div>
+        <p class="small muted tp-legend">Số trên dây = phím bấm · số trong chấm trên cần đàn = ngón tay trái · p i m a = ngón cái, trỏ, giữa, áp út tay phải · / \ = vuốt · h = luyến · p = láy · cong = nhấn dây · sóng = rung. Kéo dải tab để xem trước.</p>
       </div>
       <div id="tabSlots" class="slots"></div>
       <p id="tabResult" class="small"></p>
@@ -430,6 +447,7 @@
 <script src="core/sheet.js"></script>
 <script src="core/intro.js"></script>
 <script src="core/reading.js"></script>
+<script src="core/tabscore.js"></script>
 <script src="core/coach.js"></script>
 <script src="core/vary.js"></script>
 <script src="seed.js"></script>
@@ -442,6 +460,7 @@
 <script src="setup.js"></script>
 <script src="practice.js"></script>
 <script src="vary-ui.js"></script>
+<script src="tab-player.js"></script>
 <script src="theory-ui.js"></script>
 <script src="song-ai.js"></script>
 <script src="cu.js"></script>

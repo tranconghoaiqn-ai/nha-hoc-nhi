@@ -11,6 +11,15 @@ https://<tài-khoản>.github.io/vuong-quoc-co-nhi/    Cờ Nhí (từ 1.4.2)
 https://<tài-khoản>.github.io/kana-nhi/             Kana Nhí (từ 0.2.1)
 ```
 
+## Bản 0.25.0: Guitar AI Tutor 0.12.0, trình chơi tab chạy theo thời gian thực
+
+- Thẻ Tab của mỗi bài có trình chơi mới. Dải tab trôi qua một vạch đứng. Dưới mỗi nốt ghi tên nốt (La, Đô...) và ngón tay phải (p i m a). Cần đàn sáng đúng nốt đang chơi, nốt sắp tới hiện mờ trước nửa phách, nốt vuốt có vệt chạy dọc dây. Khung hợp âm cho biết hợp âm hiện tại, hợp âm kế tiếp và có thanh đếm ngược. Thẻ câu ghi tên câu, cách đánh, tiến độ và thời gian. Tất cả vẽ theo đồng hồ âm thanh, đã trừ độ trễ loa.
+- Tab chữ hiểu thêm các ký hiệu: vuốt (/ \ s), luyến (h), láy (p), nhấn dây (7b9), rung (~), nốt chặn (x). Ngoài ra còn đọc dòng `[Câu 1] ghi chú`, dòng hợp âm đặt trên tab và dòng `Nhịp 2/4`. Nốt luyến và vuốt không bị chấm như một cú gảy mới.
+- Tiếng đàn tổng hợp mới dùng thuật toán Karplus-Strong, có vuốt qua từng phím, luyến, láy, nhấn và rung.
+- Chỉnh được tốc độ từ 50% đến 120%. Có thể lặp câu đang xem để nghe và chấm riêng câu đó. Kéo dải tab để xem trước. Nút 📄 Bài mẫu nạp một intro Am–Em tự soạn.
+- Khi cắm card âm thanh hoặc dây pickup, app hỏi có muốn nghe qua đường này không. Nếu hai lần chấm liền mà các cú gảy đều trễ (hoặc sớm) cùng một khoảng, app đề nghị chỉnh độ trễ.
+- Bài kiểm thử mới: tests/guitar-tab.test.mjs, và thêm phần 0.12 trong e2e Guitar.
+
 ## Bản 0.24.1: Guitar AI Tutor 0.11.2, đọc tiết tấu vào lộ trình
 
 - Lộ trình của người lớn ở thẻ Hôm nay có thêm mảng thứ 8 là "Đọc tiết tấu", nút Tập mở thẳng cấp đang mở.

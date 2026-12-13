@@ -43,6 +43,23 @@ const Setup = (() => {
   $("reseedBtn").onclick = () => { const n = seedBook(true); save(); Songs.drawList(); toast(n ? "Đã thêm " + n + " mục từ sổ mẫu." : "Sổ bài đã có đủ các mục mẫu."); };
   $("ver").textContent = "Guitar AI Tutor " + VERSION;
   Tabs.on("setup", () => { drawInputs(); drawLat(); });
+  /* a sound card (or pickup cable) plugged in: offer to listen through it. Its own delay is measured once. */
+  const CARD = /usb|irig|focusrite|scarlett|interface|behringer|audient|m-?track|guitar|instrument|line/i;
+  let known = null;
+  async function plugged() {
+    const list = await GAudio.inputs(), ids = new Set(list.map(d => d.deviceId));
+    if (known) {
+      const fresh = list.find(d => !known.has(d.deviceId) && d.deviceId && d.deviceId !== "default" && CARD.test(d.label || ""));
+      if (fresh && fresh.deviceId !== DB.set.input) notice("Đã cắm " + fresh.label + ". Nghe đàn qua đường này sẽ sạch và nhạy hơn micro.", "Dùng đường này", async () => {
+        DB.set.input = fresh.deviceId; save();
+        if (GAudio.running()) { GAudio.stop(); await GAudio.start(DB.set.input); }
+        drawInputs(); drawLat();
+        toast(DB.set.lat[Mic.latKey()] ? "Đã chuyển đường vào." : "Đã chuyển. Vào thẻ Nhịp đo độ trễ và kiểm tra thu âm cho đường vào này.");
+      });
+    }
+    known = ids;
+  }
+  if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) { navigator.mediaDevices.addEventListener("devicechange", plugged); plugged(); }
   Mic.onChange(() => { if (Tabs.current() === "setup") drawInputs(); });
-  return { drawLat, drawInputs };
+  return { plugged, drawLat, drawInputs };
 })();

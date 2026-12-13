@@ -32,37 +32,60 @@ const Diagram = (() => {
   return { svg, draw, strum, chord };
 })();
 
-/* the song's tab: parsed as it is typed, played back, graded note by note (Intro / tab, or Solo for solo songs) */
+/* the song's tab: parsed as it is typed (techniques, câu and chords too), shown in the tab player, played back and
+   graded note by note (Intro / tab, or Solo for solo songs). With "Lặp câu" on, only the current câu is played and
+   graded. Legato notes (hammer-on, pull-off, slide) are not graded as strums: they sound without a pluck. */
 const TabUi = (() => {
   const cur = () => Songs.cur;
+  let score = null;
+  const read = () => { score = GTabScore.parse($("sTab").value, { sub: +$("tabSub").value || 2 }); return score.notes.length ? score : null; };
+  const range = () => { const sec = TabPlayer.loop && score ? GTabScore.sectionAt(score, TabPlayer.cursor) : null; return sec ? { from: sec.beat, to: sec.end } : {}; };
   const ex = () => {
-    const cols = GTheory.parseTab($("sTab").value); if (!cols.length) return null;
-    return { melodic: true, notes: GTheory.tabNotes(cols), bpm: +$("tabBpm").value || 70, sub: +$("tabSub").value || 2, meter: 4, name: "Tab", kind: "tab" };
+    const sc = read(); if (!sc) return null;
+    const r = range(), p0 = GTabScore.plan(sc, 60, r);
+    return { melodic: true, notes: p0.expected.map(e => e.tok), bpm: +$("tabBpm").value || 70, sub: sc.sub, meter: sc.meter, name: "Tab", kind: "tab",
+      planFn: b => GTabScore.plan(sc, b, r) };
   };
-  const plan = e => GPatterns.melodyPlan({ notes: e.notes, bpm: e.bpm, sub: e.sub });
   function refresh() {
-    const e = ex();
-    $("tabInfo").textContent = e ? e.notes.length + " nốt" + (cur() && cur().tabBest ? " · tốt nhất " + cur().tabBest + "%" : "") : "";
+    const e = ex(), i = cur();
+    const legato = score ? score.notes.filter(n => n.tech).length : 0;
+    $("tabInfo").textContent = e ? score.notes.length + " nốt · " + score.sections.length + " câu" + (legato ? " · " + legato + " nốt luyến/vuốt" : "") + (i && i.tabBest ? " · tốt nhất " + i.tabBest + "%" : "") : "";
+    TabPlayer.setScore(e ? score : null, +$("tabBpm").value || 70);
     if (e) drawSlots($("tabSlots"), e, null); else $("tabSlots").textContent = "";
   }
   $("sTab").addEventListener("input", () => { if (!cur()) return; cur().tab = $("sTab").value; save(); refresh(); });
   ["tabBpm", "tabSub"].forEach(id => $(id).addEventListener("change", () => { if (!cur()) return; cur().tabBpm = +$("tabBpm").value; cur().tabSub = +$("tabSub").value; save(); refresh(); }));
-  $("tabListen").onclick = () => { const e = ex(); if (e) Demo.play(e, plan(e)); else toast("Dán tab 6 dòng trước."); };
+  $("tabListen").onclick = () => { if (!read()) { toast("Dán tab 6 dòng trước."); return; } TabPlayer.setBpm(+$("tabBpm").value || 70); TabPlayer.play(); };
+  $("tabSample").onclick = () => {
+    const i = cur(); if (!i) return;
+    if (i.tab && i.tab.trim() && $("tabSample").dataset.sure !== "1") { $("tabSample").dataset.sure = "1"; $("tabSample").textContent = "Chạm lần nữa: thay tab"; setTimeout(() => { $("tabSample").dataset.sure = ""; $("tabSample").textContent = "📄 Bài mẫu"; }, 3000); return; }
+    $("tabSample").dataset.sure = ""; $("tabSample").textContent = "📄 Bài mẫu";
+    i.tabPrev = i.tab || ""; i.tab = GTabScore.SAMPLE; i.tabBpm = 66; i.tabSub = 2; save(); open();
+    $("tpStage").scrollIntoView({ block: "start" });
+    toast("Bài mẫu: intro Am–Em có vuốt, luyến, láy và rung. Bấm ▶ để nghe và xem.");
+  };
   $("tabGo").onclick = async () => {
     const e = ex(); if (!e) { toast("Dán tab 6 dòng trước."); return; }
     if (Runner.busy) { Runner.stop(); return; }
-    const p = plan(e), item = cur();
+    TabPlayer.stop();
+    const tempo = Math.round(e.bpm * TabPlayer.speed), item = cur();
     $("tabGo").textContent = "⏹ Dừng";
-    const out = await Runner.run(e, e.bpm, t => lightSlot($("tabSlots"), e, p, t));
+    let plan = null;
+    const out = await Runner.run(e, tempo, t => { plan = plan || e.planFn(tempo); lightSlot($("tabSlots"), e, plan, t); TabPlayer.follow(t, plan); });
     $("tabGo").textContent = "🎯 Chơi và chấm";
     if (!out) return;
     const r = out.res;
     drawSlots($("tabSlots"), e, r.rows);
+    TabPlayer.showResults(out.plan, r.rows);
     const solo = (item.styles || []).includes("Solo") || /solo/i.test(item.title);
     GCoach.skill(DB.prog, solo ? "solo" : "intro", r.score); GCoach.addTime(DB.prog, out.seconds);
-    item.tabBest = Math.max(item.tabBest || 0, r.score); save(); if (Songs.cur === item) Songs.drawPlan();
-    $("tabResult").textContent = "⭐".repeat(r.stars) + " " + r.score + "% · " + GCoach.comment(r, e);
-    refresh();
+    const whole = !TabPlayer.loop;
+    if (whole && TabPlayer.speed >= 1) item.tabBest = Math.max(item.tabBest || 0, r.score);
+    save(); if (Songs.cur === item) Songs.drawPlan();
+    $("tabResult").textContent = "⭐".repeat(r.stars) + " " + r.score + "% · " + (whole ? "" : "một câu · ") + (TabPlayer.speed < 1 ? Math.round(TabPlayer.speed * 100) + "% tốc độ · " : "") + GCoach.comment(r, e) +
+      (whole && TabPlayer.speed < 1 && r.pass ? " Qua ở tốc độ chậm: tăng dần lên 100% để tính điểm bài." : "");
+    Drift.after(r);
+    $("tabInfo").textContent = $("tabInfo").textContent.replace(/ · tốt nhất \d+%/, "") + (item.tabBest ? " · tốt nhất " + item.tabBest + "%" : "");
     return r;
   };
   function open() { const i = cur(); if (!i) return; $("sTab").value = i.tab || ""; $("tabBpm").value = i.tabBpm || 70; $("tabSub").value = i.tabSub || 2; $("tabResult").textContent = ""; refresh(); }

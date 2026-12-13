@@ -72,6 +72,71 @@ const GAudio = (() => {
     n.connect(f); f.connect(g); g.connect(c.destination); n.start(t); n.stop(t + dur + 0.02);
   }
 
+
+  /* ---------- a plucked string that slides, hammers, pulls off, bends and shakes (Karplus-Strong) ----------
+     One buffer per pitch, made once: noise through a delay line that averages itself, so it rings and dulls like a
+     string. A note joined to the next by a technique keeps the same sound and only its speed (pitch) changes:
+     a hammer-on or pull-off steps, a slide walks the frets in between, a bend glides, a vibrato wobbles. */
+  const ksCache = new Map();
+  function ksBuffer(midi) {
+    const c = context(), sr = c.sampleRate, key = midi + "@" + sr;
+    if (ksCache.has(key)) return ksCache.get(key);
+    const f = 440 * Math.pow(2, (midi - 69) / 12), N = Math.max(2, Math.round(sr / f - 0.5)), len = Math.round(sr * 2.4);
+    const buf = c.createBuffer(1, len, sr), y = buf.getChannelData(0);
+    let lp = 0; for (let i = 0; i < N; i++) { lp = lp * 0.55 + (Math.random() * 2 - 1) * 0.45; y[i] = lp; }
+    const decay = midi < 52 ? 0.9985 : midi < 64 ? 0.997 : 0.9955;
+    for (let i = N; i < len; i++) y[i] = decay * 0.5 * (y[i - N] + y[i - N - 1]);
+    let peak = 0; for (let i = 0; i < N * 4; i++) peak = Math.max(peak, Math.abs(y[i]));
+    if (peak) for (let i = 0; i < len; i++) y[i] /= peak;
+    const out = { buf, fix: f / (sr / (N + 0.5)) };
+    ksCache.set(key, out); return out;
+  }
+  /* play a GTabScore from beat `from` to `to`, the first of them at audio time t0, `beat` seconds a beat.
+     Returns { stop() }. */
+  function playScore(sc, { t0, beat, from = 0, to = null, vol = 0.6 }) {
+    const c = context(), end = to == null ? sc.beats : to, nodes = [], master = c.createGain();
+    master.gain.value = vol * 0.5; master.connect(c.destination);
+    const at = b => t0 + (b - from) * beat;
+    const inRange = n => n.beat >= from - 1e-9 && n.beat < end - 1e-9;
+    const nextOf = i => sc.notes.find(m => m.from === i);
+    for (const s of sc.notes) {
+      if (!s.pick || !inRange(s)) continue;
+      if (s.dead) { thump(at(s.beat), vol * 0.7); continue; }
+      const chain = [s]; let n = nextOf(s.i);
+      while (n && inRange(n)) { chain.push(n); n = nextOf(n.i); }
+      const last = chain[chain.length - 1];
+      const cut = sc.notes.find(m => m.pick && m.string === s.string && m.beat > last.beat);
+      const ks = ksBuffer(s.midi), src = c.createBufferSource(), g = c.createGain();
+      src.buffer = ks.buf;
+      const rate = m => ks.fix * Math.pow(2, (m - s.midi) / 12), t = at(s.beat);
+      src.playbackRate.setValueAtTime(rate(s.midi), t);
+      let level = 1;
+      chain.forEach((m, k) => {
+        const tm = at(m.beat);
+        if (k) {
+          const p = chain[k - 1];
+          if (m.tech === "su" || m.tech === "sd") {
+            const steps = Math.abs(m.fret - p.fret), glide = Math.min(0.16, (m.beat - p.beat) * beat * 0.6), dir = Math.sign(m.fret - p.fret);
+            for (let j = 1; j <= steps; j++) src.playbackRate.setValueAtTime(rate(p.midi + dir * j), tm - glide + glide * j / steps);
+          } else {
+            src.playbackRate.setValueAtTime(rate(m.midi), tm);
+            level = m.tech === "h" ? 0.85 : 0.7; g.gain.setValueAtTime(level, tm);
+          }
+        }
+        if (m.bend) { src.playbackRate.setValueAtTime(rate(m.midi), tm + 0.04); src.playbackRate.linearRampToValueAtTime(rate(m.midi + m.bend), tm + 0.04 + Math.min(0.2, m.dur * beat * 0.5)); }
+        if (m.vib) {
+          const lfo = c.createOscillator(), dg = c.createGain();
+          lfo.frequency.value = 5.5; dg.gain.value = rate(m.midi + (m.bend || 0)) * 0.009;
+          lfo.connect(dg); dg.connect(src.playbackRate); lfo.start(tm + 0.12); lfo.stop(tm + Math.max(0.3, m.dur * beat) + 0.6); nodes.push(lfo);
+        }
+      });
+      const stopAt = cut ? Math.min(at(cut.beat), at(last.beat) + 2.2) : at(last.beat) + Math.max(0.8, last.dur * beat + 0.6);
+      g.gain.setValueAtTime(1, t); g.gain.setValueAtTime(level, Math.max(t, stopAt - 0.03)); g.gain.linearRampToValueAtTime(0.0001, stopAt);
+      src.connect(g); g.connect(master); src.start(t); src.stop(stopAt + 0.02); nodes.push(src);
+    }
+    return { stop() { nodes.forEach(n => { try { n.stop(); } catch (e) {} }); try { master.gain.setTargetAtTime(0, c.currentTime, 0.02); } catch (e) {} }, end: at(end) };
+  }
+
   /* metronome: get = () => current settings {bpm, meter, sub, accent, vol}; onBar(bar) may return a new bpm */
   function metronome(get, { onBar } = {}) {
     let timer = 0, next = 0, step = 0, bar = 0, bpm = 0;
@@ -94,5 +159,5 @@ const GAudio = (() => {
       clicks, now: () => context().currentTime
     };
   }
-  return { context, start, stop, running, samples, onFrames, inputs, trackLabel, click, pluck, thump, metronome, get worklet() { return !!worklet; }, get stream() { return stream; }, get sampleRate() { return ctx ? ctx.sampleRate : 48000; }, get deviceId() { return deviceId; } };
+  return { context, start, stop, running, samples, onFrames, inputs, trackLabel, click, pluck, thump, metronome, playScore, ksBuffer, get worklet() { return !!worklet; }, get stream() { return stream; }, get sampleRate() { return ctx ? ctx.sampleRate : 48000; }, get deviceId() { return deviceId; } };
 })();

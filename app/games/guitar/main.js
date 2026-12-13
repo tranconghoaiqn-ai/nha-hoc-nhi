@@ -1,7 +1,7 @@
 "use strict";
 /* Shared bits of the page: storage, tabs, toast. Inside Nhà Học Nhí (an iframe) the page leaves room for the hub's
    house button at the bottom left. */
-const VERSION = "0.11.2";
+const VERSION = "0.12.0";
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
 const KEY_BASE = "guitarAiTutor.v1";
@@ -135,4 +135,34 @@ const Mic = (() => {
      live beat checker), too little to read the room from, so it keeps the old fixed floor until a check is done. */
   const hear = short => { const l = DB.set.lat[latKey()]; if (l && l.hear) return { ...l.hear }; return short ? {} : { key: "h", floor: "auto" }; };
   return { ensure, off, onChange: f => fns.push(f), latKey, latency, inputIsMic, hear };
+})();
+
+/* a note at the bottom of the screen with one button (a new sound card plugged in, a delay to correct) */
+function notice(text, label, fn) {
+  let n = $("notice");
+  if (!n) { n = el("div", "notice"); n.id = "notice"; document.body.append(n); }
+  n.textContent = ""; n.hidden = false;
+  const t = el("span", null, text), b = el("button", "btn small primary", label), x = el("button", "btn small", "Để sau");
+  b.onclick = () => { n.hidden = true; fn(); }; x.onclick = () => { n.hidden = true; };
+  n.append(t, b, x);
+}
+
+/* the delay drifts: after two graded takes in a row where most strums land late (or early) by the same amount,
+   offer to add that amount to the measured delay of this input instead of marking the learner off */
+const Drift = (() => {
+  const leans = [];
+  function after(res) {
+    if (!res || res.hit < Math.max(4, res.n * 0.6) || res.lean == null) { leans.length = 0; return null; }
+    leans.push(res.lean); if (leans.length > 2) leans.shift();
+    if (leans.length < 2 || leans.some(l => Math.abs(l) < 35) || Math.sign(leans[0]) !== Math.sign(leans[1])) return null;
+    const add = Math.round((leans[0] + leans[1]) / 2), k = Mic.latKey();
+    notice("Hai lần liền các cú gảy đều " + (add > 0 ? "trễ" : "sớm") + " khoảng " + Math.abs(add) + " ms so với click. Có thể do độ trễ của máy, không phải tay.",
+      "Chỉnh độ trễ " + (add > 0 ? "+" : "") + add + " ms", () => {
+        const l = DB.set.lat[k] || { ms: 0, spread: 0, label: GAudio.trackLabel() || "" };
+        l.ms = Math.max(0, Math.round((l.ms || 0) + add)); l.at = Date.now(); DB.set.lat[k] = l; save();
+        leans.length = 0; toast("Đã chỉnh độ trễ: " + l.ms + " ms.");
+      });
+    return add;
+  }
+  return { after, get leans() { return leans.slice(); } };
 })();

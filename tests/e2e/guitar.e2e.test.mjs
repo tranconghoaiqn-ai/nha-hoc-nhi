@@ -430,6 +430,40 @@ test("0.22: Đọc tiết tấu: notes on a staff with counts, graded note by no
   await page.eval(G("document.getElementById('pTapOn').click(); Tabs.show('today'); 1"));
 });
 
+test("0.12: tab player: sample intro with techniques, strip + neck + chord + câu run on the audio clock, graded take colours notes, one câu looped", { skip, timeout: 40000 }, async () => {
+  await page.eval(G("Tabs.show('songs'); Songs.open(DB.items.find(i => i.kind === 'song').id); document.getElementById('tabSample').click(); 1"));
+  await until(G("!document.getElementById('tpStage').hidden && TabPlayer.score && TabPlayer.score.notes.length === 28"));
+  assert.match(await page.eval(G("document.getElementById('tabInfo').textContent")), /28 nốt · 4 câu · 3 nốt luyến\/vuốt/);
+  assert.equal(await page.eval(G("document.getElementById('tpSecName').textContent")), "CÂU 1");
+  assert.equal(await page.eval(G("document.getElementById('tpChordName').textContent")), "Am");
+  /* drag the strip to the slide in câu 2: Em is next, the neck lights the slide */
+  await page.eval(G("TabPlayer.cursorAt = 4.6; 1"));
+  assert.equal(await page.eval(G("document.getElementById('tpSecName').textContent")), "CÂU 2");
+  assert.match(await page.eval(G("document.getElementById('tpNext').textContent")), /Em/);
+  /* play: the cursor moves with the audio clock, then stops by itself */
+  await page.eval(G("document.getElementById('tpSpeed').value = '1.2'; document.getElementById('tpSpeed').dispatchEvent(new Event('change')); TabPlayer.cursorAt = 0; TabPlayer.play(); 1"));
+  await sleep(2500);
+  const c1 = await page.eval(G("TabPlayer.cursor"));
+  assert.ok(c1 > 0.5, "cursor moved: " + c1);
+  await snap("gt26-tab-player");
+  await page.eval(G("TabPlayer.stop(); document.getElementById('tpSpeed').value = '1'; document.getElementById('tpSpeed').dispatchEvent(new Event('change')); 1"));
+  /* graded take: legato notes are not expected as strums (25 of 28) and get the colour of their first note */
+  await page.eval(G("Runner.inject = plan => ({ hits: plan.expected.filter((e, k) => k !== 3).map(e => e.t + 0.01), readings: plan.expected.flatMap(e => [{ t: e.t + 0.1, midi: e.midi }, { t: e.t + 0.15, midi: e.midi }]) }); document.getElementById('tabGo').click(); 1"));
+  await until(G("/%/.test(document.getElementById('tabResult').textContent)"));
+  assert.equal(await page.eval(G("document.querySelectorAll('#tabSlots .slot').length")), 25);
+  assert.match(await page.eval(G("document.getElementById('tabResult').textContent")), /9[0-9]%|100%/);
+  /* one câu looped: only that câu is graded */
+  await page.eval(G("document.getElementById('tpLoop').checked = true; document.getElementById('tpLoop').dispatchEvent(new Event('change')); TabPlayer.cursorAt = 4.2; document.getElementById('tabGo').click(); 1"));
+  await until(G("/một câu/.test(document.getElementById('tabResult').textContent)"));
+  await page.eval(G("Runner.inject = null; document.getElementById('tpLoop').checked = false; document.getElementById('tpLoop').dispatchEvent(new Event('change')); 1"));
+  /* the delay drift note: two takes late by 50 ms */
+  const res = { hit: 10, n: 10, lean: 50 };
+  await page.eval(G("Drift.after(" + JSON.stringify(res) + "); Drift.after(" + JSON.stringify(res) + "); 1"));
+  assert.match(await page.eval(G("document.getElementById('notice').textContent")), /Chỉnh độ trễ \+50 ms/);
+  await page.eval(G("document.querySelector('#notice .btn.primary').click(); 1"));
+  assert.ok(await page.eval(G("DB.set.lat[Mic.latKey()].ms >= 50")));
+});
+
 test("song book: Excel import, a song's sheet in another key and with a capo, chords tab", { skip, timeout: 30000 }, async () => {
   const b64 = Buffer.from(sampleBook()).toString("base64");
   await page.eval(G("DB.items = []; save(); Tabs.show('songs'); Songs.drawList(); 1"));
