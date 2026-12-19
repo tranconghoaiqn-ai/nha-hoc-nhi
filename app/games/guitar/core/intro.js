@@ -115,7 +115,7 @@ const GIntro = (() => {
       const pitch = st => OPEN[st] + v.frets[st];
       const fill = k => {
         if (lastBar) { const seq = [v.low, v.low, 4, 3, 2, 3, 4, v.low].map(x => v.frets[x] != null ? x : v.low); return sf(seq[k % seq.length], v.frets[seq[k % seq.length]]); }
-        let st = k <= 1 || !inner.length ? v.low : inner[fk++ % inner.length];
+        let st = !inner.length ? v.low : inner[fk++ % inner.length];
         /* not the melody's own note again (it would sound like the tune stuck) */
         if (st !== v.low && pitch(st) === last) st = inner.find(x => pitch(x) !== last) || v.low;
         return sf(st, v.frets[st]);
@@ -138,7 +138,10 @@ const GIntro = (() => {
         }
         if (ci === 0) shapes.push(m - last);
         prev = last; last = m;
-        out.push(place(m, Math.min(3, v.pos), [1, 2, 3]) || fill(k));
+        const top = place(m, Math.min(3, v.pos), [1, 2, 3]);
+        /* the first note of a bar sounds with the chord's bass (thumb and finger together), like fingerstyle */
+        if (top && k === 0 && !lastBar && +top.split(":")[0] < v.low) out.push(sf(v.low, v.frets[v.low]) + "+" + top);
+        else out.push(top || fill(k));
       }
     });
     return { notes: out.filter(Boolean), sub };
@@ -161,22 +164,25 @@ const GIntro = (() => {
     });
     return { notes: out.filter(Boolean), sub: 1 };
   }
-  const KINDS = [{ id: "arp", name: "Rải theo điệu" }, { id: "melody", name: "Giai điệu" }, { id: "bass", name: "Đi bass" }];
+  const KINDS = [{ id: "arp", name: "Rải theo điệu" }, { id: "melody", name: "Giai điệu + bass" }, { id: "bass", name: "Đi bass" }];
 
-  /* notes "s:f" -> 6-line ASCII tab, `perBar` notes per bar, 2 bars per block */
+  /* notes "s:f" (or "s:f+s:f" for notes struck together) -> 6-line ASCII tab, `perBar` notes per bar, 2 bars a block */
   function toTab(notes, perBar) {
     const blocks = [];
     for (let i = 0; i < notes.length; i += perBar * 2) {
       const rows = { 1: "e|", 2: "B|", 3: "G|", 4: "D|", 5: "A|", 6: "E|" };
       notes.slice(i, i + perBar * 2).forEach((n, k) => {
-        const [s, f] = n.split(":"), w = String(f).length;
-        for (let r = 1; r <= 6; r++) rows[r] += "-" + (r === +s ? String(f) : "-".repeat(w));
+        const at = {}; String(n).split("+").forEach(x => { const [s, f] = x.split(":"); at[+s] = String(f); });
+        const w = Math.max(...Object.values(at).map(f => f.length));
+        for (let r = 1; r <= 6; r++) rows[r] += "-" + (at[r] != null ? at[r].padEnd(w, "-") : "-".repeat(w));
         if ((k + 1) % perBar === 0) for (let r = 1; r <= 6; r++) rows[r] += "-|";
       });
       blocks.push([1, 2, 3, 4, 5, 6].map(r => rows[r]).join("\n"));
     }
     return blocks.join("\n\n");
   }
+  /* a seed that stays the same for the same song and choice, so making the intro again gives the same intro */
+  function seedOf(...parts) { let h = 2166136261; for (const ch of parts.join("|")) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
   function make(chords, { kind = "arp", level = 2, meter = 4, key = null, seed = Date.now() } = {}) {
     const k = key || (() => { const c = M.parse(chords[0]); return c ? { root: c.root, minor: M.isMinor(c) } : { root: 0, minor: false }; })();
     const opts = { meter, level, key: k, R: rng(seed) };
@@ -200,7 +206,7 @@ const GIntro = (() => {
     return out.slice(0, 6);
   }
 
-  const api = { tones, voicing, scale, make, toTab, loops, KINDS };
+  const api = { tones, voicing, scale, make, toTab, loops, KINDS, seedOf };
   if (typeof module !== "undefined") module.exports = api;
   return api;
 })();

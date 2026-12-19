@@ -35,7 +35,7 @@ const ArrangeUi = (() => {
       }
     }
     const st = styleOf(i, an);
-    const res = GArrange.make(an, { style: st, kind, shift: i.shift || 0, capo: i.capo || 0, seed: Date.now() });
+    const res = GArrange.make(an, { style: st, kind, shift: i.shift || 0, capo: i.capo || 0, seed: GIntro.seedOf(i.id, kind, i.introVar || 0) });
     if (!res) { toast("Chưa soạn được: các hợp âm của bài chưa đọc được."); return null; }
     if (i.tab && i.tab.trim() && !i.tabArr && !i.tabGen) i.tabPrev = i.tab;
     i.tab = res.text; i.tabSub = res.sub;
@@ -44,7 +44,7 @@ const ArrangeUi = (() => {
     delete i.tabGen; i.tabArr = { style: res.style, kind: res.kind, bars: res.bars, sections: res.sections, n: res.text.length, at: Date.now() };
     save(); TabUi.open(); if (typeof IntroUi !== "undefined") IntroUi.open(); draw();
     setTimeout(() => $("tpStage").scrollIntoView({ block: "start" }), 50);
-    toast("Cú đã soạn " + res.bars + " ô nhịp, " + res.sections + " câu (" + res.style + ", " + (GArrange.KINDS.find(k => k.id === kind) || {}).name.toLowerCase() + "), tempo " + i.tabBpm + " để tập. Bấm ▶ nghe, bật Lặp câu để tập từng câu." + (res.skipped.length ? " Bỏ qua hợp âm lạ: " + res.skipped.join(", ") + "." : ""));
+    toast((GCoach.songStyle(i) ? "" : "Bài chưa chọn điệu, Cú tạm dùng " + st.name + ": chọn điệu đúng ở đầu bài rồi soạn lại. ") + "Cú đã soạn " + res.bars + " ô nhịp, " + res.sections + " câu (" + res.style + ", " + (GArrange.KINDS.find(k => k.id === kind) || {}).name.toLowerCase() + "), tempo " + i.tabBpm + " để tập. Bấm ▶ nghe, bật Lặp câu để tập từng câu." + (res.skipped.length ? " Bỏ qua hợp âm lạ: " + res.skipped.join(", ") + "." : ""));
     return res;
   }
   $("arrMake").onclick = make;

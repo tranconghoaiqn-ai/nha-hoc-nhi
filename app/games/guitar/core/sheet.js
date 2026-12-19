@@ -130,16 +130,17 @@ const GSheet = (() => {
     }
     return { root: best.root, minor: best.minor, from: "chords" };
   }
-  /* a style guess when the page names none, with the reason; the learner confirms it */
+  /* a hint at the style when the page names none. Chords say little about a style (a style is its rhythm: beats,
+     beats split in two or three, tempo), so this is only a weak hint for the two progressions that really lean
+     one way, never a decision: sure is false, and no tempo comes from it. Anything else: no hint (0.20; before,
+     every minor song was called Slow rock and the rest Ballad). */
   function styleGuess(chords, key) {
     if (!key) return null;
     const ps = chords.map(M.parse).filter(Boolean), deg = c => M.mod(c.root - key.root);
-    const minors = ps.filter(M.isMinor).length / Math.max(1, ps.length);
     const has = (d, minor) => ps.some(c => deg(c) === d && M.isMinor(c) === minor);
-    if (key.minor && has(5, true) && ps.some(c => deg(c) === 7 && !M.isMinor(c))) return { name: "Bolero", why: "giọng thứ, có vòng i–iv–V7 quen của Bolero" };
-    if (key.minor && minors >= 0.5) return { name: "Slow rock", why: "giọng thứ, nhiều hợp âm thứ" };
-    if (!key.minor && has(9, true) && has(5, false) && has(7, false)) return { name: "Ballad", why: "giọng trưởng, có vòng I–V–vi–IV" };
-    return { name: "Ballad", why: "điệu đệm phổ biến nhất cho bài nhẹ" };
+    if (key.minor && has(5, true) && ps.some(c => deg(c) === 7 && !M.isMinor(c))) return { name: "Bolero", why: "giọng thứ có vòng i–iv–V7 hay gặp ở Bolero, nhưng ballad, slow rock cũng dùng vòng này", from: "chords", sure: false };
+    if (!key.minor && has(9, true) && has(5, false) && has(7, false)) return { name: "Ballad", why: "vòng I–V–vi–IV hay gặp ở Ballad, nhưng nhiều điệu khác cũng dùng", from: "chords", sure: false };
+    return null;
   }
 
   /* everything Cú needs to plan practice for one song */
@@ -167,9 +168,10 @@ const GSheet = (() => {
     }
     const changes = [...pairs.values()].sort((x, y) => y.hard - x.hard || y.n - x.n).slice(0, 3);
     const secs = sections(text).map(s => ({ name: s.name, chords: s.chords, loop: squeeze(s.chords).slice(0, 8) }));
-    const style = info.style ? { name: info.style, why: "trang bài ghi điệu " + info.style, from: "page" } : styleGuess(chords, key);
+    const style = info.style ? { name: info.style, why: "trang bài ghi điệu " + info.style, from: "page", sure: true } : styleGuess(chords, key);
     const st = style && P.byName(style.name);
-    const bpm = info.bpm || (st ? st.bpm : null);
+    /* a tempo only from the page, or the usual tempo of a style the page names: never from a hint */
+    const bpm = info.bpm || (st && style.sure ? st.bpm : null);
     return { chords: uniq, count, total: chords.length, key, keyName: key ? M.keyName(key) : "", hard, capo, changes, sections: secs, style, bpm, meter: st ? st.meter : 4 };
   }
 

@@ -11,6 +11,15 @@ https://<tài-khoản>.github.io/vuong-quoc-co-nhi/    Cờ Nhí (từ 1.4.2)
 https://<tài-khoản>.github.io/kana-nhi/             Kana Nhí (từ 0.2.1)
 ```
 
+## Bản 0.33.0: Guitar AI Tutor 0.20.0, Luyện dễ nhìn hơn, tư vấn điệu trung thực, intro rõ ràng
+
+- Luyện: mẫu rải, quạt vẽ thành hình thay cho chữ cái: quạt là mũi tên ↓ ↑ (✕ là chặn), rải là chấm trên 6 dây có ngón tay p i m a, hàng trên cùng là cách đếm (1 & 2 &). "Nghe mẫu" đàn trên vòng hợp âm của điệu (ví dụ C – G – Am – F) chứ không chỉ một hợp âm Am; bảng biến tấu ghi hợp âm trên từng ô nhịp.
+- Luyện gọn hơn: ô sửa mẫu bằng chữ, công cụ tự soạn, tự biến tấu, xoay vòng và lưu mẫu được gập lại, chỉ mở khi cần.
+- Tự biến tấu giữ nhịp tay con lắc: quạt xuống ở phách, quạt lên ở nửa phách; đẩy sớm ở mức "nhiều" thành cú quạt lên.
+- Tư vấn điệu: không còn đoán điệu từ hợp âm (trước đây bài giọng thứ nào cũng thành Slow rock, còn lại thành Ballad). Chỉ còn gợi ý yếu, ghi rõ là gợi ý, không kèm tempo; khuyên nghe bản mẫu hoặc để Cú nghe video. Cú AI không chắc thì để trống điệu, không chép lại mẫu chuẩn (cần deploy lại hàm cu-sensei). "Cách đệm của bài" ghi rõ là gợi ý tập theo điệu, không phải cách đệm của bản gốc, và vẽ bằng hình.
+- Intro: đổi tên thành "Cú soạn đoạn dạo theo hợp âm" và ghi rõ không phải intro gốc. Cùng bài thì bấm lại ra cùng đoạn dạo; muốn khác thì bấm "🔀 Phương án khác". Kiểu "Giai điệu + bass": nốt đầu mỗi ô nhịp vang cùng bass (ngón cái và ngón đàn cùng lúc).
+- Trang bài trong Sổ bài: Lời và hợp âm đưa lên trên, rồi Link, rồi Tab; Cú phân tích, lộ trình chi tiết và ghi chú gập vào một mục; phần Cú soạn tab chỉ mở sẵn khi bài chưa có tab.
+
 ## Bản 0.32.1: Guitar AI Tutor 0.19.1, sửa lỗi nghe không được hoặc bị rè
 
 - Tiếng dây của trình chơi tab sinh ra giá trị lỗi (NaN) từ mẫu thứ hai của mỗi nốt. Nốt đầu tiên làm hỏng bộ lọc thân đàn, sau đó mọi tiếng trong Sổ bài (nghe tab, intro, Cú soạn bài tập, soạn tab, nhạc đệm) bị rè rồi câm cho tới khi tải lại trang. Đã sửa, có test kiểm tra từng dây (`core/synth.js`).

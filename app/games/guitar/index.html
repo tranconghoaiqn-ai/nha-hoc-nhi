@@ -107,14 +107,15 @@
       <p id="pComment"></p>
       <div id="pDetail" class="detail"></div>
     </div>
-    <div id="pEditRow" class="row"><label class="field">Mẫu của anh/chị <input id="pPattern" aria-label="Mẫu"></label><button id="pReset" class="btn small">Mẫu gốc</button></div>
-    <p class="small muted">Đạt 85% ở đúng tốc độ là qua cấp; qua thêm một lần vào hôm khác là vững ★. Ô xanh: đúng lúc (±60 ms), vàng: lệch, đỏ: sót.</p>
+    <p class="small muted">Đạt 85% ở đúng tốc độ là qua cấp; hôm khác qua lần nữa là vững ★. Sau mỗi lần chơi: ô xanh đúng lúc (±60 ms), vàng lệch, đỏ sót. App chấm theo nhịp, chưa phân biệt quạt xuống hay lên.</p>
+    <details id="pEditRow" class="more"><summary>✏️ Sửa mẫu của cấp này</summary>
+      <div class="row"><label class="field">Mẫu (B bass, 1–6 dây, X xuống, L lên, Đ chặn, P palm, S slap, - nghỉ) <input id="pPattern" aria-label="Mẫu"></label><button id="pReset" class="btn small">Mẫu gốc</button></div>
+    </details>
   </div>
   <div class="card" id="vCard" hidden>
     <div class="row between"><h3>🎛 Biến tấu <span id="vStyle"></span></h3><span class="small muted" id="vInfo"></span></div>
-    <p class="small muted">Chọn một mẫu (• dễ, ••• khó), hoặc tự soạn 4 ô nhịp: chọn nét bên dưới rồi chạm vào ô để vẽ, chạm lại để xoá.</p>
+    <p class="small muted">Qua cấp rồi thì đổi kiểu cho đỡ đều: chọn một mẫu (• dễ, ••• khó), nghe, rồi chơi 4 ô nhịp trên vòng hợp âm ghi trên ô.</p>
     <div id="vLib" class="chips"></div>
-    <div id="vTools" class="chips tools" aria-label="Nét vẽ"></div>
     <div id="vGrid" class="vgrid"></div>
     <div class="row">
       <button id="vMinus" class="btn round">−5</button><b class="pill"><span id="vBpm">72</span> BPM</b><button id="vPlus" class="btn round">+5</button>
@@ -122,13 +123,17 @@
       <button id="vGo" class="btn primary">▶ Chơi và chấm</button>
       <button class="btn take-play" hidden>🎧 Nghe lại</button>
     </div>
-    <div class="row">
-      <button id="vAuto" class="btn">🎲 Tự biến tấu</button>
-      <select id="vLevel" aria-label="Mức biến tấu"><option value="1">nhẹ</option><option value="2" selected>vừa</option><option value="3">nhiều</option></select>
-      <button id="vRot" class="btn">🔁 Xoay vòng 4 mẫu</button>
-      <button id="vCopy" class="btn small">Chép ô 1 ra cả 4</button>
-    </div>
-    <div class="row"><label class="field">Tên mẫu <input id="vName" placeholder="vd: Ballad dồn cuối câu"></label><button id="vSave" class="btn small">💾 Lưu mẫu</button><button id="vDel" class="btn small" hidden>🗑 Xoá mẫu</button></div>
+    <details id="vMore" class="more"><summary>✏️ Tự soạn, tự biến tấu, lưu mẫu</summary>
+      <p class="small muted">Chọn nét rồi chạm vào ô để vẽ, chạm lại để xoá. Tự biến tấu giữ nhịp tay: quạt xuống ở phách, quạt lên ở nửa phách.</p>
+      <div id="vTools" class="chips tools" aria-label="Nét vẽ"></div>
+      <div class="row">
+        <button id="vAuto" class="btn">🎲 Tự biến tấu</button>
+        <select id="vLevel" aria-label="Mức biến tấu"><option value="1">nhẹ</option><option value="2" selected>vừa</option><option value="3">nhiều</option></select>
+        <button id="vRot" class="btn">🔁 Xoay vòng 4 mẫu</button>
+        <button id="vCopy" class="btn small">Chép ô 1 ra cả 4</button>
+      </div>
+      <div class="row"><label class="field">Tên mẫu <input id="vName" placeholder="vd: Ballad dồn cuối câu"></label><button id="vSave" class="btn small">💾 Lưu mẫu</button><button id="vDel" class="btn small" hidden>🗑 Xoá mẫu</button></div>
+    </details>
     <p id="vResult" class="result" aria-live="polite"></p>
     <div id="vDetail" class="detail"></div>
   </div>
@@ -281,23 +286,6 @@
       <p id="stNote" class="ai-note" hidden></p>
       <div class="row"><button id="stGo" class="btn primary">🚀 Cú làm giúp các bước còn lại</button></div>
     </div>
-    <div id="sAiCard" class="card">
-      <h3>🦉 Cú soạn cách tập bài</h3>
-      <p id="aiHint" class="small muted">Chỉ cần tên bài (và link nếu có). Cú gợi ý điệu, tempo, kiểu rải và quạt, hợp âm từng đoạn, intro và các bước tập. "Tìm trên mạng" thì Cú tự đọc trang hợp âm và video của bài (chậm hơn, 20 giây đến 1 phút).</p>
-      <div class="row">
-        <button id="aiGo" class="btn primary">🦉 Cú gợi ý</button>
-        <button id="aiWeb" class="btn">🌐 Cú tìm hợp âm trên mạng rồi soạn</button>
-      </div>
-      <div id="aiOut" class="song-info"></div>
-    </div>
-    <div id="sPlanCard" class="card">
-      <h3 id="sPlanHead">🦉 Lộ trình của Cú</h3>
-      <div id="sPlan" class="steps"></div>
-    </div>
-    <div id="sInfoCard" class="card" hidden>
-      <h3>🔎 Cú phân tích bài</h3>
-      <div id="sInfo" class="song-info"></div>
-    </div>
     <div id="alongCard" class="card" hidden>
       <div class="row between"><h3>🎼 Đệm theo bảng hợp âm</h3><button id="alongClose" class="btn small">Đóng</button></div>
       <p id="alongHow" class="small muted"></p>
@@ -311,6 +299,26 @@
       </div>
       <p id="alongResult" class="result" aria-live="polite"></p>
       <div id="alongDetail" class="detail"></div>
+    </div>
+    <div class="card">
+      <div class="row between"><h3>🎵 Lời và hợp âm</h3><span class="row"><button id="pasteBtn" class="btn small">📋 Dán cả trang</button><button id="editSheet" class="btn small">✎ Sửa</button></span></div>
+      <div id="pasteBox" class="paste-box" hidden>
+        <p class="small muted">Mở trang hợp âm của bài, chọn tất cả (Ctrl+A), chép (Ctrl+C) rồi dán vào đây. App tự bỏ phần thừa của trang, tách lời và hợp âm (kiểu [Am] trong lời hay hợp âm nằm trên dòng lời), đọc tone, điệu, tempo nếu trang có ghi. Lời chỉ lưu trên máy này.</p>
+        <textarea id="pasteText" rows="8" placeholder="Dán cả trang bài hát vào đây"></textarea>
+        <div class="row"><button id="pasteClip" class="btn small">📋 Dán từ bộ nhớ</button><button id="pasteGo" class="btn small primary">✨ Làm sạch và lưu</button><button id="pasteCancel" class="btn small">Huỷ</button></div>
+        <p class="small muted">Nút đánh dấu trang: kéo <a id="bmLink" class="bm-link" href="#">🎸 Chép bài sang Guitar</a> lên thanh dấu trang của trình duyệt. Trên trang hợp âm, bấm nút đó (bôi đen trước nếu chỉ muốn lấy một đoạn), rồi về đây bấm Dán từ bộ nhớ.</p>
+      </div>
+      <textarea id="sSheet" rows="10" hidden placeholder="Dán lời có hợp âm trong ngoặc vuông, ví dụ:&#10;[Dm] Gượng cười lên đi lấp [C] che bao niềm [Dm] đau"></textarea>
+      <div class="row sheet-tools">
+        <span class="small">Tone</span><button id="keyDown" class="btn small">−½</button><b id="keyName" class="pill">–</b><button id="keyUp" class="btn small">+½</button>
+        <span class="small">Capo</span><button id="capoDown" class="btn small">−</button><b id="capoName" class="pill">0</b><button id="capoUp" class="btn small">+</button>
+        <span id="shapeInfo" class="small muted"></span>
+        <span class="small">Chữ</span><button id="fontDown" class="btn small">A−</button><button id="fontUp" class="btn small">A+</button>
+        <label class="field">Tempo <input id="sBpm" type="number" min="40" max="220" inputmode="numeric" placeholder="BPM"></label>
+        <label class="check"><input id="beatScroll" type="checkbox"> Cuộn theo nhịp</label>
+        <span class="small">Tự cuộn</span><input id="scroll" type="range" min="0" max="10" value="0" aria-label="Tốc độ cuộn">
+      </div>
+      <div id="sheet" class="sheet"></div>
     </div>
     <div class="card">
       <h3>🔗 Link</h3>
@@ -367,6 +375,7 @@
         <div class="row"><button id="tlGo" class="btn small primary">▶ Bắt đầu</button><button id="tlSkip" class="btn small">Bỏ qua bước này</button><button id="tlReset" class="btn small">Học lại từ đầu</button></div>
         <p id="tlInfo" class="small muted"></p>
       </div>
+      <details id="tabMake" class="more" open><summary>🦉 Cú soạn tab cho bài: cả bài để tập, hoặc một đoạn dạo</summary>
       <div id="arrGen" class="intro-gen">
         <p class="small"><b>🦉 Cú soạn bài tập</b>: cả bài thành tab để nghe, xem cần đàn và chơi theo từng câu. Chỉ cần tên bài hoặc link: Cú tự tìm hợp âm nếu bài chưa có. Intro là Cú soạn theo hợp âm, phần đệm theo điệu của bài, mỗi hợp âm một ô nhịp.</p>
         <div class="row"><div id="arrKinds" class="chips"></div>
@@ -374,38 +383,39 @@
         <p id="arrInfo" class="small muted"></p>
       </div>
       <div id="introGen" class="intro-gen">
-        <p class="small"><b>✨ Cú tạo intro</b> trên một vòng hợp âm của bài. Nhạc tạo theo luật nên luôn đúng hợp âm. Tạo xong thì nghe, rồi chơi và chấm như tab tự dán.</p>
+        <p class="small"><b>✨ Cú soạn đoạn dạo theo hợp âm</b>: một đoạn intro mới trên vòng hợp âm của bài, luôn khớp hợp âm, <b>không phải intro gốc</b> (intro gốc thì dán tab hoặc mở file Guitar Pro ở trên). Soạn xong thì nghe, rồi chơi và chấm.</p>
         <div id="inLoops" class="chips"></div>
         <div class="row"><div id="inKinds" class="chips"></div>
           <select id="inLevel" aria-label="Độ khó"><option value="1">dễ</option><option value="2" selected>vừa</option><option value="3">khó</option></select>
-          <button id="inMake" class="btn small primary">✨ Tạo intro</button><button id="inUndo" class="btn small" hidden>↶ Lấy lại tab cũ</button></div>
+          <button id="inMake" class="btn small primary">✨ Soạn đoạn dạo</button><button id="inNext" class="btn small" hidden>🔀 Phương án khác</button><button id="inUndo" class="btn small" hidden>↶ Lấy lại tab cũ</button></div>
         <p id="inInfo" class="small muted"></p>
       </div>
+      </details>
+    </div>
+    <details id="sMore" class="card more-card">
+      <summary><b>🦉 Cú phân tích, lộ trình chi tiết, ghi chú</b> <span class="small muted">(giọng, điệu, hợp âm khó, các bước tập)</span></summary>
+    <div id="sInfoCard" class="card" hidden>
+      <h3>🔎 Cú phân tích bài</h3>
+      <div id="sInfo" class="song-info"></div>
+    </div>
+    <div id="sAiCard" class="card">
+      <h3>🦉 Cú soạn cách tập bài</h3>
+      <p id="aiHint" class="small muted">Chỉ cần tên bài (và link nếu có). Cú gợi ý điệu, tempo, kiểu rải và quạt, hợp âm từng đoạn, intro và các bước tập. "Tìm trên mạng" thì Cú tự đọc trang hợp âm và video của bài (chậm hơn, 20 giây đến 1 phút).</p>
+      <div class="row">
+        <button id="aiGo" class="btn primary">🦉 Cú gợi ý</button>
+        <button id="aiWeb" class="btn">🌐 Cú tìm hợp âm trên mạng rồi soạn</button>
+      </div>
+      <div id="aiOut" class="song-info"></div>
+    </div>
+    <div id="sPlanCard" class="card">
+      <h3 id="sPlanHead">🦉 Lộ trình của Cú</h3>
+      <div id="sPlan" class="steps"></div>
     </div>
     <div class="card">
       <h3>📝 Ghi chú</h3>
       <textarea id="sNotes" rows="3" placeholder="Kiểu rải, kiểu quạt, tone, capo..."></textarea>
     </div>
-    <div class="card">
-      <div class="row between"><h3>🎵 Lời và hợp âm</h3><span class="row"><button id="pasteBtn" class="btn small">📋 Dán cả trang</button><button id="editSheet" class="btn small">✎ Sửa</button></span></div>
-      <div id="pasteBox" class="paste-box" hidden>
-        <p class="small muted">Mở trang hợp âm của bài, chọn tất cả (Ctrl+A), chép (Ctrl+C) rồi dán vào đây. App tự bỏ phần thừa của trang, tách lời và hợp âm (kiểu [Am] trong lời hay hợp âm nằm trên dòng lời), đọc tone, điệu, tempo nếu trang có ghi. Lời chỉ lưu trên máy này.</p>
-        <textarea id="pasteText" rows="8" placeholder="Dán cả trang bài hát vào đây"></textarea>
-        <div class="row"><button id="pasteClip" class="btn small">📋 Dán từ bộ nhớ</button><button id="pasteGo" class="btn small primary">✨ Làm sạch và lưu</button><button id="pasteCancel" class="btn small">Huỷ</button></div>
-        <p class="small muted">Nút đánh dấu trang: kéo <a id="bmLink" class="bm-link" href="#">🎸 Chép bài sang Guitar</a> lên thanh dấu trang của trình duyệt. Trên trang hợp âm, bấm nút đó (bôi đen trước nếu chỉ muốn lấy một đoạn), rồi về đây bấm Dán từ bộ nhớ.</p>
-      </div>
-      <textarea id="sSheet" rows="10" hidden placeholder="Dán lời có hợp âm trong ngoặc vuông, ví dụ:&#10;[Dm] Gượng cười lên đi lấp [C] che bao niềm [Dm] đau"></textarea>
-      <div class="row sheet-tools">
-        <span class="small">Tone</span><button id="keyDown" class="btn small">−½</button><b id="keyName" class="pill">–</b><button id="keyUp" class="btn small">+½</button>
-        <span class="small">Capo</span><button id="capoDown" class="btn small">−</button><b id="capoName" class="pill">0</b><button id="capoUp" class="btn small">+</button>
-        <span id="shapeInfo" class="small muted"></span>
-        <span class="small">Chữ</span><button id="fontDown" class="btn small">A−</button><button id="fontUp" class="btn small">A+</button>
-        <label class="field">Tempo <input id="sBpm" type="number" min="40" max="220" inputmode="numeric" placeholder="BPM"></label>
-        <label class="check"><input id="beatScroll" type="checkbox"> Cuộn theo nhịp</label>
-        <span class="small">Tự cuộn</span><input id="scroll" type="range" min="0" max="10" value="0" aria-label="Tốc độ cuộn">
-      </div>
-      <div id="sheet" class="sheet"></div>
-    </div>
+    </details>
   </div>
 </section>
 

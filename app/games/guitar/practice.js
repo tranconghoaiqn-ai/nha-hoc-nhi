@@ -98,38 +98,97 @@ const Runner = (() => {
   return api;
 })();
 
-/* "Nghe mẫu": the app plays the pattern on an A minor chord (or the notes of a scale / bass walk) with the clicks */
+/* "Nghe mẫu": the app plays the pattern over a loop of chords (one chord a bar), the way it sounds in a song, with
+   the clicks: B = the chord's bass, a string number = that string of the chord, ↓ = the chord's strings from the
+   bass up, ↑ = the top strings back down. Scales and bass walks play their own notes. */
 const Demo = (() => {
-  const AM = { 6: null, 5: 45, 4: 52, 3: 57, 2: 60, 1: 64 };
-  function play(ex, plan) {
+  const OPEN = { 6: 40, 5: 45, 4: 50, 3: 55, 2: 59, 1: 64 };
+  const LOOPS = { ballad: ["C", "G", "Am", "F"], slowrock: ["C", "Am", "F", "G"], bolero: ["Am", "Dm", "E7", "Am"], valse: ["C", "Am", "Dm", "G7"],
+    bossa: ["Am7", "Dm7", "G7", "Cmaj7"], rumba: ["Am", "Dm", "G", "C"], fox: ["C", "A7", "Dm", "G7"], disco: ["Am", "F", "G", "Am"],
+    chacha: ["Am", "Dm", "E7", "Am"], tango: ["Am", "E7", "E7", "Am"], blues: ["A7", "D7", "A7", "E7"] };
+  const loopOf = id => LOOPS[id] || LOOPS.ballad;
+  function notesOf(name) {
+    const v = GIntro.voicing(name) || GIntro.voicing("Am");
+    const at = s => v.frets[s] != null ? OPEN[s] + v.frets[s] : null;
+    const below = [6, 5, 4, 3, 2, 1].filter(s => s <= v.low && v.frets[s] != null);
+    return { bass: at(v.low), str: s => at(s) != null ? at(s) : at(v.low), down: below.map(at), up: [1, 2, 3, 4].filter(s => s <= v.low).map(at).filter(m => m != null) };
+  }
+  function play(ex, plan, chords = null) {
     const c = GAudio.context(), t0 = c.currentTime + 0.3, vol = DB.set.metro.vol;
+    const loop = chords || (ex.style ? loopOf(ex.style.id) : P.style(ex.area) ? loopOf(ex.area) : ["Am"]);
+    const per = loop.map(notesOf);
     for (const k of plan.clicks) GAudio.click(t0 + k.t, k.accent ? 2 : 1, vol * 0.5);
     for (const e of plan.expected) {
       const t = t0 + e.t, tok = e.tok;
       if (e.midi != null) { GAudio.pluck(t, e.midi, vol); continue; }
+      const n = per[(e.bar != null ? e.bar : 0) % per.length];
       if (/^[ĐS]/.test(tok)) { GAudio.thump(t, vol); continue; }
-      if (tok[0] === "B") GAudio.pluck(t, 45, vol);
-      const strings = (tok.match(/[1-6]/g) || []).map(Number);
-      strings.forEach(sn => AM[sn] && GAudio.pluck(t, AM[sn], vol * 0.8));
+      if (tok[0] === "B") GAudio.pluck(t, n.bass, vol);
+      (tok.match(/[1-6]/g) || []).map(Number).forEach(sn => GAudio.pluck(t, n.str(sn), vol * 0.8));
       if (/^[XLP]/.test(tok)) {
-        const order = tok[0] === "L" ? [1, 2, 3, 4] : [5, 4, 3, 2, 1];
-        const short = tok[0] === "P" ? 0.15 : 0.7;
-        order.forEach((sn, i) => GAudio.pluck(t + i * 0.012, AM[sn], vol * (tok[0] === "L" ? 0.5 : 0.7), short));
+        const order = tok[0] === "L" ? n.up : n.down, short = tok[0] === "P" ? 0.15 : 0.7;
+        order.forEach((m, i) => GAudio.pluck(t + i * 0.012, m, vol * (tok[0] === "L" ? 0.5 : 0.7), short));
       }
     }
     return plan.end;
   }
-  return { play };
+  return { play, loopOf, LOOPS };
+})();
+
+/* ---------- how a pattern looks (0.20) ----------
+   Strums are arrows (↓ down, ↑ up, ✕ muted hit), picked notes are dots on six strings with the finger of the right
+   hand (p thumb on the bass strings, i m a on strings 3 2 1), and every slot has its count above ("1 & 2 &", or
+   "1 · ·" when a beat splits in three). The letters stay the notation underneath; the learner reads the picture. */
+const PatView = (() => {
+  const FINGER = { 6: "p", 5: "p", 4: "p", 3: "i", 2: "m", 1: "a" };
+  const isPickTok = t => /^B?[1-6]*$/.test(t) && t !== "" && !/^[XLĐDPS]/.test(t);
+  function count(k, sub) {
+    const beat = Math.floor(k / sub) + 1, off = k % sub;
+    return off === 0 ? String(beat) : sub === 2 ? "&" : sub === 4 ? ["", "e", "&", "a"][off] : "·";
+  }
+  function staff(tok) {
+    const y = s => 4 + (s - 1) * 7;
+    let svg = '<svg viewBox="0 0 30 42" class="pv-staff" aria-hidden="true">';
+    for (let s = 1; s <= 6; s++) svg += '<line x1="0" x2="30" y1="' + y(s) + '" y2="' + y(s) + '"/>';
+    const dots = [];
+    if (tok[0] === "B") dots.push([5, "p", "bass"]);
+    for (const ch of tok.replace(/^B/, "")) dots.push([+ch, FINGER[ch], ""]);
+    for (const [s, f, c] of dots) svg += '<circle cx="15" cy="' + y(s) + '" r="6.2" class="pv-dot ' + (c || "f-" + f) + '"/><text x="15" y="' + (y(s) + 3) + '">' + f + "</text>";
+    return svg + "</svg>";
+  }
+  const STRUM = { X: ["↓", "down", "quạt xuống"], L: ["↑", "up", "quạt lên"], "Đ": ["✕", "mute", "chặn"], D: ["✕", "mute", "chặn"], P: ["↓", "palm", "palm mute"], S: ["✕", "slap", "slap"] };
+  /* fill one slot element: the count, then the picture */
+  function face(elm, tok, k, sub) {
+    elm.textContent = "";
+    elm.classList.add("pv");
+    elm.append(el("small", "pv-count", count(k, sub)));
+    const g = el("span", "pv-g");
+    const u = tok.toUpperCase();
+    if (tok === "-") { g.textContent = "·"; g.classList.add("pv-rest"); elm.title = "nghỉ"; }
+    else if (STRUM[u[0]] && !/^[1-6]/.test(u)) {
+      const [ch, cls, name] = STRUM[u[0]];
+      g.textContent = ch; g.classList.add("pv-" + cls); elm.title = name;
+      if (u[0] === "P" || u[0] === "S") g.append(el("sub", null, u[0]));
+    } else if (isPickTok(u)) { g.innerHTML = staff(u); elm.title = u[0] === "B" ? "bass (ngón cái)" : "dây " + u.replace(/^B/, "").split("").join(", "); }
+    else g.textContent = tok;
+    elm.append(g);
+    return elm;
+  }
+  const LEGEND = "↓ quạt xuống · ↑ quạt lên · ✕ chặn (P palm, S slap) · · nghỉ · chấm trên dây = rải: p ngón cái (bass), i trỏ, m giữa, a áp út. Hàng số trên cùng là cách đếm.";
+  return { face, count, LEGEND, staff };
 })();
 
 /* the pattern as a row of slots; while playing, the current slot lights; afterwards each slot is coloured by its worst take */
 function drawSlots(box, ex, rows) {
   box.textContent = "";
   const toks = ex.melodic ? ex.notes : ex.slots, per = ex.melodic ? 4 : ex.meter * ex.sub;
+  const pic = !ex.melodic && !ex.read;
+  box.classList.toggle("pv-row", pic);
   const worst = {};
   if (rows) for (const r of rows) { const v = !r.hit ? 0 : r.ok ? 2 : 1; worst[r.slot] = Math.min(worst[r.slot] ?? 2, v); }
   toks.forEach((t, i) => {
     const s = el("span", "slot" + (t === "-" ? " rest" : "") + (i % per === 0 ? " bar" : "") + (!ex.melodic && i % ex.sub === 0 ? " beat" : ""), ex.melodic ? t.replace(":", "·") : t);
+    if (pic) PatView.face(s, t, i % per, ex.sub);
     if (rows && worst[i] != null) s.classList.add(["miss", "off", "good"][worst[i]]);
     box.append(s);
   });
@@ -178,7 +237,7 @@ const Practice = (() => {
     $("pShape").hidden = area !== "chord"; if (area === "chord") Diagram.draw($("pShape"), ex.chord);
     $("pPattern").value = ex.melodic ? "" : ex.text;
     $("pHow").textContent = area === "doc" ? ex.about + " Gảy (hoặc gõ) đúng mỗi nốt, dấu lặng thì im. Số dưới nốt là cách đếm." : area === "chord" ? "Bấm thế, gảy từng dây từ dây trầm nhất lên, mỗi click một dây. App nghe dây nào rè hoặc tắt." : ex.melodic ? "Mỗi click một nốt, dây:ngăn (6·5 = dây 6 ngăn 5). Chấm cả đúng lúc và đúng nốt." :
-      "B bass · 1–6 dây · X quạt xuống · L quạt lên · Đ chặn · P palm · S slap · - nghỉ. " + ex.meter + " phách, mỗi phách " + ex.sub + " ô.";
+      PatView.LEGEND + " " + ex.meter + " phách, mỗi phách " + ex.sub + " ô." + (P.style(area) ? " 🔊 Nghe mẫu đàn trên vòng " + Demo.loopOf(area).join(" – ") + "." : "");
     $("pResult").textContent = ""; $("pComment").textContent = ""; $("pDetail").textContent = "";
     drawSlots($("pSlots"), ex, null); drawBpm();
     if (typeof VaryUi !== "undefined") VaryUi.setStyle(P.style(area) ? area : null);

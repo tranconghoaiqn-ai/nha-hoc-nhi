@@ -34,7 +34,7 @@ const GStart = (() => {
     };
     const verse = fit(isPick, { name: "Rải cơ bản", text: style.pick, lvl: 1 });
     const chorus = finger ? fit(t => isPick(t) && t !== verse.text, verse) : fit(isStrum, { name: "Quạt cơ bản", text: style.strum, lvl: 1 });
-    return { style: style.name, verse, chorus, why: "Phiên khúc " + (verse.name || "rải").toLowerCase() + " cho nhẹ, điệp khúc " + (chorus.name || "quạt").toLowerCase() + " cho bài lên." };
+    return { style: style.name, verse, chorus, why: "Gợi ý để tập theo điệu " + style.name + " ở trình độ của anh/chị, không phải cách đệm của bản gốc: phiên khúc " + (verse.name || "rải").toLowerCase() + ", điệp khúc " + (chorus.name || "quạt").toLowerCase() + ". Nghe bản mẫu, thấy khác thì bấm Cách đệm khác." };
   }
 
   /* the beginner's path for a song. item: the song; ctx: { an (songInfo), st (style), hardDone } */
@@ -47,9 +47,9 @@ const GStart = (() => {
   function steps(item, { an = null, st = null } = {}) {
     const out = [];
     out.push({ id: "sheet", name: "Lấy lời và hợp âm", done: !!(item.sheet || item.chart), how: item.src ? "Từ " + item.src.site : "Tự tìm trên Hợp Âm Chuẩn theo tên bài, hoặc từ link hợp âm đã lưu." });
-    out.push({ id: "style", name: "Điệu và tempo", done: !!st, how: st ? st.name + (item.src && item.src.style ? " (trang ghi " + item.src.style + ")" : "") : "Theo trang hợp âm; không có thì Cú đoán." });
+    out.push({ id: "style", name: "Điệu và tempo", done: !!st, how: st ? st.name + (item.src && item.src.style ? " (trang ghi " + item.src.style + ")" : "") : "Theo trang hợp âm. Trang không ghi thì nghe bản mẫu rồi chọn điệu (hợp âm không cho biết điệu)." });
     out.push({ id: "chords", name: "Các thế hợp âm của bài", done: !!an, how: an ? chordsHow(an) : "" });
-    out.push({ id: "accomp", name: "Cách đệm của bài", done: !!item.accomp, how: item.accomp ? item.accomp.why : "Rải phiên khúc, quạt điệp khúc theo đúng điệu." });
+    out.push({ id: "accomp", name: "Cách đệm của bài", done: !!item.accomp, how: item.accomp ? item.accomp.why : "Cú gợi ý mẫu rải, quạt theo điệu đã chọn và trình độ của anh/chị." });
     out.push({ id: "tab", name: "Bài tập trọn bài (tab)", done: !!(item.tab && item.tab.trim()), how: "Intro + đệm từng đoạn, chia câu để tập." });
     out.push({ id: "lesson", name: "Cú dạy từng câu đến cả bài", done: !!(item.tabLesson && item.tabLesson.fin), how: item.tabLesson && item.tabLesson.u ? "Đã qua " + item.tabLesson.u + " chặng. Nghe, chờ từng nốt, rồi 60% → 80% → 100%." : "Nghe, chờ từng nốt, rồi 60% → 80% → 100%." });
     const next = out.find(s => !s.done) || null;

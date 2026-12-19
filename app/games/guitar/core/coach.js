@@ -247,7 +247,7 @@ const GCoach = (() => {
     if (!st) {
       const g = an && an.style;
       steps.push({ id: "style", title: "Chọn điệu của bài", guess: g ? g.name : null,
-        why: g ? "Cú đoán " + g.name + " (" + g.why + "). Bấm để chốt, hoặc chọn điệu khác ở dưới." : "Cú cần biết điệu để chọn bài luyện rải, quạt phù hợp.", done: false });
+        why: (g ? "Hợp âm chỉ gợi ý yếu: " + g.name + " (" + g.why + "). " : "") + "Điệu là nhịp của bài, hợp âm không nói được: nghe bản mẫu (hoặc để Cú nghe video) rồi chọn điệu. Có điệu thì Cú mới chọn đúng bài luyện rải, quạt.", done: false });
     }
     steps.push({ id: "watch", title: "Xem, nghe bản mẫu", why: item.links.length ? "Nghe vài lần, để ý điệu, tone và chỗ chuyển đoạn." : "Thêm một link video hoặc bản thu để nghe.", done: !!p.watch });
     steps.push({ id: "sheet", title: "Dán lời và hợp âm", why: an && an.chartOnly ? "Đã có hợp âm từng đoạn Cú tìm (chưa có lời). Muốn có lời: mở link nguồn, chép cả trang rồi bấm 📋 Dán cả trang (lời chỉ lưu trên máy này)." : "Mở trang hợp âm (link trong bài), chép cả trang rồi bấm 📋 Dán cả trang: app tự tách lời, hợp âm, tone và điệu.", done: !!item.sheet });
@@ -257,7 +257,7 @@ const GCoach = (() => {
       const split = an && an.sections.some(x => x.name === "Phiên khúc") && an.sections.some(x => x.name === "Điệp khúc");
       steps.push({ id: "rhythm", title: "Luyện điệu " + st.name + (n ? ": " + levelName(st.id, n) : ""), area: st.id, n: n || kind[1],
         why: (n ? "Chấm bằng micro, đạt 85% là qua." : "Đã qua, giữ tay bằng cách ôn lại khi cần.") +
-          (split && prog.dir !== "finger" ? " Bài có phiên khúc và điệp khúc: phiên khúc rải cho nhẹ, điệp khúc quạt cho lên." : "") +
+          (split && prog.dir !== "finger" ? " Nếu bản mẫu nhẹ ở phiên khúc và lên ở điệp khúc thì thử rải phiên khúc, quạt điệp khúc; nghe bản mẫu để chắc." : "") +
           (bpm ? " Bài khoảng " + bpm + " BPM." : ""), done: !n });
     }
     if (an && an.hard.length) {
@@ -276,7 +276,7 @@ const GCoach = (() => {
       steps.push({ id: "along", title: "Đệm theo bảng hợp âm ở " + slow + " BPM", bpm: slow,
         why: "Bảng hợp âm chạy theo click, mỗi ô nhịp một hợp âm. Đạt 85% thì tăng dần lên tempo bài.", done: !!(item.along && item.along.best >= 85) });
     }
-    if (an && an.key) steps.push({ id: "intro", title: item.tab ? "Tập intro của bài" : "Tạo và tập intro", why: item.tab ? "Chơi tab intro và chấm từng nốt; đạt 85% là xong." : "Cú gợi ý vòng hợp âm cho intro (câu cuối điệp khúc hoặc vòng quen của giọng " + an.keyName + ") và tạo tab rải, giai điệu hoặc đi bass.", done: (item.tabBest || 0) >= 85 });
+    if (an && an.key) steps.push({ id: "intro", title: item.tab ? (item.tabGen || item.tabArr ? "Tập đoạn dạo Cú soạn" : "Tập intro của bài") : "Intro: dán tab gốc, hoặc để Cú soạn đoạn dạo", why: item.tab ? "Chơi tab và chấm từng nốt; đạt 85% là xong." : "Có tab intro gốc thì dán vào ô Tab (hoặc mở file Guitar Pro). Chưa có thì Cú soạn một đoạn dạo trên vòng hợp âm của bài (câu cuối điệp khúc hoặc vòng quen của giọng " + an.keyName + "): không phải intro gốc nhưng luôn khớp hợp âm.", done: (item.tabBest || 0) >= 85 });
     steps.push({ id: "slow", title: "Đệm theo bản mẫu ở 0.75×", why: "Video YouTube trong app: chậm lại, lặp A–B đoạn khó.", done: !!p.slow });
     steps.push({ id: "full", title: "Đệm trọn bài không dừng", why: "Đạt thì Cú chuyển bài sang \"Tạm ổn\".", done: !!p.full || item.status === "ok" || item.status === "known" });
     const related = items.filter(i => i.kind === "lesson" && st && (i.styles || []).includes(st.name)).slice(0, 6);

@@ -124,7 +124,8 @@ const IntroUi = (() => {
     const kb = $("inKinds"); kb.textContent = "";
     GIntro.KINDS.forEach(x => { const b = el("button", "chip" + (x.id === kind ? " on" : ""), x.name); b.onclick = () => { kind = x.id; draw(); }; kb.append(b); });
     $("inUndo").hidden = !i.tabPrev;
-    $("inInfo").textContent = i.tabGen ? "Tab đang là intro Cú tạo (" + (GIntro.KINDS.find(x => x.id === i.tabGen.kind) || {}).name + ", vòng " + i.tabGen.chords.join(" – ") + ")." : "";
+    $("inInfo").textContent = i.tabGen ? "Tab đang là đoạn dạo Cú soạn (" + (GIntro.KINDS.find(x => x.id === i.tabGen.kind) || {}).name + ", vòng " + i.tabGen.chords.join(" – ") + "), không phải intro gốc của bài." : "";
+    $("inNext").hidden = !i.tabGen;
   }
   function make() {
     const i = cur(); if (!i || !list.length) return null;
@@ -132,16 +133,19 @@ const IntroUi = (() => {
     const chords = l.chords.map(c => GMusic.shown(c, shift, capo, null));
     const key = an.key ? { root: GMusic.mod(an.key.root + shift - capo), minor: an.key.minor } : null;
     const st = GCoach.songStyle(i), meter = st ? st.meter : 4;
-    const r = GIntro.make(chords, { kind, level: +$("inLevel").value || 2, meter, key, seed: Date.now() });
+    const level = +$("inLevel").value || 2;
+    /* the same song, loop, kind and level give the same intro; "Phương án khác" moves to the next one */
+    const r = GIntro.make(chords, { kind, level, meter, key, seed: GIntro.seedOf(i.id, chords.join(" "), kind, level, i.introVar || 0) });
     if (!r) { toast("Chưa tạo được intro cho vòng này."); return null; }
     if (i.tab && !i.tabGen) i.tabPrev = i.tab;
     i.tab = r.tab; i.tabGen = { kind, level: r.level, chords }; i.tabSub = r.sub;
     const bpm = i.bpm || (an && an.bpm) || 70; i.tabBpm = Math.max(40, Math.round(bpm * (r.sub > 1 ? 0.7 : 0.9) / 5) * 5);
     save(); TabUi.open(); draw();
-    toast("Đã tạo intro " + r.notes.length + " nốt, " + chords.length + " ô nhịp. Bấm 🔊 Nghe, rồi 🎯 Chơi và chấm.");
+    toast("Đã soạn đoạn dạo " + chords.length + " ô nhịp trên " + chords.join(" – ") + ". Bấm 🔊 Nghe, rồi 🎯 Chơi và chấm. Không ưng thì bấm 🔀 Phương án khác.");
     return r;
   }
   $("inMake").onclick = make;
+  $("inNext").onclick = () => { const i = cur(); if (!i) return; i.introVar = (i.introVar || 0) + 1; make(); };
   $("inUndo").onclick = () => { const i = cur(); if (!i || !i.tabPrev) return; i.tab = i.tabPrev; delete i.tabPrev; delete i.tabGen; save(); TabUi.open(); draw(); };
   $("sTab").addEventListener("input", () => { const i = cur(); if (i && i.tabGen) { delete i.tabGen; save(); draw(); } });
   /* select Cú's intro loop (first in the list when the song card has one) */

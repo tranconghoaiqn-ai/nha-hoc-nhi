@@ -37,13 +37,13 @@ const VaryUi = (() => {
     const tb = $("vTools"); tb.textContent = "";
     for (const t of V.TOOLS) {
       const b = el("button", "chip tool" + (t === tool ? " on" : ""), t === "-" ? "nghỉ" : t);
-      b.onclick = () => { tool = t; draw(); }; tb.append(b);
+      b.onclick = () => { tool = t; $("vMore").open = true; draw(); }; tb.append(b);
     }
     drawGrid(null);
     $("vName").value = cur.src === "mine" ? cur.name : "";
     $("vDel").hidden = cur.src !== "mine";
     $("vBpm").textContent = bpm;
-    $("vInfo").textContent = cur.name + " · " + nBars() + " ô nhịp";
+    $("vInfo").textContent = cur.name + " · " + nBars() + " ô nhịp · nghe trên vòng " + Demo.loopOf(style.id).join(" – ");
     $("vResult").textContent = ""; $("vDetail").textContent = "";
   }
   function drawGrid(rows) {
@@ -54,7 +54,8 @@ const VaryUi = (() => {
     toks.forEach((t, i) => {
       const k = i % perBar();
       const b = el("button", "slot vcell" + (t === "-" ? " rest" : "") + (k % style.sub === 0 ? " beat" : ""), t);
-      if (k === 0) b.dataset.bar = Math.floor(i / perBar()) + 1;
+      PatView.face(b, t, k, style.sub);
+      if (k === 0) { b.dataset.bar = Math.floor(i / perBar()) + 1; const ch = Demo.loopOf(style.id)[Math.floor(i / perBar()) % 4]; b.dataset.chord = ch; }
       if (rows && worst[i] != null) b.classList.add(["miss", "off", "good"][worst[i]]);
       b.setAttribute("aria-label", "Ô nhịp " + (Math.floor(i / perBar()) + 1) + ", ô " + (k + 1) + ": " + t);
       b.onclick = () => paint(i);
@@ -63,6 +64,7 @@ const VaryUi = (() => {
   }
   function paint(i) {
     if (Runner.busy) return;
+    if (!$("vMore").open) { $("vMore").open = true; toast("Đã mở phần tự soạn: chọn nét rồi chạm vào ô để vẽ."); return; }
     const toks = P.parse(cur.text);
     toks[i] = toks[i] === tool ? "-" : tool;
     if (toks.every(t => t === "-")) { toast("Cần ít nhất một tiếng gảy."); return; }
@@ -145,7 +147,7 @@ const VaryUi = (() => {
   }
 
   $("vGo").onclick = go;
-  $("vListen").onclick = () => { const ex = exOf(); Demo.play(ex, Runner.planOf(ex, bpm)); };
+  $("vListen").onclick = () => { const ex = exOf(); Demo.play(ex, Runner.planOf(ex, bpm), Demo.loopOf(style.id)); };
   $("vMinus").onclick = () => { bpm = Math.max(30, bpm - 5); $("vBpm").textContent = bpm; };
   $("vPlus").onclick = () => { bpm = Math.min(Math.round(style.bpm * 1.6), bpm + 5); $("vBpm").textContent = bpm; };
   $("vAuto").onclick = () => {

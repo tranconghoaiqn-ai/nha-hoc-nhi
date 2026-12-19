@@ -156,9 +156,13 @@ const GVary = (() => {
           if (onBeat(k) && beatOf(k) === Math.floor(meter / 2) && meter > 2) opts.push("4");
         }
       } else {
-        if (t === "-") opts.push(onBeat(k) ? "X" : sub > 1 ? "L" : "X");
-        else if (t === "X") { if (!onBeat(k)) opts.push("L"); if (onBeat(k) && (beatOf(k) % 2 === 1 || meter === 3)) opts.push("Đ"); opts.push("P"); if (strokes(bar) > 3) opts.push("-"); }
-        else if (t === "L") { if (strokes(bar) > 3) opts.push("-"); opts.push("X"); }
+        /* the strumming hand is a pendulum: down on the beat, up on the "and". A variation may skip a stroke or
+           change its colour (muted, palm), never turn the hand round (0.20; before, an up could become a down
+           on the "and" and the learner's hand had to stop) */
+        const down = onBeat(k) || sub === 3;
+        if (t === "-") opts.push(down ? "X" : "L");
+        else if (t === "X") { if (onBeat(k) && (beatOf(k) % 2 === 1 || meter === 3)) opts.push("Đ"); if (onBeat(k)) opts.push("P"); if (strokes(bar) > 3 && k % sub !== 0) opts.push("-"); if (strokes(bar) > 3 && beatOf(k) !== 0 && onBeat(k)) opts.push("-"); }
+        else if (t === "L") { if (strokes(bar) > 3) opts.push("-"); if (down) opts.push("X"); }
         else if (t === "P") opts.push("X");
         else if (t === "Đ") opts.push(level >= 3 ? "S" : "X");
         else if (t === "S") opts.push("Đ");
@@ -180,9 +184,10 @@ const GVary = (() => {
           if (c != null) { bar[k] = c; todo--; }
         }
         if (bi === 3 && level >= 2) fill(bar);
-        /* level 3: one stroke pushed half a beat early (anticipation) */
+        /* level 3: the last beat pushed half a beat early (anticipation). On the "and" the hand is going up, so
+           the pushed stroke is an up stroke (strum) or the same string (picking) */
         if (level >= 3 && bi === 1 && sub > 1) {
-          const k = (meter - 1) * sub; if (bar[k] !== "-" && bar[k - 1] === "-" && bar[k] !== "B") { bar[k - 1] = bar[k]; bar[k] = "-"; }
+          const k = (meter - 1) * sub; if (bar[k] !== "-" && bar[k - 1] === "-" && bar[k] !== "B") { bar[k - 1] = pick ? bar[k] : "L"; bar[k] = "-"; }
         }
         if (strokes(bar) < 2) bar[0] = bar[0] === "-" ? (pick ? "B" : "X") : bar[0];
       });

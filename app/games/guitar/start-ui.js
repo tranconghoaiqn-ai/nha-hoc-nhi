@@ -107,7 +107,8 @@ const StartUi = (() => {
       if (s.id === "accomp" && item.accomp && st) {
         const a = item.accomp, rows = el("div", "st-acc");
         for (const [lab, p, kind] of [["Phiên khúc (" + a.verse.name + ")", a.verse, "pick"], ["Điệp khúc (" + a.chorus.name + ")", a.chorus, /[XL]/.test(a.chorus.text) ? "strum" : "pick"]]) {
-          const rr = el("div", "row"); rr.append(el("span", "small", lab), el("code", "pat", p.text));
+          const rr = el("div", "row"); rr.append(el("span", "small", lab));
+          const pic = el("div", "slots"); drawSlots(pic, { melodic: false, slots: GPatterns.parse(p.text), meter: st.meter, sub: st.sub }, null); rr.append(pic);
           const b = el("button", "btn small", "🎯 Tập"); b.onclick = () => SongAi.train(st, p.text, kind, item.bpm); rr.append(b); rows.append(rr);
         }
         const re = el("button", "btn small", "🔀 Cách đệm khác"); re.onclick = () => { item.accomp = GStart.accomp(st, { level: level(st), title: item.title + "#" + Date.now() }); save(); draw(); };

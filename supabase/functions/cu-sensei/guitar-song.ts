@@ -42,6 +42,8 @@ Quy tắc:
 - Hợp âm viết kiểu quốc tế (Am, F#m, Bb, E7, Dm/F). Nếu không chắc hợp âm của bài thì để sections rỗng và nói rõ trong why, đừng bịa.
 - Link người học đã lưu là trang của đúng bài: khi có công cụ đọc trang, ĐỌC CÁC LINK ĐÓ TRƯỚC (web_fetch), lấy điệu trang ghi (ví dụ "Điệu: Disco"), tone, hợp âm từng đoạn. Điệu trang ghi được ưu tiên hơn điệu người học đang chọn; nếu khác thì nói rõ trong why. Điệu không có trong danh sách thì chọn điệu gần nhất và nói tên điệu gốc trong why.
 - Khi có công cụ tìm kiếm: tìm trang hợp âm của đúng bài (ví dụ hopamchuan.com, hopamviet.vn) và video, đọc tối đa vài trang, lấy tone, điệu trang ghi, vòng hợp âm từng đoạn. Ghi các link đã dùng vào sources.
+- Trung thực về điệu: điệu là chuyện nhịp (số phách, phách chia đôi hay chia ba, tempo), hợp âm gần như không nói lên điệu. Chỉ đặt style khi trang hợp âm ghi điệu, khi bạn nghe hoặc đọc được cách bài được đệm, hoặc khi bạn biết chắc bài này. Không chắc thì để "style":"" và "sure" dưới 0.4, nói trong why người học nên nghe bản mẫu rồi tự chọn; tuyệt đối không mặc định Ballad.
+- Mẫu rải, quạt: chỉ ghi pick, strum khi bạn có căn cứ về cách đệm của chính bài này (trang ghi, video, bản đệm phổ biến bạn biết chắc). Không có căn cứ thì để "pick":"" và "strum":"" (app tự dùng mẫu chuẩn của điệu), đừng chép lại mẫu gốc ở trên cho có. feel chỉ ghi điều bạn biết về bài, không ghi câu chung chung.
 - Tiếng Việt, ngắn, cụ thể, làm được ngay. Không markdown.
 Trả lời DUY NHẤT một đối tượng JSON (không có chữ nào khác, không code fence), dạng:
 {"style":"Bolero","why":"vì sao chọn điệu và tempo, 1-2 câu","bpm":66,"key":"Am","capo":0,"level":3,"sure":0.7,

@@ -52,7 +52,7 @@ const SongAi = (() => {
     item.ai = Object.assign({}, s, { at: Date.now(), web });
     const did = [];
     const had = GCoach.songStyle(item);
-    if (s.style && !had && (web || s.sure == null || s.sure >= 0.5)) { item.styles = item.styles.concat(s.style); did.push("điệu " + s.style); }
+    if (s.style && !had && (web ? s.sure == null || s.sure >= 0.5 : s.sure != null && s.sure >= 0.7)) { item.styles = item.styles.concat(s.style); did.push("điệu " + s.style); }
     /* read from the song's own page: its style wins over the one picked by hand */
     else if (s.style && web && had && !(item.src && item.src.style) && had.name !== s.style && GPatterns.byName(s.style)) { item.styles = [s.style].concat(item.styles.filter(n => !GPatterns.byName(n))); did.push("đổi điệu " + had.name + " → " + s.style + " theo trang bài"); }
     if (s.bpm && !item.bpm) { item.bpm = s.bpm; did.push(s.bpm + " BPM"); }
@@ -179,7 +179,7 @@ const SongAi = (() => {
       for (const t of r.tags || []) {
         const i = part[t.i]; if (!i) continue;
         i.tag = { style: t.style, bpm: t.bpm, level: t.level, sure: t.sure, at: Date.now() }; done++;
-        if (t.style && t.sure >= 0.5 && !GCoach.songStyle(i)) i.styles = i.styles.concat(t.style);
+        if (t.style && t.sure >= 0.7 && !GCoach.songStyle(i)) i.styles = i.styles.concat(t.style);
         if (t.bpm && !i.bpm && t.sure >= 0.5) i.bpm = t.bpm;
       }
       save();

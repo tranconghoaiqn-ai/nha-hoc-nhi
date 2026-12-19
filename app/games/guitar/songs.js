@@ -73,6 +73,8 @@ const Songs = (() => {
     $("sTitle").value = cur.title; $("sKind").value = cur.kind; $("sStatus").value = cur.status; $("sNotes").value = cur.notes; $("sSheet").value = cur.sheet; $("sBpm").value = cur.bpm || "";
     $("sSheet").hidden = !!cur.sheet; $("editSheet").textContent = cur.sheet ? "✎ Sửa" : "✓ Xong";
     $("pasteBox").hidden = true; $("alongCard").hidden = true;
+    /* 0.20: the less used parts stay folded; Cú's tab makers are open only while the song has no tab */
+    $("tabMake").open = !(cur.tab || "").trim(); $("sMore").open = false;
     drawStyles(); drawLinks(); drawSheet(); drawPlan(); Yt.close(); if (typeof SongAi !== "undefined") SongAi.draw(); if (typeof TabUi !== "undefined") TabUi.open(); if (typeof IntroUi !== "undefined") IntroUi.open(); if (typeof ScoreUi !== "undefined") ScoreUi.drawSong(); if (typeof ArrangeUi !== "undefined") ArrangeUi.open(); if (typeof StartUi !== "undefined") StartUi.open();
   }
   function back() { stopScroll(); Yt.close(); cur = null; $("songView").hidden = true; $("songList").hidden = false; drawList(); }
@@ -150,7 +152,7 @@ const Songs = (() => {
     const row = (k, v) => { const r = el("div", "info-row"); r.append(el("span", "muted", k), typeof v === "string" ? el("b", null, v) : v); box.append(r); return r; };
     row("Giọng", an.keyName + (an.key && an.key.from === "page" ? " (trang ghi)" : " (Cú đoán từ hợp âm)"));
     const st = sp.style;
-    row("Điệu", st ? st.name + (an.style && an.style.from === "page" ? " (trang ghi)" : "") : an.style ? "chưa chốt · Cú đoán " + an.style.name + ": " + an.style.why : "chưa chốt");
+    row("Điệu", st ? st.name + (an.style && an.style.from === "page" ? " (trang ghi)" : "") : "chưa rõ" + (an.style ? " · gợi ý yếu từ hợp âm: " + an.style.name + " (" + an.style.why + ")" : "") + ". Nghe bản mẫu rồi chọn điệu bên trên, hoặc mở video và bấm 🎧 Cú nghe điệu.");
     row("Tempo", sp.bpm ? sp.bpm + " BPM" + (cur.bpm ? "" : " (gợi ý, sửa ở ô Tempo bên dưới)") : "–");
     const chords = el("span", "chips");
     an.chords.forEach(c => { const b = el("button", "chip" + (an.hard.includes(c) ? " hard" : ""), c + " ×" + an.count[c]); b.title = an.hard.includes(c) ? "thế khó" : ""; b.onclick = () => showShape(c); chords.append(b); });

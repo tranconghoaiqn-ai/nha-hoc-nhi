@@ -62,12 +62,11 @@ const GArrange = (() => {
         /* the intro's own grid (sub 1 or 2) put on the song's grid */
         const k = sub / r.sub;
         if (Number.isInteger(k)) {
-          sections.push({ name: "Intro", note: (ik === "bass" ? "Đi bass" : ik === "melody" ? "Giai điệu" : "Rải") + " trên " + ch.join(" – ") + " (Cú soạn theo hợp âm, không phải intro gốc)", col: 0 });
+          sections.push({ name: "Intro", note: (ik === "bass" ? "Đi bass" : ik === "melody" ? "Giai điệu + bass" : "Rải") + " trên " + ch.join(" – ") + " (đoạn dạo Cú soạn theo hợp âm, không phải intro gốc của bài)", col: 0 });
           r.notes.forEach((n, i) => {
-            const [s, f] = n.split(":").map(Number);
             const c = Math.floor(i / r.perBar);
             if (i % r.perBar === 0 && (!chords.length || chords[chords.length - 1].name !== ch[c])) chords.push({ name: ch[c], col: cols.length });
-            cols.push([{ string: s, fret: f }]);
+            cols.push(n.split("+").map(x => { const [s, f] = x.split(":").map(Number); return { string: s, fret: f }; }));
             for (let e = 1; e < k; e++) cols.push([]);
           });
           while (cols.length % per) cols.push([]);

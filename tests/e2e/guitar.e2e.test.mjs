@@ -282,7 +282,7 @@ test("0.12.0: variations of a style, the 4-bar editor, automatic variation kept 
   assert.ok(await page.eval(G("document.querySelectorAll('#vLib .chip').length")) >= 6);
   assert.equal(await page.eval(G("document.querySelectorAll('#vGrid .vcell').length")), 32);
   /* paint: the X tool on bar 4's last off-beat, then save under a name */
-  await page.eval(G("[...document.querySelectorAll('#vTools .chip')].find(b => b.textContent === 'Đ').click(); document.querySelectorAll('#vGrid .vcell')[26].click(); 1"));
+  await page.eval(G("document.getElementById('vMore').open = true; [...document.querySelectorAll('#vTools .chip')].find(b => b.textContent === 'Đ').click(); document.querySelectorAll('#vGrid .vcell')[26].click(); 1"));
   assert.equal(await page.eval(G("VaryUi.cur.text.split(' ')[26]")), "Đ");
   await page.eval(G("document.getElementById('vName').value = 'Ballad chặn cuối'; document.getElementById('vSave').click(); 1"));
   assert.equal(await page.eval(G("DB.prog.vary.mine.ballad[0].name")), "Ballad chặn cuối");
@@ -338,13 +338,13 @@ test("0.13.0: a whole chord page pasted into a new song, Cú's analysis and plan
   /* 0.14.0: Cú makes an intro on the end of the chorus, as a melody; it fills the tab box and is graded note by note */
   assert.equal(await page.eval(G("document.getElementById('introGen').hidden")), false);
   assert.match(await page.eval(G("document.getElementById('inLoops').textContent")), /4 hợp âm cuối điệp khúc: D – Em – F#7 – Bm/);
-  await page.eval(G("[...document.querySelectorAll('#inLoops .chip')].find(b => /điệp khúc/.test(b.textContent)).click(); [...document.querySelectorAll('#inKinds .chip')].find(b => b.textContent === 'Giai điệu').click(); document.getElementById('inMake').click(); 1"));
+  await page.eval(G("[...document.querySelectorAll('#inLoops .chip')].find(b => /điệp khúc/.test(b.textContent)).click(); [...document.querySelectorAll('#inKinds .chip')].find(b => b.textContent === 'Giai điệu + bass').click(); document.getElementById('inMake').click(); 1"));
   await until(G("Songs.cur.tabGen && Songs.cur.tabGen.kind === 'melody'"));
   assert.match(await page.eval(G("document.getElementById('sTab').value")), /^e\|/);
   assert.equal(await page.eval(G("document.querySelectorAll('#tabSlots .slot').length")), 32);
   await page.eval(G("Runner.inject = plan => ({ hits: plan.expected.map(e => e.t + 0.01), readings: plan.expected.flatMap(e => [{ t: e.t + 0.1, midi: e.midi }, { t: e.t + 0.15, midi: e.midi }]) }); document.getElementById('tabGo').click(); 1"));
   await until(G("Songs.cur.tabBest === 100"));
-  assert.ok(await page.eval(G("[...document.querySelectorAll('#sPlan .step.done b')].some(b => /intro/.test(b.textContent))")));
+  assert.ok(await page.eval(G("[...document.querySelectorAll('#sPlan .step.done b')].some(b => /intro|đoạn dạo/.test(b.textContent))")));
   await page.eval(G("document.getElementById('introGen').scrollIntoView(); 1"));
   await snap("gt22-tao-intro");
   await page.eval(G("Runner.inject = null; Songs.back(); 1"));
@@ -384,7 +384,7 @@ test("0.21.0: recording check saves how to listen; Cú's song card from a title 
   assert.equal(await page.eval(G("Songs.cur.sheet")), "");
   assert.ok(await page.eval(G("Songs.cur.links.includes('https://hopamchuan.com/song/1/noi-dau-muon-mang')")));
   const steps = await page.eval(G("[...document.querySelectorAll('#sPlan .step b')].map(b => b.textContent).join(' | ')"));
-  assert.match(steps, /Đệm theo bảng hợp âm/); assert.match(steps, /intro/);
+  assert.match(steps, /Đệm theo bảng hợp âm/); assert.match(steps, /intro/i);
   assert.match(await page.eval(G("document.getElementById('inLoops').textContent")), /Intro Cú gợi ý: Dm – E7 – Am/);
   await snap("gt24-cu-soan-bai");
   await page.eval(G("[...document.querySelectorAll('#aiOut button')].find(b => /Tập mẫu này/.test(b.textContent)).click(); 1"));

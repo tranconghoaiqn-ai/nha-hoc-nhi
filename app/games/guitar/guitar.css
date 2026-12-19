@@ -174,7 +174,7 @@ html.kid .tn-note { color: var(--blue); }
 /* Biến tấu: the 4-bar editor and the bar-by-bar reading */
 .vgrid { display: grid; gap: 4px; margin: 10px 0; }
 .vgrid .vcell { min-width: 0; height: 40px; font-size: 15px; padding: 0; cursor: pointer; position: relative; }
-.vgrid .vcell[data-bar]::before { content: attr(data-bar); position: absolute; top: -2px; left: 3px; font-size: 9px; color: var(--muted); font-weight: 600; }
+.vgrid .vcell[data-bar]::before { content: "ô " attr(data-bar); position: absolute; bottom: 1px; left: 3px; font-size: 9px; color: var(--muted); font-weight: 600; }
 .chips.tools .chip.tool { min-width: 40px; justify-content: center; font-weight: 800; }
 .detail .barchart { display: flex; gap: 8px; align-items: flex-end; margin: 8px 0; }
 .detail .bc { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 52px; }
@@ -322,3 +322,28 @@ body.sv-open { overflow: hidden; }
 .st-acc { display: grid; gap: 4px; margin-top: 4px; }
 .st-acc code.pat { font: 600 15px/1.4 ui-monospace, Menlo, Consolas, monospace; background: var(--paper, #f6f1e7); padding: 2px 6px; border-radius: 6px; }
 .st-acc > .btn { justify-self: start; }
+
+/* 0.20: patterns as pictures (PatView): count above, arrow for a strum, dots on six strings for picking */
+.slots.pv-row { gap: 3px; }
+.slot.pv { flex-direction: column; height: 90px; min-width: 48px; padding: 2px 2px 4px; gap: 0; justify-content: flex-start; }
+.pv .pv-count { font-size: 12px; font-weight: 700; color: var(--muted); line-height: 1.1; height: 14px; }
+.slot.pv.beat .pv-count { color: var(--ink); }
+.pv .pv-g { flex: 1; display: flex; align-items: center; justify-content: center; font-size: 36px; line-height: 1; font-weight: 800; }
+.pv .pv-down, .pv .pv-palm { color: var(--blue); } .pv .pv-up { color: var(--amber); } .pv .pv-mute, .pv .pv-slap { color: var(--red); font-size: 24px; }
+.pv .pv-g sub { font-size: 11px; font-weight: 800; margin-left: 1px; }
+.pv .pv-rest { color: #cdbfa8; }
+.pv-staff { width: 40px; height: 56px; overflow: visible; }
+.pv-staff line { stroke: #b9aa90; stroke-width: 1; }
+.pv-staff .pv-dot { fill: var(--blue); } .pv-staff .pv-dot.bass { fill: var(--navy); } .pv-staff .pv-dot.f-i { fill: #2f9e62; } .pv-staff .pv-dot.f-m { fill: var(--amber); } .pv-staff .pv-dot.f-a { fill: var(--red); }
+.pv-staff text { fill: #fff; font: 800 8px var(--ui); text-anchor: middle; }
+.slot.pv.now { background: #fff1d6; border-color: var(--amber); color: inherit; }
+.slot.pv.now .pv-count { color: var(--amber); }
+.vgrid .vcell.pv { height: 72px; }
+.vgrid.long .vcell.pv { height: 60px; } .vgrid.long .pv .pv-g { font-size: 22px; }
+.vgrid .vcell[data-chord]::after { content: attr(data-chord); position: absolute; top: -16px; left: 2px; font-size: 12px; font-weight: 800; color: var(--blue); }
+.vgrid { row-gap: 20px; margin-top: 22px; }
+details.more { margin: 8px 0; border-top: 1px dashed var(--line); padding-top: 6px; }
+details.more > summary { cursor: pointer; font-weight: 700; color: var(--blue); padding: 4px 0; }
+details.more-card > summary { cursor: pointer; padding: 2px 0; list-style-position: inside; }
+details.more-card[open] > summary { margin-bottom: 8px; }
+details.more-card > .card { box-shadow: none; border: 0; padding: 6px 0; margin: 0; background: transparent; }
