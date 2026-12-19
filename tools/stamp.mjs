@@ -14,6 +14,8 @@ export function buildId(files = appFiles()) {
   const h = createHash("sha256");
   for (const f of files) {
     let b = readFileSync(join(APP, f));
+    /* text files hash with LF line ends: a Windows checkout (CRLF) and the CI (LF) must give the same build id */
+    if (!b.subarray(0, 8000).includes(0)) b = Buffer.from(b.toString("latin1").replace(/\r\n/g, "\n"), "latin1"); /* text, as git sees it */
     if (f === "js/config.js") b = Buffer.from(b.toString("utf8").replace(/build: "[^"]*"/, 'build: ""'));
     h.update(f + "\n"); h.update(b);
   }
