@@ -11,6 +11,11 @@ https://<tài-khoản>.github.io/vuong-quoc-co-nhi/    Cờ Nhí (từ 1.4.2)
 https://<tài-khoản>.github.io/kana-nhi/             Kana Nhí (từ 0.2.1)
 ```
 
+## Bản 0.32.1: Guitar AI Tutor 0.19.1, sửa lỗi nghe không được hoặc bị rè
+
+- Tiếng dây của trình chơi tab sinh ra giá trị lỗi (NaN) từ mẫu thứ hai của mỗi nốt. Nốt đầu tiên làm hỏng bộ lọc thân đàn, sau đó mọi tiếng trong Sổ bài (nghe tab, intro, Cú soạn bài tập, soạn tab, nhạc đệm) bị rè rồi câm cho tới khi tải lại trang. Đã sửa, có test kiểm tra từng dây (`core/synth.js`).
+- Tiếng chặn (Đ) trong tab đi qua cùng bộ giới hạn âm lượng với tiếng đàn.
+
 ## Bản 0.32.0: Guitar AI Tutor 0.19.0, học bài từ A đến Z chỉ với tên bài
 
 - Sổ bài có ô "🚀 Học một bài mới": gõ tên bài hoặc dán link hopamchuan.com / hopamviet.vn. Máy chủ Cú đọc trang hợp âm (không cần AI): lời + hợp âm, điệu và tone của trang. Điệu trang ghi thắng điệu đoán. "Bản khác" để đổi sang kết quả khác.

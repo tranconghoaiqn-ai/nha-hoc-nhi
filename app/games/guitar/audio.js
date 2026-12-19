@@ -66,13 +66,13 @@ const GAudio = (() => {
   }
   /* a muted hit (chặn, slap): a short burst of noise */
   let noiseBuf = null;
-  function thump(t, vol = 0.6, dur = 0.06) {
+  function thump(t, vol = 0.6, dur = 0.06, dest = null) {
     const c = context();
     if (!noiseBuf) { noiseBuf = c.createBuffer(1, c.sampleRate * 0.2, c.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
     const n = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
     n.buffer = noiseBuf; f.type = "bandpass"; f.frequency.value = 900;
     g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-    n.connect(f); f.connect(g); g.connect(c.destination); n.start(t); n.stop(t + dur + 0.02);
+    n.connect(f); f.connect(g); g.connect(dest || c.destination); n.start(t); n.stop(t + dur + 0.02);
   }
 
 
@@ -84,14 +84,9 @@ const GAudio = (() => {
   function ksBuffer(midi) {
     const c = context(), sr = c.sampleRate, key = midi + "@" + sr;
     if (ksCache.has(key)) return ksCache.get(key);
-    const f = 440 * Math.pow(2, (midi - 69) / 12), N = Math.max(2, Math.round(sr / f - 0.5)), len = Math.round(sr * 2.4);
-    const buf = c.createBuffer(1, len, sr), y = buf.getChannelData(0);
-    let lp = 0; for (let i = 0; i < N; i++) { lp = lp * 0.55 + (Math.random() * 2 - 1) * 0.45; y[i] = lp; }
-    const decay = midi < 52 ? 0.9985 : midi < 64 ? 0.997 : 0.9955;
-    for (let i = N; i < len; i++) y[i] = decay * 0.5 * (y[i - N] + y[i - N - 1]);
-    let peak = 0; for (let i = 0; i < N * 4; i++) peak = Math.max(peak, Math.abs(y[i]));
-    if (peak) for (let i = 0; i < len; i++) y[i] /= peak;
-    const out = { buf, fix: f / (sr / (N + 0.5)) };
+    const k = GSynth.string(midi, sr), buf = c.createBuffer(1, k.data.length, sr);
+    buf.getChannelData(0).set(GSynth.clean(k.data) ? k.data : new Float32Array(k.data.length));
+    const out = { buf, fix: k.fix };
     ksCache.set(key, out); return out;
   }
   /* play a GTabScore from beat `from` to `to`, the first of them at audio time t0, `beat` seconds a beat.
@@ -104,7 +99,7 @@ const GAudio = (() => {
     const nextOf = i => sc.notes.find(m => m.from === i);
     for (const s of sc.notes) {
       if (!s.pick || !inRange(s)) continue;
-      if (s.dead) { thump(at(s.beat), vol * 0.7); continue; }
+      if (s.dead) { thump(at(s.beat), 1.2, 0.06, master); continue; }
       const chain = [s]; let n = nextOf(s.i);
       while (n && inRange(n)) { chain.push(n); n = nextOf(n.i); }
       const last = chain[chain.length - 1];
