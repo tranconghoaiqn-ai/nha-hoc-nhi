@@ -98,12 +98,19 @@ const GSheet = (() => {
   }
 
   /* sections of a sheet: header lines "Điệp khúc:" split it; each gets its chords in order */
+  /* each chord also gets the syllables sung on it (words up to the next chord; words before a line's first chord
+     belong to the chord before): 0 for a chord-only line. Vietnamese writes one syllable a word. */
+  const words = t => String(t || "").split(/\s+/).filter(w => /[\p{L}\p{N}]/u.test(w)).length;
   function sections(text) {
-    const res = []; let cur = { name: "Bài", chords: [] };
+    const res = []; let cur = { name: "Bài", chords: [], syl: [], ends: [] };
     for (const line of String(text || "").split("\n")) {
       const h = line.match(/^(Intro|Kết|Điệp khúc|Phiên khúc|Gian tấu|[^\[\]:]{2,20}):$/);
-      if (h) { if (cur.chords.length || cur.name !== "Bài") res.push(cur); cur = { name: h[1], chords: [] }; continue; }
-      cur.chords.push(...M.chordsOf(M.parseSheet(line)));
+      if (h) { if (cur.chords.length || cur.name !== "Bài") res.push(cur); cur = { name: h[1], chords: [], syl: [], ends: [] }; continue; }
+      for (const sg of M.parseSheet(line)[0] || []) {
+        if (sg.chord) { cur.chords.push(sg.chord); cur.syl.push(words(sg.text)); cur.ends.push(false); }
+        else if (cur.syl.length) cur.syl[cur.syl.length - 1] += words(sg.text);
+      }
+      if (cur.ends.length && words(line.replace(/\[[^\]]*\]/g, ""))) cur.ends[cur.ends.length - 1] = true;
     }
     if (cur.chords.length) res.push(cur);
     return res.filter(s => s.chords.length);
@@ -167,7 +174,7 @@ const GSheet = (() => {
       x.n++; pairs.set(k, x);
     }
     const changes = [...pairs.values()].sort((x, y) => y.hard - x.hard || y.n - x.n).slice(0, 3);
-    const secs = sections(text).map(s => ({ name: s.name, chords: s.chords, loop: squeeze(s.chords).slice(0, 8) }));
+    const secs = sections(text).map(s => ({ name: s.name, chords: s.chords, syl: s.syl, ends: s.ends, loop: squeeze(s.chords).slice(0, 8) }));
     const style = info.style ? { name: info.style, why: "trang bài ghi điệu " + info.style, from: "page", sure: true } : styleGuess(chords, key);
     const st = style && P.byName(style.name);
     /* a tempo only from the page, or the usual tempo of a style the page names: never from a hint */
@@ -178,7 +185,15 @@ const GSheet = (() => {
   /* the bookmarklet: on a chord page, copies the selection (or the song block, or the page) to the clipboard */
   const BOOKMARKLET = "javascript:(()=>{const s=String(getSelection()).trim();const b=document.querySelector('.song-lyric,.chord-sheet,#song-content,.lyric,pre,article,main')||document.body;const t=document.title+'\\n'+(s||b.innerText);navigator.clipboard.writeText(t).then(()=>{const d=document.createElement('div');d.textContent='Đã chép bài. Mở Guitar AI Tutor, bấm Dán từ bộ nhớ.';d.style.cssText='position:fixed;z-index:99999;left:50%;top:20px;transform:translateX(-50%);background:#2b2118;color:#fff;padding:12px 18px;border-radius:12px;font:16px sans-serif';document.body.append(d);setTimeout(()=>d.remove(),3500);});})()";
 
-  const api = { clean, meta, merge, chordLine, sections, analyse, keyGuess, styleGuess, hardOne, OPEN, BOOKMARKLET };
+  /* how many bars each chord lasts, estimated from the words sung on it: about 3 syllables a bar, and the last word
+     of a sung line is held (counts 2 more), 1 to 4 bars. A sheet without words: one bar a chord.
+     Only a guess the learner can overrule (1 or 2 bars each): a chord sheet does not write how long a chord lasts. */
+  function barsOf(sec) {
+    const syl = sec.syl || [], ends = sec.ends || [];
+    if (!syl.some(n => n > 0)) return sec.chords.map(() => 1);
+    return sec.chords.map((c, i) => Math.max(1, Math.min(4, Math.round(((syl[i] || 0) + (ends[i] ? 2 : 0)) / 3))));
+  }
+  const api = { barsOf, clean, meta, merge, chordLine, sections, analyse, keyGuess, styleGuess, hardOne, OPEN, BOOKMARKLET };
   if (typeof module !== "undefined") module.exports = api;
   return api;
 })();

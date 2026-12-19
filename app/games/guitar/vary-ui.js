@@ -57,6 +57,7 @@ const VaryUi = (() => {
       PatView.face(b, t, k, style.sub);
       if (k === 0) { b.dataset.bar = Math.floor(i / perBar()) + 1; const ch = Demo.loopOf(style.id)[Math.floor(i / perBar()) % 4]; b.dataset.chord = ch; }
       if (rows && worst[i] != null) b.classList.add(["miss", "off", "good"][worst[i]]);
+      if (rows && rows.some(r => r.slot === i && r.wrongDir)) b.classList.add("wrongdir");
       b.setAttribute("aria-label", "Ô nhịp " + (Math.floor(i / perBar()) + 1) + ", ô " + (k + 1) + ": " + t);
       b.onclick = () => paint(i);
       g.append(b);
@@ -92,8 +93,9 @@ const VaryUi = (() => {
     if (cur.src === "auto" && res.pass) { const v = keep("Tự biến tấu " + (mine().length + 1)); kept = " Đã giữ mẫu này vào thư viện: " + v.name + "."; }
     save();
     if (kept) draw();
+    const dirNote = DirCheck.after(ex, arguments[0]);
     drawGrid(res.rows);
-    $("vResult").textContent = "⭐".repeat(res.stars) + " " + res.score + "% · trúng " + res.ok + "/" + res.n + (res.avg != null ? " · lệch TB " + res.avg + " ms" : "") + kept;
+    $("vResult").textContent = "⭐".repeat(res.stars) + " " + res.score + "% · trúng " + res.ok + "/" + res.n + (res.avg != null ? " · lệch TB " + res.avg + " ms" : "") + kept + dirNote;
     detail($("vDetail"), plan, res, ex, b => focus(ex, b, bpm));
     if (typeof Today !== "undefined") Today.draw();
   }

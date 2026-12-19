@@ -89,16 +89,17 @@ const Songs = (() => {
   ["sKind", "sStatus", "sSheet"].forEach(id => $(id).addEventListener("change", () => cur && drawPlan()));
 
   /* Cú's path for this song: each step says why; steps the app can check tick themselves, the rest the learner ticks */
+  /* one path on the song page: getting the sheet and the style are part 1 (🚀 A→Z), the rest is part 2 */
+  const practiceSteps = sp => sp.steps.filter(s => s.id !== "sheet" && s.id !== "style");
   function mark(id, v = true) { cur.plan = Object.assign({}, cur.plan, { [id]: v, at: Date.now() }); }
   function drawPlan() {
     const box = $("sPlan"); box.textContent = "";
-    $("sPlanCard").hidden = cur.kind !== "song";
     if (cur.kind !== "song") { $("sInfoCard").hidden = true; return; }
-    const sp = GCoach.songPlan(cur, DB.prog, DB.items);
-    $("sPlanHead").textContent = "🦉 Lộ trình của Cú · " + sp.done + "/" + sp.total;
+    const sp = GCoach.songPlan(cur, DB.prog, DB.items), prac = practiceSteps(sp);
+    $("sPlanHead").textContent = "2. Tập bài · " + prac.filter(s => s.done).length + "/" + prac.length;
     drawInfo(sp);
-    sp.steps.forEach((st, k) => {
-      const r = el("div", "step" + (st.done ? " done" : "") + (sp.next === st ? " next" : ""));
+    prac.forEach((st, k) => {
+      const r = el("div", "step" + (st.done ? " done" : "") + (prac.find(x => !x.done) === st ? " next" : ""));
       const tick = el("button", "tick", st.done ? "✓" : String(k + 1));
       tick.setAttribute("aria-label", st.done ? "Bỏ đánh dấu" : "Đánh dấu xong");
       const manual = ["watch", "hard", "changes", "slow", "full"].includes(st.id);
@@ -123,6 +124,7 @@ const Songs = (() => {
       if (act.children.length) t.append(act);
       r.append(tick, t); box.append(r);
     });
+    if (typeof StartUi !== "undefined") StartUi.draw();
     if (sp.related.length) {
       const rel = el("div", "small"); rel.append(el("span", "muted", "Bài học cùng điệu: "));
       sp.related.forEach(i => { const b = el("button", "chip", i.title); b.onclick = () => open(i.id); rel.append(b); });
@@ -167,7 +169,7 @@ const Songs = (() => {
     const ask = btn("🦉 Hỏi Cú cách tập bài này", async () => {
       ask.disabled = true; adv.textContent = "🦉 Cú đang xem bài...";
       const r = await Hub.ask("Tư vấn cách tập bài này: nên đệm điệu gì, rải hay quạt cho từng đoạn, tempo bắt đầu và tempo đích, tập hợp âm hay đổi thế nào trước, capo có nên dùng, intro nên lấy vòng nào. Theo thứ tự các bước.", GCoach.songBrief(DB.prog, cur, an));
-      adv.textContent = r ? "🦉 " + r.text : "🦉 Cú AI chưa dùng được ở đây (cần đăng nhập tài khoản gia đình và bật Cú AI). Lộ trình của Cú ở trên đã theo phân tích này.";
+      adv.textContent = r ? "🦉 " + r.text : "🦉 Cú AI chưa dùng được ở đây (cần đăng nhập tài khoản gia đình và bật Cú AI). Lộ trình 🚀 ở trên đã theo phân tích này.";
       ask.disabled = false;
     }), adv = el("p", "ai-note");
     for (const [i, sec] of an.sections.entries()) {
@@ -273,19 +275,29 @@ const Songs = (() => {
 
   Tabs.on("songs", () => { if (!cur) drawList(); });
   drawList();
-  return { drawList, open, back, importXlsx, get cur() { return cur; }, drawSheet, drawPlan, perform, applyPaste };
+  return { drawList, open, back, importXlsx, get cur() { return cur; }, drawSheet, drawPlan, practiceSteps, openPaste, perform, applyPaste };
 })();
 
-/* "Đệm theo bảng hợp âm": a section's chords, one (or two) bars each, lit in time with the clicks while the learner plays
+/* "Đệm theo bảng hợp âm": a section's chords, each as long as the words sung on it (a guess), or one or two bars, lit in time with the clicks while the learner plays
    the song's style; the take is scored like any pattern and read bar by bar */
 const Along = (() => {
-  let sec = 0, bpm = 60, two = false, item = null, an = null;
+  let sec = 0, bpm = 60, mode = "lyric", item = null, an = null;
   const st = () => GCoach.songStyle(item);
+  /* bars of each chord: from the words sung on it (a guess, GSheet.barsOf), or 1 or 2 each */
+  const sung = () => (an.sections[sec].syl || []).some(n => n > 0);
+  function lens(chords) {
+    if (mode === "lyric" && sung()) return GSheet.barsOf(an.sections[sec]).slice(0, chords.length);
+    return chords.map(() => mode === "2" ? 2 : 1);
+  }
   function exOf() {
     const s = st(), n = DB.prog.dir === "finger" ? 2 : 4, base = GCoach.exercise(DB.prog, s.id, n);
-    const chords = an.sections[sec].chords.slice(0, 16), bars = Math.min(32, chords.length * (two ? 2 : 1));
-    return Object.assign({}, base, { bars, chords, name: "Đệm " + an.sections[sec].name });
+    const chords = an.sections[sec].chords.slice(0, 16), len = lens(chords);
+    let bars = 0; const keep = [];
+    for (let i = 0; i < chords.length && bars + len[i] <= 32; i++) { bars += len[i]; keep.push(i); }
+    return Object.assign({}, base, { bars, chords: keep.map(i => chords[i]), lens: keep.map(i => len[i]), name: "Đệm " + an.sections[sec].name });
   }
+  /* which chord is under bar b (0-based) */
+  function chordAt(ex, b) { let s = 0; for (let i = 0; i < ex.lens.length; i++) { s += ex.lens[i]; if (b < s) return i; } return -1; }
   function open(i = 0, atBpm) {
     item = Songs.cur; if (!item || !st()) { toast("Chốt điệu của bài trước."); return; }
     an = GCoach.songInfo(item); if (!an || !an.sections.length) { toast("Dán lời có hợp âm trước."); return; }
@@ -295,23 +307,29 @@ const Along = (() => {
   }
   function draw() {
     const s = st(), ex = exOf();
-    $("alongHow").textContent = "Điệu " + s.name + " (" + ex.text + "), mỗi " + (two ? "2 ô nhịp" : "ô nhịp") + " một hợp âm. Đếm vào 1 ô nhịp rồi đệm theo ô đang sáng." + (item.capo ? " Đang kẹp capo " + item.capo + ": bảng ghi thế bấm." : "");
+    const how = mode === "lyric" && sung() ? "mỗi hợp âm dài theo số chữ hát trên nó (ước lượng, số nhỏ là số ô nhịp; nghe bản mẫu thấy khác thì chọn 1 hoặc 2 ô)" : mode === "lyric" ? "bảng không có lời nên mỗi hợp âm 1 ô nhịp" : "mỗi hợp âm " + mode + " ô nhịp";
+    $("alongHow").textContent = "Điệu " + s.name + " (" + ex.text + "), " + how + ". Đếm vào 1 ô nhịp rồi đệm theo ô đang sáng." + (item.capo ? " Đang kẹp capo " + item.capo + ": bảng ghi thế bấm." : "");
     const secs = $("alongSecs"); secs.textContent = "";
     an.sections.forEach((x, i) => { const b = el("button", "chip" + (i === sec ? " on" : ""), x.name); b.onclick = () => { sec = i; draw(); }; secs.append(b); });
     const g = $("alongGrid"); g.textContent = "";
-    ex.chords.forEach(c => g.append(el("span", "along-chord" + (two ? " two" : ""), GMusic.shown(c, item.shift || 0, item.capo || 0, null))));
-    $("alongBpm").textContent = bpm; $("alongTwo").checked = two;
+    ex.chords.forEach((c, i) => {
+      const cell = el("span", "along-chord", GMusic.shown(c, item.shift || 0, item.capo || 0, null));
+      cell.style.minWidth = (64 * Math.min(ex.lens[i], 3)) + "px";
+      if (ex.lens[i] > 1) cell.append(el("sup", "along-len", "×" + ex.lens[i]));
+      g.append(cell);
+    });
+    $("alongBpm").textContent = bpm; $("alongLen").value = mode;
     $("alongResult").textContent = item.along ? "Tốt nhất " + item.along.best + "% ở " + item.along.bpm + " BPM." : ""; $("alongDetail").textContent = "";
   }
-  function light(plan, t) {
-    const kids = $("alongGrid").children, bar = t < 0 ? -1 : Math.floor(t / plan.bar) - 1, k = bar < 0 ? -1 : Math.floor(bar / (two ? 2 : 1));
+  function light(plan, t, ex) {
+    const kids = $("alongGrid").children, bar = t < 0 ? -1 : Math.floor(t / plan.bar) - 1, k = bar < 0 ? -1 : chordAt(ex, bar);
     for (let i = 0; i < kids.length; i++) kids[i].classList.toggle("now", i === k);
   }
   async function go() {
     if (Runner.busy) { Runner.stop(); return; }
     const ex = exOf(), plan = Runner.planOf(ex, bpm), it = item;
     $("alongGo").textContent = "⏹ Dừng"; $("alongResult").textContent = "Đếm vào 1 ô nhịp..."; $("alongDetail").textContent = "";
-    const out = await Runner.run(ex, bpm, t => light(plan, t));
+    const out = await Runner.run(ex, bpm, t => light(plan, t, ex));
     $("alongGo").textContent = "▶ Bắt đầu";
     if (!out) { $("alongResult").textContent = ""; return; }
     const r = out.res; r.bpm = bpm;
@@ -322,7 +340,7 @@ const Along = (() => {
     save();
     $("alongResult").textContent = "⭐".repeat(r.stars) + " " + r.score + "% ở " + bpm + " BPM" + (r.pass && bpm < songBpm ? ". Đạt rồi, thử " + Math.min(songBpm, bpm + 5) + " BPM." : r.pass ? ". Đã đúng tempo bài!" : ".");
     const d = VaryUi.detail($("alongDetail"), out.plan, r, ex, null);
-    if (d.focus != null) $("alongDetail").append(el("p", "small", "Ô nhịp " + (d.focus + 1) + " là hợp âm " + ex.chords[Math.floor(d.focus / (two ? 2 : 1))] + ": tập đổi sang thế này trước nửa phách."));
+    if (d.focus != null) $("alongDetail").append(el("p", "small", "Ô nhịp " + (d.focus + 1) + " là hợp âm " + ex.chords[Math.max(0, chordAt(ex, d.focus))] + ": tập đổi sang thế này trước nửa phách."));
     if (Songs.cur === it) Songs.drawPlan();
     return r;
   }
@@ -330,7 +348,7 @@ const Along = (() => {
   $("alongClose").onclick = () => { if (Runner.busy) Runner.stop(); $("alongCard").hidden = true; };
   $("alongMinus").onclick = () => { bpm = Math.max(30, bpm - 5); $("alongBpm").textContent = bpm; };
   $("alongPlus").onclick = () => { bpm = Math.min(220, bpm + 5); $("alongBpm").textContent = bpm; };
-  $("alongTwo").onchange = e => { two = e.target.checked; draw(); };
+  $("alongLen").onchange = e => { mode = e.target.value; draw(); };
   return { open, go, get bpm() { return bpm; } };
 })();
 

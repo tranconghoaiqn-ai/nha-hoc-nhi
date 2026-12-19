@@ -154,5 +154,7 @@ Trả lời bằng tiếng Việt. Khi chủ dự án bận, cứ chủ động 
 
 - Hub 0.32.1 / Guitar 0.19.1: sửa lỗi tiếng đàn của trình chơi tab sinh NaN (rè rồi câm). Tiếng dây nằm ở `app/games/guitar/core/synth.js`, có test.
 - Hub 0.33.0 / Guitar 0.20.0: Luyện vẽ mẫu bằng hình, tư vấn điệu trung thực, đoạn dạo thay cho "intro", trang bài gọn hơn. Các việc 3 và 4 trong bảng trên (gộp lộ trình, độ dài hợp âm theo lời...) vẫn còn, sẽ đánh số từ Guitar 0.21.
+- Hub 0.34.0 / Guitar 0.21.0: nghe chiều quạt sau khi người học dạy app (`core/strum.js`, worklet gửi thêm năng lượng dải trầm và dải cao), một lộ trình 🚀 duy nhất trên trang bài (phần 1 chuẩn bị, phần 2 tập), độ dài hợp âm ước lượng theo lời (`GSheet.barsOf`).
+- Chưa làm: intro gốc từ bản thu (chép giai điệu thành tab, cần mô hình nhận nốt như Basic Pitch, vài MB) và tiếng đàn thu sẵn (cần nguồn mẫu có giấy phép, hoặc thu chính đàn của người học).
 - Báo cáo review: https://claude.ai/artifact/RpvghUzQGu2YvaGnVm7BLG
 - Prompt `guitar-song.ts` đã sửa (không chốt điệu khi không chắc): cần chủ dự án deploy lại hàm cu-sensei.

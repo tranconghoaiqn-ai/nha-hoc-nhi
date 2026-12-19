@@ -11,6 +11,12 @@ https://<tài-khoản>.github.io/vuong-quoc-co-nhi/    Cờ Nhí (từ 1.4.2)
 https://<tài-khoản>.github.io/kana-nhi/             Kana Nhí (từ 0.2.1)
 ```
 
+## Bản 0.34.0: Guitar AI Tutor 0.21.0, nghe chiều quạt, một lộ trình cho mỗi bài, hợp âm dài theo lời
+
+- Luyện: app nghe được quạt xuống hay quạt lên. Lần đầu bấm "🧭 Dạy app nghe chiều quạt" và quạt 4 ô nhịp xuống, lên theo tiếng click trên chính cây đàn của mình (khoảng 16 giây). App chỉ bật chấm chiều quạt khi tự kiểm tra thấy phân biệt được (đúng từ 85% trở lên), nếu không thì báo dạy thêm. Sau mỗi lần chơi, ô quạt sai chiều có viền tím và kết quả ghi bao nhiêu cú nghe như quạt ngược. Điểm qua cấp vẫn tính theo nhịp.
+- Trang bài: ba lộ trình (🚀 A đến Z, Lộ trình của Cú, các bước của Cú AI) gộp thành một thẻ 🚀: phần 1 "Chuẩn bị bài" (Cú làm giúp được), phần 2 "Tập bài" (luyện điệu, đổi hợp âm, đệm theo bảng, đoạn dạo, đệm trọn bài). Bước điệu có nút "Chọn điệu", "🎧 Nghe điệu, tempo từ video" và gợi ý yếu từ hợp âm. Các bước của Cú AI chỉ còn là lời khuyên gập lại.
+- Đệm theo bảng hợp âm: mỗi hợp âm dài bao nhiêu ô nhịp được ước lượng theo số chữ hát trên nó (chữ cuối câu được ngân dài), ghi rõ là ước lượng; có thể chọn lại 1 hoặc 2 ô mỗi hợp âm.
+
 ## Bản 0.33.0: Guitar AI Tutor 0.20.0, Luyện dễ nhìn hơn, tư vấn điệu trung thực, intro rõ ràng
 
 - Luyện: mẫu rải, quạt vẽ thành hình thay cho chữ cái: quạt là mũi tên ↓ ↑ (✕ là chặn), rải là chấm trên 6 dây có ngón tay p i m a, hàng trên cùng là cách đếm (1 & 2 &). "Nghe mẫu" đàn trên vòng hợp âm của điệu (ví dụ C – G – Am – F) chứ không chỉ một hợp âm Am; bảng biến tấu ghi hợp âm trên từng ô nhịp.

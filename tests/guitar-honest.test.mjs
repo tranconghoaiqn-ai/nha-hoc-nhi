@@ -28,3 +28,13 @@ test("0.20: automatic variations never turn the strumming hand round", () => {
       });
     }
 });
+
+test("0.21: how long a chord lasts comes from the words sung on it (a guess), a chord-only line is one bar", () => {
+  const a = S.analyse("Phiên khúc:\n[Am]Chiều nay mưa rơi trên [Em]phố vắng em ơi\n[F]Ai về [G]đâu\n[C]Mình em đứng [E7]đây chờ người trong mưa lạnh lùng\nĐiệp khúc:\n[Am] [Dm] [E7] [Am]");
+  const [v, c] = a.sections;
+  assert.deepEqual(v.syl, [5, 4, 2, 1, 3, 7]);
+  assert.deepEqual(v.ends, [false, true, false, true, false, true]);
+  assert.deepEqual(S.barsOf(v), [2, 2, 1, 1, 1, 3], "held line ends get longer, a long line gets more bars");
+  assert.deepEqual(S.barsOf(c), [1, 1, 1, 1]);
+  assert.ok(S.barsOf(v).every(n => n >= 1 && n <= 4));
+});

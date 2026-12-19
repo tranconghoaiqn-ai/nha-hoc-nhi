@@ -106,8 +106,10 @@
       <p id="pResult" class="result" aria-live="polite"></p>
       <p id="pComment"></p>
       <div id="pDetail" class="detail"></div>
+      <div id="pDirRow" class="dir-row" hidden><span id="pDirInfo" class="small"></span>
+        <button id="pDirGo" class="btn small">🧭 Dạy app nghe chiều quạt</button><button id="pDirReset" class="btn small" hidden>Học lại từ đầu</button></div>
     </div>
-    <p class="small muted">Đạt 85% ở đúng tốc độ là qua cấp; hôm khác qua lần nữa là vững ★. Sau mỗi lần chơi: ô xanh đúng lúc (±60 ms), vàng lệch, đỏ sót. App chấm theo nhịp, chưa phân biệt quạt xuống hay lên.</p>
+    <p class="small muted">Đạt 85% ở đúng tốc độ là qua cấp; hôm khác qua lần nữa là vững ★. Sau mỗi lần chơi: ô xanh đúng lúc (±60 ms), vàng lệch, đỏ sót. Điểm tính theo nhịp; chiều quạt (xuống hay lên) được nghe riêng sau khi anh/chị dạy app ở nút 🧭 phía trên.</p>
     <details id="pEditRow" class="more"><summary>✏️ Sửa mẫu của cấp này</summary>
       <div class="row"><label class="field">Mẫu (B bass, 1–6 dây, X xuống, L lên, Đ chặn, P palm, S slap, - nghỉ) <input id="pPattern" aria-label="Mẫu"></label><button id="pReset" class="btn small">Mẫu gốc</button></div>
     </details>
@@ -282,9 +284,12 @@
     <div id="sStyles" class="chips"></div>
     <div id="stCard" class="card start-card" hidden>
       <h3 id="stHead">🚀 Học bài này từ A đến Z</h3>
+      <h4 class="st-part">1. Chuẩn bị bài <span class="small muted">(Cú làm giúp được)</span></h4>
       <div id="stSteps" class="st-steps"></div>
       <p id="stNote" class="ai-note" hidden></p>
       <div class="row"><button id="stGo" class="btn primary">🚀 Cú làm giúp các bước còn lại</button></div>
+      <h4 id="sPlanHead" class="st-part">2. Tập bài</h4>
+      <div id="sPlan" class="steps"></div>
     </div>
     <div id="alongCard" class="card" hidden>
       <div class="row between"><h3>🎼 Đệm theo bảng hợp âm</h3><button id="alongClose" class="btn small">Đóng</button></div>
@@ -293,7 +298,7 @@
       <div id="alongGrid" class="along-grid"></div>
       <div class="row">
         <button id="alongMinus" class="btn round">−5</button><b class="pill"><span id="alongBpm">60</span> BPM</b><button id="alongPlus" class="btn round">+5</button>
-        <label class="check"><input id="alongTwo" type="checkbox"> 2 ô nhịp mỗi hợp âm</label>
+        <label class="field">Mỗi hợp âm <select id="alongLen" aria-label="Độ dài mỗi hợp âm"><option value="lyric">theo lời (ước lượng)</option><option value="1">1 ô nhịp</option><option value="2">2 ô nhịp</option></select></label>
         <button id="alongGo" class="btn primary">▶ Bắt đầu</button>
         <button class="btn take-play" hidden>🎧 Nghe lại</button>
       </div>
@@ -399,17 +404,13 @@
       <div id="sInfo" class="song-info"></div>
     </div>
     <div id="sAiCard" class="card">
-      <h3>🦉 Cú soạn cách tập bài</h3>
+      <h3>🦉 Hỏi Cú AI về bài này</h3>
       <p id="aiHint" class="small muted">Chỉ cần tên bài (và link nếu có). Cú gợi ý điệu, tempo, kiểu rải và quạt, hợp âm từng đoạn, intro và các bước tập. "Tìm trên mạng" thì Cú tự đọc trang hợp âm và video của bài (chậm hơn, 20 giây đến 1 phút).</p>
       <div class="row">
         <button id="aiGo" class="btn primary">🦉 Cú gợi ý</button>
         <button id="aiWeb" class="btn">🌐 Cú tìm hợp âm trên mạng rồi soạn</button>
       </div>
       <div id="aiOut" class="song-info"></div>
-    </div>
-    <div id="sPlanCard" class="card">
-      <h3 id="sPlanHead">🦉 Lộ trình của Cú</h3>
-      <div id="sPlan" class="steps"></div>
     </div>
     <div class="card">
       <h3>📝 Ghi chú</h3>
@@ -558,6 +559,7 @@
 <script src="core/songstart.js"></script>
 <script src="seed.js"></script>
 <script src="core/synth.js"></script>
+<script src="core/strum.js"></script>
 <script src="audio.js"></script>
 <script src="main.js"></script>
 <script src="tuner.js"></script>

@@ -61,7 +61,7 @@ const Runner = (() => {
     off(); busy = false; onTick(-1); Takes.stop();
     if (stopFlag) return null;
     const hits = dropClicks(GRhythm.onsets(frames, Mic.hear()).map(t => t - t0 - lat), plan, Mic.inputIsMic());
-    return { plan, res: P.grade(plan, hits, { readings: ex.melodic ? P.steady(raw) : null }), seconds: plan.end };
+    return { plan, res: P.grade(plan, hits, { readings: ex.melodic ? P.steady(raw) : null }), seconds: plan.end, frames, clock: t0 + lat };
   };
   /* tapping instead of playing (Đọc tiết tấu, or no guitar at hand): the tap pad or the space bar, no microphone.
      A tap is timed on the audio clock, less the output delay, so it lines up with the click as heard. */
@@ -190,9 +190,46 @@ function drawSlots(box, ex, rows) {
     const s = el("span", "slot" + (t === "-" ? " rest" : "") + (i % per === 0 ? " bar" : "") + (!ex.melodic && i % ex.sub === 0 ? " beat" : ""), ex.melodic ? t.replace(":", "·") : t);
     if (pic) PatView.face(s, t, i % per, ex.sub);
     if (rows && worst[i] != null) s.classList.add(["miss", "off", "good"][worst[i]]);
+    if (rows && rows.some(r => r.slot === i && r.wrongDir)) { s.classList.add("wrongdir"); s.title = (s.title ? s.title + " · " : "") + "nghe như quạt ngược chiều"; }
     box.append(s);
   });
 }
+/* 0.21: down or up? After the learner has taught the app how their own down and up strums sound (a short
+   calibration take), each X / L of a take is read; strokes that sounded the other way are shown, not scored. */
+const DirCheck = (() => {
+  const prog0 = () => DB.prog;
+  const model = () => prog0().strumModel || null;
+  const hasStrums = ex => !ex.melodic && ex.slots && ex.slots.some(t => t === "X" || t === "L");
+  /* after a graded take: returns a sentence, or "" */
+  function after(ex, out) {
+    if (!hasStrums(ex) || !out || !out.frames) return "";
+    const m = model();
+    if (!m || !m.ok) return "";
+    const r = GStrum.check(out.res.rows, out.frames, m, out.clock || 0);
+    if (!r.read) return " Chiều quạt: chưa nghe rõ.";
+    const bars = [...new Set(out.res.rows.filter(x => x.wrongDir).map(x => x.slot != null ? Math.floor(x.slot / (ex.meter * ex.sub)) + 1 : null).filter(Boolean))];
+    return r.wrong ? " Chiều quạt: " + r.wrong + "/" + r.read + " cú nghe như quạt ngược (ô viền tím). Tay đi như con lắc: xuống ở phách, lên ở nửa phách." : " Chiều quạt: " + r.read + " cú đều đúng chiều.";
+  }
+  /* the calibration: 4 bars of down, up at 60 BPM; samples add up over a few takes */
+  async function calibrate(onTick) {
+    const ex = Object.assign({ melodic: false, slots: P.parse(GStrum.CALIB.text) }, GStrum.CALIB);
+    const plan = Runner.planOf(ex, ex.bpm), out = await Runner.run(ex, ex.bpm, t => onTick && onTick(plan, t));
+    if (!out || !out.frames) return null;
+    const got = GStrum.samples(out.res.rows, out.frames, out.clock || 0);
+    const p = prog0(); p.strumCal = (p.strumCal || []).concat(got.map(s => ({ dir: s.dir, f: s.f.map(x => Math.round(x * 1000) / 1000) }))).slice(-48);
+    p.strumModel = GStrum.train(p.strumCal); save();
+    return { got: got.length, model: p.strumModel };
+  }
+  function reset() { delete prog0().strumCal; delete prog0().strumModel; save(); }
+  function status() {
+    const m = model(), n = (prog0().strumCal || []).length;
+    if (m && m.ok) return "🧭 App đã học chiều quạt của anh/chị (" + m.n + " cú, tự kiểm đúng " + Math.round(m.acc * 100) + "%): sau mỗi lần chơi, cú quạt ngược chiều có viền tím.";
+    if (n) return "🧭 Chưa phân biệt chắc được xuống và lên (" + n + " cú" + (m && m.acc != null ? ", tự kiểm " + Math.round(m.acc * 100) + "%" : "") + "). Dạy thêm một lần nữa, quạt rõ: xuống từ dây 6, lên chỉ 3–4 dây trên.";
+    return "🧭 Muốn app nghe cả chiều quạt (xuống hay lên)? Dạy app một lần: 4 ô nhịp quạt xuống, lên theo click, chậm.";
+  }
+  return { after, calibrate, reset, status, hasStrums };
+})();
+
 function lightSlot(box, ex, plan, t) {
   const kids = box.children; if (!kids.length) return;
   let k = -1;
@@ -241,7 +278,25 @@ const Practice = (() => {
     $("pResult").textContent = ""; $("pComment").textContent = ""; $("pDetail").textContent = "";
     drawSlots($("pSlots"), ex, null); drawBpm();
     if (typeof VaryUi !== "undefined") VaryUi.setStyle(P.style(area) ? area : null);
+    drawDir();
   }
+  function drawDir() {
+    const on = !!ex && DirCheck.hasStrums(ex) && !DB.prog.kid;
+    $("pDirRow").hidden = !on; if (!on) return;
+    $("pDirInfo").textContent = DirCheck.status();
+    $("pDirReset").hidden = !(DB.prog.strumCal || []).length;
+    $("pDirGo").textContent = DB.prog.strumModel && DB.prog.strumModel.ok ? "🧭 Dạy thêm" : "🧭 Dạy app nghe chiều quạt";
+  }
+  $("pDirGo").onclick = async () => {
+    if (Runner.busy) { Runner.stop(); return; }
+    $("pDirGo").textContent = "⏹ Dừng"; $("pDirInfo").textContent = "Đếm vào 1 ô nhịp, rồi quạt: xuống ở phách 1, lên ở phách 2, xuống ở phách 3, lên ở phách 4 (4 ô nhịp).";
+    const calEx = Object.assign({ melodic: false, slots: P.parse(GStrum.CALIB.text) }, GStrum.CALIB);
+    drawSlots($("pSlots"), calEx, null);
+    const r = await DirCheck.calibrate((plan, t) => lightSlot($("pSlots"), calEx, plan, t));
+    drawSlots($("pSlots"), ex, null); drawDir();
+    if (r) toast(r.got ? "Đã nghe " + r.got + " cú quạt." + (r.model.ok ? " App đã phân biệt được xuống và lên." : " Chưa đủ chắc, dạy thêm một lần.") : "Chưa nghe được cú quạt nào: kiểm tra micro ở Nhịp → Kiểm tra thu âm.");
+  };
+  $("pDirReset").onclick = () => { DirCheck.reset(); drawDir(); };
   function drawBpm() {
     $("pBpm").textContent = bpm;
     const r = prog().levels[C.key(area, level)];
@@ -302,7 +357,9 @@ const Practice = (() => {
     const r = C.record(prog(), area, level, res, { counted, seconds });
     save();
     drawSlots($("pSlots"), ex, res.rows); drawRead(res.rows);
-    $("pResult").textContent = "⭐".repeat(res.stars) + " " + res.score + "% · trúng " + res.ok + "/" + res.n + (res.avg != null ? " · lệch TB " + res.avg + " ms" : "") + (counted ? "" : " · tập chậm");
+    const dirNote = DirCheck.after(ex, arguments[0]);
+    if (dirNote) drawSlots($("pSlots"), ex, res.rows);
+    $("pResult").textContent = "⭐".repeat(res.stars) + " " + res.score + "% · trúng " + res.ok + "/" + res.n + (res.avg != null ? " · lệch TB " + res.avg + " ms" : "") + (counted ? "" : " · tập chậm") + dirNote;
     $("pComment").textContent = "🦉 " + C.comment(res, ex) + (r.firstPass ? " Đã qua cấp! Hôm khác qua lần nữa là vững." : r.solidNow ? " Cấp này đã vững ★." : "") +
       (r.unlocked.length ? " Mở: " + r.unlocked.map(k => { const [a, m] = k.split(":"); return (areas().find(x => x.id === a) || { name: a }).name + " cấp " + m; }).join(", ") + "." : "");
     if (typeof Check !== "undefined") { const h = Check.hint(res); if (h) $("pComment").append(" ", h); }

@@ -100,7 +100,7 @@ const SongAi = (() => {
       const r = row("Intro", a.intro.chords.join(" – ") + (a.intro.how ? " · " + a.intro.how : ""));
       if (typeof IntroUi !== "undefined") r.append(btn("✨ Tạo intro này", () => { IntroUi.open(); IntroUi.pickCu(); $("introGen").scrollIntoView({ behavior: "smooth", block: "center" }); }));
     }
-    if (a.steps.length) { out.append(el("b", null, "Các bước Cú đề nghị")); const ol = el("ol", "small"); a.steps.forEach(t => ol.append(el("li", null, t))); out.append(ol); }
+    if (a.steps.length) { const d = el("details", "more"); d.append(el("summary", "small", "Lời khuyên tập thêm của Cú (lộ trình chính ở thẻ 🚀 phía trên)")); const ol = el("ol", "small"); a.steps.forEach(t => ol.append(el("li", null, t))); d.append(ol); out.append(d); }
     if (a.sources.length) {
       const p = el("p", "small"); p.append(el("span", "muted", "Nguồn: "));
       a.sources.forEach(u => { const l = el("a", null, GSongbook.site(u) + " ↗"); l.href = u; l.target = "_blank"; l.rel = "noopener"; p.append(l, " "); });

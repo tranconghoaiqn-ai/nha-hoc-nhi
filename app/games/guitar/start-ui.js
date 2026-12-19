@@ -98,7 +98,8 @@ const StartUi = (() => {
     card.hidden = !item || item.kind !== "song";
     if (card.hidden) return;
     const st = GCoach.songStyle(item), an = GCoach.songInfo(item), path = GStart.steps(item, { an, st });
-    $("stHead").textContent = "🚀 Học bài này từ A đến Z · " + path.done + "/" + path.total;
+    const prac = Songs.practiceSteps(GCoach.songPlan(item, DB.prog, DB.items));
+    $("stHead").textContent = "🚀 Học bài này từ A đến Z · " + (path.done + prac.filter(s => s.done).length) + "/" + (path.total + prac.length);
     const box = $("stSteps"); box.textContent = "";
     path.steps.forEach((s, k) => {
       const r = el("div", "st-step" + (s.done ? " done" : "") + (path.next === s ? " now" : ""));
@@ -113,6 +114,16 @@ const StartUi = (() => {
         }
         const re = el("button", "btn small", "🔀 Cách đệm khác"); re.onclick = () => { item.accomp = GStart.accomp(st, { level: level(st), title: item.title + "#" + Date.now() }); save(); draw(); };
         rows.append(re); m.append(rows);
+      }
+      if (s.id === "style" && !s.done) {
+        const rr = el("div", "row"), g = (GCoach.songPlan(item, DB.prog, DB.items).steps.find(x => x.id === "style") || {}).guess;
+        if (g) { const b = el("button", "btn small", "Thử " + g + " (gợi ý yếu)"); b.onclick = () => { item.styles = item.styles.concat(g); save(); Songs.open(item.id); }; rr.append(b); }
+        const b = el("button", "btn small", "Chọn điệu ↓"); b.onclick = () => $("sStyles").scrollIntoView({ block: "center" }); rr.append(b);
+        if (typeof SongAi !== "undefined") { const h = el("button", "btn small", "🎧 Nghe điệu, tempo từ video"); h.onclick = () => { $("sMore").open = true; $("sAiCard").scrollIntoView({ block: "center" }); SongAi.listen(); }; rr.append(h); }
+        m.append(rr);
+      }
+      if (s.id === "sheet" && !s.done) {
+        const rr = el("div", "row"), b = el("button", "btn small", "📋 Dán cả trang"); b.onclick = () => Songs.openPaste(); rr.append(b); m.append(rr);
       }
       if (s.id === "sheet" && item.src && item.src.alts && item.src.alts.length) {
         const rr = el("div", "row"); rr.append(el("span", "small muted", "Không đúng bài/bản? "));

@@ -193,7 +193,8 @@ html.kid .tn-note { color: var(--blue); }
 .bm-link { display: inline-block; padding: 2px 10px; border: 2px dashed var(--amber); border-radius: 10px; font-weight: 700; text-decoration: none; }
 .along-grid { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
 .along-chord { min-width: 64px; height: 52px; display: inline-flex; align-items: center; justify-content: center; border: 2px solid var(--line); border-radius: 12px; background: #fff; font-weight: 800; font-size: 20px; }
-.along-chord.two { min-width: 128px; }
+.along-chord { position: relative; }
+.along-len { position: absolute; top: 2px; right: 6px; font-size: 11px; font-weight: 700; opacity: .7; }
 .along-chord.now { background: var(--amber); border-color: var(--amber); color: #fff; }
 .intro-gen { margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--line); }
 .ai-note { margin: 6px 0; padding: 8px 12px; background: #f6efe2; border-radius: 10px; } .ai-note:empty { display: none; }
@@ -314,6 +315,8 @@ body.sv-open { overflow: hidden; }
 .start-card { border: 2px solid var(--accent, #c8742c); }
 .start-card .row input { flex: 1; min-width: 12em; }
 .st-steps { display: grid; gap: 8px; margin: 8px 0; }
+.st-part { margin: 14px 0 2px; font-size: 1rem; border-top: 1px dashed var(--line, #ddd); padding-top: 10px; }
+.st-part:first-of-type { border-top: 0; padding-top: 0; margin-top: 4px; }
 .st-step { display: grid; grid-template-columns: 28px 1fr; gap: 10px; align-items: start; padding: 6px 8px; border-radius: 10px; }
 .st-step.now { background: #fbf1df; }
 .st-step.done { opacity: .78; }
@@ -347,3 +350,5 @@ details.more > summary { cursor: pointer; font-weight: 700; color: var(--blue); 
 details.more-card > summary { cursor: pointer; padding: 2px 0; list-style-position: inside; }
 details.more-card[open] > summary { margin-bottom: 8px; }
 details.more-card > .card { box-shadow: none; border: 0; padding: 6px 0; margin: 0; background: transparent; }
+.slot.wrongdir { box-shadow: 0 0 0 3px #8e44ad; }
+.dir-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; padding-top: 6px; border-top: 1px dashed var(--line); }

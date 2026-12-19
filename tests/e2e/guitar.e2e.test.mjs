@@ -175,7 +175,7 @@ test("0.2.0: the learner's songs are there already; Cú plans today; a graded ta
   /* a song's path: style known, the rhythm step points at Luyện, ticking "full" moves the song to Tạm ổn */
   const id = await page.eval(G("DB.items.find(i => i.title === 'Vài lần đón đưa').id"));
   await page.eval(G(`Tabs.show('songs'); Songs.open(${JSON.stringify(id)}); 1`));
-  assert.match(await page.eval(G("document.getElementById('sPlanHead').textContent")), /Lộ trình của Cú · \d\/6/);
+  assert.match(await page.eval(G("document.getElementById('sPlanHead').textContent")), /2\. Tập bài · \d\/\d/);
   assert.match(await page.eval(G("document.getElementById('sPlan').textContent")), /Luyện điệu Bossa nova/);
   await snap("gt11-song-path");
   /* Biểu diễn: 8 bars of the song's style at its tempo; 2 stars or more = played through, the song moves to Tạm ổn */
@@ -672,7 +672,8 @@ test("0.19: 🚀 Học bài này: a title only gets its sheet from the chord pag
   assert.equal(await page.eval(G("Songs.cur.accomp.style")), "Disco");
   assert.match(await page.eval(G("document.getElementById('arrInfo').textContent")), /Disco/);
   assert.equal(await page.eval(G("document.getElementById('stCard').hidden")), false);
-  assert.match(await page.eval(G("document.getElementById('stHead').textContent")), /5\/6/);
+  assert.equal(await page.eval(G("document.querySelectorAll('#stSteps .st-step.done').length")), 5);
+  assert.match(await page.eval(G("document.getElementById('stHead').textContent")), /A đến Z · \d+\/\d+/);
   assert.equal(await page.eval(G("document.getElementById('tlBox').hidden")), false);
   await new Promise(r => setTimeout(r, 500));
   await page.eval(G("document.getElementById('stCard').scrollIntoView(); 1"));
