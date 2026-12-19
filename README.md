@@ -11,6 +11,11 @@ https://<tài-khoản>.github.io/vuong-quoc-co-nhi/    Cờ Nhí (từ 1.4.2)
 https://<tài-khoản>.github.io/kana-nhi/             Kana Nhí (từ 0.2.1)
 ```
 
+## Bản 0.35.0: Guitar AI Tutor 0.22.0, chép intro gốc từ bản thu, tiếng đàn của chính mình
+
+- Sổ bài → trang bài → "🦉 Cú làm tab": mục mới "🎙 Chép intro gốc từ bản thu". Bật video của bài ở đoạn intro (app không tải gì từ YouTube, micro nghe loa như khi đo tempo) hoặc chọn một tệp ghi âm, Cú nghe các nốt ngay trên máy bằng Basic Pitch (Spotify, Apache 2.0, tải lần đầu khoảng 2 MB rồi giữ để dùng không mạng) và chép thành tab theo tempo của bài, mỗi phách chia 4 (đủ cho nốt móc kép): tối đa 3 nốt cùng lúc (giai điệu trên, bass dưới), mỗi nốt đặt ở chỗ gần tay nhất trên cần đàn. Tab chép được nghe, chơi và chấm như tab thường, sửa nốt sai ở ✏️ Soạn tab; "↶ Lấy lại tab cũ" để bỏ. Ghi rõ là máy chép theo tai, có thể sai vài nốt.
+- Cài đặt → "🎸 Tiếng đàn của tôi": gảy từng dây buông một lần trên chính cây đàn của mình, app kiểm tra đúng dây (lệch quá một cung thì báo lên dây lại) rồi dùng tiếng đó khi nghe tab, đoạn dạo và nhạc đệm. Mỗi nốt lấy từ dây thu gần nhất bên dưới, nâng cao độ tối đa một quãng tám; cao hơn thì vẫn dùng tiếng giả lập. Tiếng chỉ lưu trên máy (IndexedDB), không gửi đi đâu.
+
 ## Bản 0.34.0: Guitar AI Tutor 0.21.0, nghe chiều quạt, một lộ trình cho mỗi bài, hợp âm dài theo lời
 
 - Luyện: app nghe được quạt xuống hay quạt lên. Lần đầu bấm "🧭 Dạy app nghe chiều quạt" và quạt 4 ô nhịp xuống, lên theo tiếng click trên chính cây đàn của mình (khoảng 16 giây). App chỉ bật chấm chiều quạt khi tự kiểm tra thấy phân biệt được (đúng từ 85% trở lên), nếu không thì báo dạy thêm. Sau mỗi lần chơi, ô quạt sai chiều có viền tím và kết quả ghi bao nhiêu cú nghe như quạt ngược. Điểm qua cấp vẫn tính theo nhịp.

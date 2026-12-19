@@ -695,6 +695,51 @@ test("0.19: 🚀 Học bài này: a title only gets its sheet from the chord pag
   await page.eval(G("Hub.sheet.inject = null; Songs.back(); 1"));
 });
 
+test("0.22: 🎙 chép intro từ bản thu: Basic Pitch (loaded on first use) hears a plucked melody, the tab gets its notes on the song's grid", { skip, timeout: 90000 }, async () => {
+  const MEL = [64, 62, 60, 59, 57, 60, 64, 69];
+  await page.eval(G(`(() => { window.__rec = null;
+    const sr = 22050, step = 60 / 80 / 2, n = Math.ceil(sr * (0.3 + step * 8 + 1)), x = new Float32Array(n);
+    ${JSON.stringify(MEL)}.forEach((m, k) => { const f = 440 * Math.pow(2, (m - 69) / 12), t0 = 0.3 + k * step;
+      for (let i = Math.floor(t0 * sr); i < n; i++) { const t = i / sr - t0; let v = 0; for (let h = 1; h <= 6; h++) v += Math.sin(2 * Math.PI * f * h * t) * (0.6 / h) * Math.exp(-t * (2.5 + h)); x[i] += v * 0.5; } });
+    const it = GSongbook.item({ title: "Intro thử" }); it.kind = "song"; it.styles = ["Ballad"]; it.bpm = 80; DB.items.unshift(it); save(); Tabs.show('songs'); Songs.open(it.id);
+    RecUi.hear(x).then(notes => { window.__rec = { notes, r: RecUi.apply(it, notes, 80) }; }, e => { window.__rec = { err: String(e && e.message || e) }; });
+    return 1; })()`));
+  await until(G("window.__rec"), 80000);
+  assert.equal(await page.eval(G("window.__rec.err || ''")), "");
+  assert.ok(await page.eval(G("typeof BasicPitchLib === 'object'")), "the library is loaded only now");
+  const got = await page.eval(G("JSON.stringify(GTabScore.fromCols(Songs.cur.tabDoc.doc.cols, Songs.cur.tabDoc.doc).notes.map(n => ({ m: GTabScore.OPEN[n.string] + n.fret, b: n.beat })))"));
+  const notes = JSON.parse(got), tops = [];
+  for (const n of notes) { const same = notes.filter(x => x.b === n.b); if (n.m === Math.max(...same.map(x => x.m)) && !tops.some(t => t.b === n.b)) tops.push(n); }
+  tops.sort((a, b) => a.b - b.b);
+  const hit = MEL.filter((m, k) => tops.some(t => t.m === m && Math.abs(t.b - k * 0.5) < 0.01)).length;
+  assert.ok(hit >= 7, "melody notes on the right half beat: " + hit + "/8 · " + got);
+  assert.match(await page.eval(G("document.getElementById('sTab').value")), /^Nhịp 4\/4/);
+  assert.equal(await page.eval(G("Songs.cur.tabSub")), 4);
+  assert.ok(await page.eval(G("Songs.cur.tabRec.n >= 7 && Songs.cur.tabRec.bpm === 80")));
+  assert.match(await page.eval(G("TabUi.open(), document.getElementById('tabInfo').textContent")), /nốt/);
+  await page.eval(G("document.getElementById('tabMake').open = true; document.getElementById('recGen').scrollIntoView(); 1"));
+  await snap("gt25-chep-intro");
+  await page.eval(G("DB.items = DB.items.filter(i => i.title !== 'Intro thử'); save(); Songs.back(); 1"));
+});
+
+test("0.22: 🎸 tiếng đàn của tôi: the A string heard from the microphone is kept and plays the notes near it; a wrong string is refused", { skip, timeout: 60000 }, async () => {
+  await page.eval(G("Tabs.show('setup'); 1"));
+  assert.equal(await page.eval(G("document.querySelectorAll('#ownStrings button').length")), 6);
+  await page.eval(G("window.__own = null; OwnSound.record(5).then(() => { window.__own = 1; }); 1"));
+  await until(G("window.__own"), 20000);
+  assert.ok(await page.eval(G("!!OwnSound.have[5] && Math.abs(OwnSound.have[5].cents) <= 30")), await page.eval(G("document.getElementById('ownInfo').textContent")));
+  assert.ok(await page.eval(G("DB.set.ownSound === true && !!GAudio.own")));
+  assert.ok(await page.eval(G("GAudio.ksBuffer(52).own === true && Math.abs(GAudio.ksBuffer(52).fix - Math.pow(2, 7 / 12) * Math.pow(2, (45 - OwnSound.have[5].midi) / 12)) < 0.01")));
+  assert.equal(await page.eval(G("!!GAudio.ksBuffer(70).own")), false, "more than an octave above the A string: the made-up string");
+  await page.eval(G("window.__own = null; OwnSound.record(1).then(() => { window.__own = 1; }); 1"));
+  await until(G("window.__own"), 20000);
+  assert.match(await page.eval(G("document.getElementById('ownInfo').textContent")), /không phải dây 1/);
+  assert.equal(await page.eval(G("!!OwnSound.have[1]")), false);
+  await snap("gt26-tieng-dan");
+  await page.eval(G("document.getElementById('ownClear').click(); 1"));
+  await until(G("!GAudio.own && !Object.keys(OwnSound.have).length"));
+});
+
 test("song book: Excel import, a song's sheet in another key and with a capo, chords tab", { skip, timeout: 30000 }, async () => {
   const b64 = Buffer.from(sampleBook()).toString("base64");
   await page.eval(G("DB.items = []; save(); Tabs.show('songs'); Songs.drawList(); 1"));

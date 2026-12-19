@@ -81,9 +81,19 @@ const GAudio = (() => {
      string. A note joined to the next by a technique keeps the same sound and only its speed (pitch) changes:
      a hammer-on or pull-off steps, a slide walks the frets in between, a bend glides, a vibrato wobbles. */
   const ksCache = new Map();
+  /* 🎸 the learner's own guitar: { string: { data: Float32Array, sr, midi (as heard) } }; null = the made-up string */
+  let own = null;
+  function setOwn(map) { own = map && Object.keys(map).length ? map : null; ksCache.clear(); }
   function ksBuffer(midi) {
     const c = context(), sr = c.sampleRate, key = midi + "@" + sr;
     if (ksCache.has(key)) return ksCache.get(key);
+    const p = own && GSample.pick(midi, own);
+    if (p) {
+      const o = own[p.string];
+      if (!o.buf) { o.buf = c.createBuffer(1, o.data.length, o.sr); o.buf.getChannelData(0).set(o.data); }
+      const out = { buf: o.buf, fix: p.rate, own: true };
+      ksCache.set(key, out); return out;
+    }
     const k = GSynth.string(midi, sr), buf = c.createBuffer(1, k.data.length, sr);
     buf.getChannelData(0).set(GSynth.clean(k.data) ? k.data : new Float32Array(k.data.length));
     const out = { buf, fix: k.fix };
@@ -185,5 +195,5 @@ const GAudio = (() => {
       clicks, now: () => context().currentTime
     };
   }
-  return { context, start, stop, running, samples, samplesLong, onFrames, inputs, trackLabel, click, pluck, thump, metronome, playScore, ksBuffer, backing, body, get worklet() { return !!worklet; }, get stream() { return stream; }, get sampleRate() { return ctx ? ctx.sampleRate : 48000; }, get deviceId() { return deviceId; } };
+  return { context, start, stop, running, samples, samplesLong, onFrames, inputs, trackLabel, click, pluck, thump, metronome, playScore, ksBuffer, setOwn, get own() { return own; }, backing, body, get worklet() { return !!worklet; }, get stream() { return stream; }, get sampleRate() { return ctx ? ctx.sampleRate : 48000; }, get deviceId() { return deviceId; } };
 })();

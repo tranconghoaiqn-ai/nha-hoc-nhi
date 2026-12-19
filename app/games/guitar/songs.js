@@ -75,7 +75,7 @@ const Songs = (() => {
     $("pasteBox").hidden = true; $("alongCard").hidden = true;
     /* 0.20: the less used parts stay folded; Cú's tab makers are open only while the song has no tab */
     $("tabMake").open = !(cur.tab || "").trim(); $("sMore").open = false;
-    drawStyles(); drawLinks(); drawSheet(); drawPlan(); Yt.close(); if (typeof SongAi !== "undefined") SongAi.draw(); if (typeof TabUi !== "undefined") TabUi.open(); if (typeof IntroUi !== "undefined") IntroUi.open(); if (typeof ScoreUi !== "undefined") ScoreUi.drawSong(); if (typeof ArrangeUi !== "undefined") ArrangeUi.open(); if (typeof StartUi !== "undefined") StartUi.open();
+    drawStyles(); drawLinks(); drawSheet(); drawPlan(); Yt.close(); if (typeof SongAi !== "undefined") SongAi.draw(); if (typeof TabUi !== "undefined") TabUi.open(); if (typeof IntroUi !== "undefined") IntroUi.open(); if (typeof ScoreUi !== "undefined") ScoreUi.drawSong(); if (typeof ArrangeUi !== "undefined") ArrangeUi.open(); if (typeof StartUi !== "undefined") StartUi.open(); if (typeof RecUi !== "undefined") RecUi.open();
   }
   function back() { stopScroll(); Yt.close(); cur = null; $("songView").hidden = true; $("songList").hidden = false; drawList(); }
   $("backBtn").onclick = back;
@@ -114,7 +114,7 @@ const Songs = (() => {
       if (st.id === "style") { if (st.guess) act.append(btn("✓ Chốt " + st.guess, () => { cur.styles = cur.styles.concat(st.guess); save(); drawStyles(); drawPlan(); })); act.append(btn("Chọn điệu ↓", () => $("sStyles").scrollIntoView({ block: "center" }))); }
       if (st.id === "hard") { if (st.capo) act.append(btn("Kẹp capo " + st.capo, () => { cur.capo = st.capo; save(); drawSheet(); toast("Bảng lời đã đổi sang thế bấm với capo ngăn " + st.capo + "."); })); if (st.drill) act.append(btn("🎯 Tập thế " + GCoach.CHORDS[st.drill.n - 1], () => Practice.openLevel("chord", st.drill.n))); }
       if (st.id === "along") act.append(btn("🎼 Đệm theo bảng", () => Along.open(0, st.bpm)));
-      if (st.id === "intro") act.append(btn("✨ Tạo intro", () => { $("introGen").scrollIntoView({ behavior: "smooth", block: "center" }); }));
+      if (st.id === "intro") { act.append(btn("🎙 Chép intro từ bản thu", () => { $("tabMake").open = true; $("recGen").scrollIntoView({ behavior: "smooth", block: "center" }); })); act.append(btn("✨ Soạn đoạn dạo", () => { $("tabMake").open = true; $("introGen").scrollIntoView({ behavior: "smooth", block: "center" }); })); }
       if (st.id === "watch") { const yt = cur.links.map(GSongbook.youtubeId).find(Boolean); if (yt) act.append(btn("▶ Xem tại đây", () => { mark("watch"); save(); Yt.open(yt); drawPlan(); })); }
       if (st.id === "rhythm") act.append(btn("🎯 Luyện", () => Practice.openLevel(st.area, st.n)));
       if (st.id === "sheet" && !st.done) act.append(btn("📋 Dán cả trang", openPaste));

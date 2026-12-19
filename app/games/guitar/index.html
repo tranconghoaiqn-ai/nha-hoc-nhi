@@ -380,7 +380,16 @@
         <div class="row"><button id="tlGo" class="btn small primary">▶ Bắt đầu</button><button id="tlSkip" class="btn small">Bỏ qua bước này</button><button id="tlReset" class="btn small">Học lại từ đầu</button></div>
         <p id="tlInfo" class="small muted"></p>
       </div>
-      <details id="tabMake" class="more" open><summary>🦉 Cú soạn tab cho bài: cả bài để tập, hoặc một đoạn dạo</summary>
+      <details id="tabMake" class="more" open><summary>🦉 Cú làm tab cho bài: chép intro gốc từ bản thu, soạn cả bài để tập, hoặc soạn đoạn dạo</summary>
+      <div id="recGen" class="intro-gen">
+        <p class="small"><b>🎙 Chép intro gốc từ bản thu</b>: bật video của bài ở đoạn intro (hoặc chọn một tệp ghi âm), Cú nghe rồi chép thành tab. Máy chép theo tai nên có thể sai vài nốt: nghe lại, nốt sai thì sửa ở ✏️ Soạn tab. Nghe rõ nhất khi đoạn đó chỉ có tiếng đàn. Lần đầu tải bộ nghe nốt khoảng 2 MB; tiếng chỉ xử lý trên máy này.</p>
+        <div class="row"><label class="field">Tempo <input id="recBpm" type="number" min="40" max="200" inputmode="numeric" aria-label="Tempo của bài"></label>
+          <label class="field">Nghe <select id="recSecs" aria-label="Số giây nghe"><option value="10">10 giây</option><option value="15" selected>15 giây</option><option value="20">20 giây</option><option value="30">30 giây</option></select></label>
+          <button id="recGo" class="btn small primary">🎙 Nghe và chép</button>
+          <label class="btn small">📂 Chọn tệp ghi âm<input id="recFile" type="file" accept="audio/*" hidden></label>
+          <button id="recUndo" class="btn small" hidden>↶ Lấy lại tab cũ</button></div>
+        <p id="recInfo" class="small muted"></p>
+      </div>
       <div id="arrGen" class="intro-gen">
         <p class="small"><b>🦉 Cú soạn bài tập</b>: cả bài thành tab để nghe, xem cần đàn và chơi theo từng câu. Chỉ cần tên bài hoặc link: Cú tự tìm hợp âm nếu bài chưa có. Intro là Cú soạn theo hợp âm, phần đệm theo điệu của bài, mỗi hợp âm một ô nhịp.</p>
         <div class="row"><div id="arrKinds" class="chips"></div>
@@ -462,6 +471,14 @@
     <p class="small muted">Đàn có pickup (như Takamine): cắm dây 6.35 qua sound card USB-C vào máy rồi chọn nó ở đây. Tiếng sạch hơn micro, không lẫn tiếng click.</p>
     <p id="inputNow" class="small"></p>
     <label class="field">Nốt La chuẩn (A4) <input id="a4" type="number" min="415" max="466" step="1" inputmode="numeric"> Hz</label>
+  </div>
+  <div class="card" id="ownCard">
+    <h3>🎸 Tiếng đàn của tôi</h3>
+    <p class="small muted">Gảy từng dây buông một lần trên chính cây đàn của anh/chị (cắm pickup, hoặc để máy gần đàn trong phòng yên). App dùng tiếng này khi nghe tab, đoạn dạo và nhạc đệm, thay cho tiếng đàn giả lập. Tiếng chỉ lưu trên máy này.</p>
+    <div id="ownStrings" class="row"></div>
+    <div class="row"><label class="check"><input id="ownOn" type="checkbox"> Dùng tiếng đàn của tôi</label>
+      <button id="ownTry" class="btn small">🔊 Nghe thử</button><button id="ownClear" class="btn small" hidden>Xoá tiếng đã thu</button></div>
+    <p id="ownInfo" class="small"></p>
   </div>
   <div class="card">
     <h3>⏱ Độ trễ đã đo</h3>
@@ -548,6 +565,7 @@
 <script src="core/intro.js"></script>
 <script src="core/reading.js"></script>
 <script src="core/tabscore.js"></script>
+<script src="core/transcribe.js"></script>
 <script src="core/arrange.js"></script>
 <script src="core/gpimport.js"></script>
 <script src="core/tabedit.js"></script>
@@ -559,6 +577,7 @@
 <script src="core/songstart.js"></script>
 <script src="seed.js"></script>
 <script src="core/synth.js"></script>
+<script src="core/sample.js"></script>
 <script src="core/strum.js"></script>
 <script src="audio.js"></script>
 <script src="main.js"></script>
@@ -576,6 +595,8 @@
 <script src="edit-ui.js"></script>
 <script src="lesson-ui.js"></script>
 <script src="song-ai.js"></script>
+<script src="rec-ui.js"></script>
+<script src="sound-ui.js"></script>
 <script src="start-ui.js"></script>
 <script src="cu.js"></script>
 </body>

@@ -31,6 +31,8 @@ export const GVary = require(GUITAR + "vary.js");
 export const GRead = require(GUITAR + "reading.js");
 export const GSheet = require(GUITAR + "sheet.js");
 export const GIntro = require(GUITAR + "intro.js");
+export const GTranscribe = require(GUITAR + "transcribe.js");
+export const GSample = require(GUITAR + "sample.js");
 /* Sân Kỹ Năng (app/games/ky-nang): pose maths, content, progress */
 export const PoseCore = require(APP + "games/ky-nang/pose-core.js");
 export const KNContent = require(APP + "games/ky-nang/kn-content.js");
