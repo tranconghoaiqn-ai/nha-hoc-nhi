@@ -72,7 +72,7 @@ const ShapeUi = (() => {
   function open(it) {
     stop(); item = it; list = shapesOf(it); at = 0; good = [];
     $("shapeCard").hidden = !list.length; if (!list.length) return false;
-    draw(); say(hint()); $("shapeCard").scrollIntoView({ block: "center" }); return true;
+    draw(); say(hint()); reveal("shapeCard", { block: "center" }); return true;
   }
   function close() { stop(); $("shapeCard").hidden = true; draw(); }
   $("shMic").onclick = () => { if (raf) { stop(); draw(); say(hint()); } else start(); };

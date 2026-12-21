@@ -87,7 +87,7 @@ const StartUi = (() => {
         await ArrangeUi.make();
       }
       note(""); draw();
-      const t = $("tlBox"); if (t && !t.hidden) setTimeout(() => t.scrollIntoView({ block: "center" }), 120);
+      const t = $("tlBox"); if (t && !t.hidden) setTimeout(() => reveal("tlBox"), 120);
       return { ok: true };
     } finally { busy = false; }
   }
@@ -118,8 +118,8 @@ const StartUi = (() => {
       if (s.id === "style" && !s.done) {
         const rr = el("div", "row"), g = (GCoach.songPlan(item, DB.prog, DB.items).steps.find(x => x.id === "style") || {}).guess;
         if (g) { const b = el("button", "btn small", "Thử " + g + " (gợi ý yếu)"); b.onclick = () => { item.styles = item.styles.concat(g); save(); Songs.open(item.id); }; rr.append(b); }
-        const b = el("button", "btn small", "Chọn điệu ↓"); b.onclick = () => $("sStyles").scrollIntoView({ block: "center" }); rr.append(b);
-        if (typeof SongAi !== "undefined") { const h = el("button", "btn small", "🎧 Nghe điệu, tempo từ video"); h.onclick = () => { $("sMore").open = true; $("sAiCard").scrollIntoView({ block: "center" }); SongAi.listen(); }; rr.append(h); }
+        const b = el("button", "btn small", "Chọn điệu"); b.onclick = () => reveal("sStyles", { block: "center" }); rr.append(b);
+        if (typeof SongAi !== "undefined") { const h = el("button", "btn small", "🎧 Nghe điệu, tempo từ video"); h.onclick = () => { $("sMore").open = true; reveal("sAiCard", { block: "center" }); SongAi.listen(); }; rr.append(h); }
         m.append(rr);
       }
       if (s.id === "sheet" && !s.done) {
@@ -153,7 +153,7 @@ const StartUi = (() => {
   $("stGo").onclick = () => {
     const item = cur(); if (!item) return;
     const p = GStart.steps(item, { st: GCoach.songStyle(item), an: GCoach.songInfo(item) });
-    if (p.next && p.next.id === "lesson" || !p.next) { $("tlBox").scrollIntoView({ block: "center" }); return; }
+    if (p.next && p.next.id === "lesson" || !p.next) { reveal("tlBox", { block: "center" }); return; }
     go(item);
   };
 

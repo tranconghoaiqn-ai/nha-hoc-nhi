@@ -386,7 +386,7 @@ const GCoach = (() => {
   /* ---------- the 8 stages for beginners (mother, child) ---------- */
   const changeBest = (prog, a, b) => Math.max(((prog.changes || {})[a + "-" + b] || {}).best || 0, ((prog.changes || {})[b + "-" + a] || {}).best || 0);
   const STAGES = [
-    { id: 1, name: "Làm quen", goal: "Cầm đàn, tên 6 dây, tự lên dây", test: "Tự lên đủ 6 dây (thẻ Lên dây)", done: p => !!p.skills.tune, go: { tab: "tuner" } },
+    { id: 1, name: "Làm quen", goal: "Cầm đàn, tên 6 dây, tự lên dây", test: "Tự lên đủ 6 dây (nút 🎚 Lên dây ở trên cùng)", done: p => !!p.skills.tune, go: { tab: "tuner" } },
     { id: 2, name: "Giữ nhịp tay phải", goal: "Gảy đúng phách, đếm 1-2-3-4", test: "Qua 2 bài nhịp (85%)", done: p => passed(p, "nhi", 1) && passed(p, "nhi", 2), go: { area: "nhi", n: 1 } },
     { id: 3, name: "Chạy nốt", goal: "Mỗi ngón một phím", test: "Qua bài ngón 1-2-3-4", done: p => passed(p, "scale", 1), go: { area: "scale", n: 1 } },
     { id: 4, name: "Giai điệu đơn", goal: "Chơi bài quen trên dây 1, 2, 3", test: "Qua 3 bài giai điệu", done: p => [3, 4, 5].every(m => passed(p, "nhi", m)), go: { area: "nhi", n: 3 } },
@@ -434,7 +434,7 @@ const GCoach = (() => {
     if (qid === "late") { const x = h.find(y => y.id === "late" || y.id === "early"); return x ? x.text + " " + x.tip : "Nhịp đang ổn. Muốn chắc hơn: bật metronome, gõ chân theo phách, đếm thành tiếng khi đánh."; }
     if (qid === "buzz") { const x = h.find(y => /^string/.test(y.id)); return (x ? x.text + " " : "") + "Ngón đè sát phím (gần thanh sắt), dựng ngón cong, móng tay cắt ngắn, ngón cái sau cần đàn. Tập ở Luyện → Hợp âm sạch, gảy từng dây."; }
     if (qid === "song") { const st = items.filter(i => i.kind === "song" && i.status === "can").map(i => i.title).slice(0, 3); return st.length ? "Các bài đang ở mức \"Có thể học\": " + st.join(", ") + ". Chọn bài có điệu anh/chị đã qua cấp quạt." : "Chọn bài có điệu đã qua cấp quạt chậm, tone dễ (C, G, Am, Em) hoặc dùng capo."; }
-    if (qid === "fast") return "Tăng tốc từng bước: chơi đạt 85% thì +5 BPM (thẻ Nhịp → Tập tăng tốc). Tay thả lỏng, gảy nhỏ biên độ." + (weak ? " Kỹ năng thấp nhất lúc này: " + weak.name.toLowerCase() + "." : "");
+    if (qid === "fast") return "Tăng tốc từng bước: chơi đạt 85% thì +5 BPM (Công cụ, Nhịp, Tập tăng tốc). Tay thả lỏng, gảy nhỏ biên độ." + (weak ? " Kỹ năng thấp nhất lúc này: " + weak.name.toLowerCase() + "." : "");
     return "Cú chưa có câu trả lời sẵn cho câu này. Khi có mạng và AI, Cú sẽ trả lời chi tiết hơn.";
   }
   /* the compact brief the AI gets: no name, no audio */

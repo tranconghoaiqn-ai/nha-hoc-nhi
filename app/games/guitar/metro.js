@@ -97,7 +97,7 @@ const Grade = (() => {
       box.append(b);
     });
     const s = GRhythm.score(devs);
-    const calib = Mic.latency() == null ? " · Chưa đo độ trễ (mục bên dưới), kết quả có thể lệch đều." : "";
+    const calib = Mic.latency() == null ? " · Chưa đo độ trễ (ở Cài đặt), kết quả có thể lệch đều." : "";
     $("gradeInfo").textContent = s ? s.n + " cú · lệch trung bình " + s.avg + " ms · " + s.within + "% trong 60 ms · " + (Math.abs(s.lean) < 10 ? "đều" : s.lean < 0 ? "hay sớm " + -s.lean + " ms" : "hay trễ " + s.lean + " ms") + calib
       : on ? "Đang nghe... chạy metronome và gảy theo click." + calib : "Bật rồi chạy metronome, gảy dây theo click.";
   }
@@ -158,7 +158,7 @@ const Calib = (() => {
     await new Promise(r => { const tick = () => c.currentTime >= end ? r() : setTimeout(tick, 60); tick(); });
     stop(); busy = false;
     const hits = GRhythm.onsets(frames, { floor: 0.004 }), res = GRhythm.calibrate(clicks, hits, { min: 6 });
-    if (!firstOk(res, hits.length)) { toast("Chưa đo được độ trễ (đeo tai nghe hoặc phòng ồn), điểm có thể lệch đều. Đo kỹ ở thẻ Nhịp, Hiệu chỉnh độ trễ."); return null; }
+    if (!firstOk(res, hits.length)) { toast("Chưa đo được độ trễ (đeo tai nghe hoặc phòng ồn), điểm có thể lệch đều. Đo kỹ ở Cài đặt, Hiệu chỉnh độ trễ."); return null; }
     DB.set.lat[k] = { ms: Math.max(0, res.latency), spread: res.spread, n: res.n, mode: "auto", at: Date.now(), label: GAudio.trackLabel() };
     save(); Setup.drawLat(); toast("Đã đo độ trễ: " + DB.set.lat[k].ms + " ms. Bắt đầu nhé!");
     return res;
@@ -230,7 +230,7 @@ const Check = (() => {
     b.onclick = open;
     return b;
   }
-  function open() { Tabs.show("metro"); const c = $("chkCard"); if (c && c.scrollIntoView) c.scrollIntoView({ behavior: "smooth", block: "start" }); }
+  function open() { Tabs.show("setup"); reveal("chkCard", { behavior: "smooth", block: "start" }); }
   $("chkBtn").onclick = run;
   return { run, show, advice, hint, open, N, last: null };
 })();

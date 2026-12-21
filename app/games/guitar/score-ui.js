@@ -146,7 +146,7 @@ const ScoreUi = (() => {
     it.score = Object.assign(it.score || { name: fileName }, { track, bars: [r.from, r.to] });
     save(); close();
     if (Songs.cur !== it) { Tabs.show("songs"); Songs.open(it.id); } else { TabUi.open(); if (typeof IntroUi !== "undefined") IntroUi.open(); drawSong(); }
-    setTimeout(() => $("tpStage").scrollIntoView({ block: "start" }), 50);
+    setTimeout(() => reveal("tpStage", { block: "start" }), 50);
     toast("Đã đưa ô nhịp " + r.from + "–" + r.to + " (" + r.notes + " nốt) vào trình chơi tab. Bấm ▶ để nghe, 🎯 để chơi và chấm.");
     return r;
   }

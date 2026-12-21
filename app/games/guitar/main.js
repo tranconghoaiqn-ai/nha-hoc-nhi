@@ -1,7 +1,7 @@
 "use strict";
 /* Shared bits of the page: storage, tabs, toast. Inside Nhà Học Nhí (an iframe) the page leaves room for the hub's
    house button at the bottom left. */
-const VERSION = "0.23.0";
+const VERSION = "0.24.0";
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
 const KEY_BASE = "guitarAiTutor.v1";
@@ -115,20 +115,53 @@ const Hub = (() => {
 let toastT = 0;
 function toast(m) { const t = $("toast"); t.textContent = m; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, 2600); }
 
+/* five places: Hôm nay, Luyện, Sổ bài, Công cụ (tuner, metronome, chords, ear), Cài đặt. A tool is still a screen
+   of its own; the tools share one tab and a second row that switches between them. */
 const Tabs = (() => {
-  const hooks = {};
+  const hooks = {}, TOOLS = ["tuner", "metro", "chords", "ear"];
   function show(id) {
+    if (id === "tools") id = TOOLS.includes(DB.set.lastTool) ? DB.set.lastTool : "tuner";
+    const tool = TOOLS.includes(id);
+    if (tool && DB.set.lastTool !== id) { DB.set.lastTool = id; save(); }
     document.querySelectorAll(".screen").forEach(s => s.classList.toggle("on", s.id === id));
-    document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === id));
-    /* on a phone the tab bar scrolls: keep the chosen tab in sight */
-    const b = document.querySelector("#tabs button.on"); if (b && b.scrollIntoView) b.scrollIntoView({ block: "nearest", inline: "center" });
+    document.querySelectorAll("#tabs button").forEach(b => { const on = b.dataset.tab === (tool ? "tools" : id); b.classList.toggle("on", on); if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
+    $("toolTabs").hidden = !tool;
+    document.querySelectorAll("#toolTabs button").forEach(b => b.classList.toggle("on", b.dataset.tool === id));
     (hooks[id] || []).forEach(f => f());
   }
-  $("tabs").addEventListener("click", e => { const b = e.target.closest("button[data-tab]"); if (b) { show(b.dataset.tab); window.scrollTo(0, 0); } });
+  const go = id => { show(id); window.scrollTo(0, 0); };
+  $("tabs").addEventListener("click", e => { const b = e.target.closest("button[data-tab]"); if (b) go(b.dataset.tab); });
+  $("toolTabs").addEventListener("click", e => { const b = e.target.closest("button[data-tool]"); if (b) go(b.dataset.tool); });
+  $("quickTune").onclick = () => go("tuner");
   const on = (id, f) => (hooks[id] = hooks[id] || []).push(f);
   const current = () => (document.querySelector(".screen.on") || {}).id;
   return { show, on, current };
 })();
+
+/* a row of buttons showing one part of a screen at a time: parts = [[name, element]], several elements may share a name */
+function segments(nav, attr, parts, onShow = () => {}) {
+  let cur = null;
+  function show(name) {
+    cur = name;
+    nav.querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset[attr] === name));
+    parts.forEach(([n, e]) => e.classList.toggle("part-off", n !== name));
+    onShow(name);
+  }
+  nav.addEventListener("click", e => { const b = e.target.closest("button"); if (b && b.dataset[attr]) show(b.dataset[attr]); });
+  return { show, get cur() { return cur; }, of: e => { const p = parts.find(([, x]) => x.contains(e)); return p ? p[0] : null; } };
+}
+const PSeg = segments($("pSeg"), "seg", [["level", $("pCard")], ["level", $("pLevels")], ["vary", $("vCard")], ["change", $("chCard")]],
+  n => { $("pPick").classList.toggle("part-off", n === "change"); });
+const SongPane = segments($("songTabs"), "pane", [...document.querySelectorAll("#songView > [data-pane]")].map(e => [e.dataset.pane, e]),
+  () => window.dispatchEvent(new Event("resize")) /* the tab canvas takes its width when it is seen */);
+PSeg.show("level"); SongPane.show("learn");
+/* bring something into view wherever it is: its part of the screen, the folded blocks around it, then scroll */
+function reveal(id, opts = { block: "center" }) {
+  const e = $(id); if (!e) return;
+  for (const s of [PSeg, SongPane]) { const n = s.of(e); if (n && s.cur !== n) s.show(n); }
+  for (let p = e.closest("details"); p; p = p.parentElement && p.parentElement.closest("details")) p.open = true;
+  e.scrollIntoView(opts);
+}
 
 /* the microphone / line input is shared by the tuner, the beat checker and calibration */
 const Mic = (() => {

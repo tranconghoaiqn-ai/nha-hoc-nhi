@@ -6,7 +6,7 @@ const Setup = (() => {
     s.append(new Option("Mặc định của máy", ""));
     list.forEach((d, i) => { if (d.deviceId && d.deviceId !== "default") s.append(new Option(d.label || "Đường vào " + (i + 1), d.deviceId)); });
     s.value = [...s.options].some(o => o.value === DB.set.input) ? DB.set.input : "";
-    $("inputNow").textContent = GAudio.running() ? "Đang nghe: " + (GAudio.trackLabel() || "micro") : list.some(d => d.label) ? "" : "Bật micro một lần (thẻ Lên dây) để thấy tên các đường vào.";
+    $("inputNow").textContent = GAudio.running() ? "Đang nghe: " + (GAudio.trackLabel() || "micro") : list.some(d => d.label) ? "" : "Bật micro một lần (ở Công cụ, Lên dây) để thấy tên các đường vào.";
   }
   $("inputSel").onchange = async e => {
     DB.set.input = e.target.value; save();
@@ -18,7 +18,7 @@ const Setup = (() => {
   function drawLat() {
     const box = $("latList"); box.textContent = "";
     const ent = Object.entries(DB.set.lat);
-    if (!ent.length) { box.textContent = "Chưa đo. Vào thẻ Nhịp → Hiệu chỉnh độ trễ."; return; }
+    if (!ent.length) { box.textContent = "Chưa đo. Bấm Đo 16 click ở mục Hiệu chỉnh độ trễ."; return; }
     for (const [k, v] of ent) {
       const r = el("div", "row");
       r.append(el("span", null, (v.label || (k === "default" ? "Micro mặc định" : "Đường vào khác")) + ": " + v.ms + " ms ± " + v.spread + " ms · " + new Date(v.at).toLocaleDateString("vi-VN") + (v.hear ? " · đã kiểm tra thu âm" : "") + (k === Mic.latKey() ? " (đang dùng)" : "")));
@@ -54,7 +54,7 @@ const Setup = (() => {
         DB.set.input = fresh.deviceId; save();
         if (GAudio.running()) { GAudio.stop(); await GAudio.start(DB.set.input); }
         drawInputs(); drawLat();
-        toast(DB.set.lat[Mic.latKey()] ? "Đã chuyển đường vào." : "Đã chuyển. Vào thẻ Nhịp đo độ trễ và kiểm tra thu âm cho đường vào này.");
+        toast(DB.set.lat[Mic.latKey()] ? "Đã chuyển đường vào." : "Đã chuyển. Làm Kiểm tra thu âm ở ngay bên dưới cho đường vào này.");
       });
     }
     known = ids;

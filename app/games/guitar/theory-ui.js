@@ -67,7 +67,7 @@ const TabUi = (() => {
     if (i.tab && i.tab.trim() && $("tabSample").dataset.sure !== "1") { $("tabSample").dataset.sure = "1"; $("tabSample").textContent = "Chạm lần nữa: thay tab"; setTimeout(() => { $("tabSample").dataset.sure = ""; $("tabSample").textContent = "📄 Bài mẫu"; }, 3000); return; }
     $("tabSample").dataset.sure = ""; $("tabSample").textContent = "📄 Bài mẫu";
     i.tabPrev = i.tab || ""; i.tab = GTabScore.SAMPLE; i.tabBpm = 66; i.tabSub = 2; save(); open();
-    $("tpStage").scrollIntoView({ block: "start" });
+    reveal("tpStage", { block: "start" });
     toast("Bài mẫu: intro Am–Em có vuốt, luyến, láy và rung. Bấm ▶ để nghe và xem.");
   };
   $("tabGo").onclick = async () => {

@@ -55,7 +55,7 @@ const ArrangeUi = (() => {
     i.tabBpm = Math.max(40, Math.round(bpm * 0.8 / 5) * 5);
     delete i.tabGen; i.tabArr = { v: 2, style: res.style, kind: res.kind, bars: res.bars, sections: res.sections, n: res.text.length, at: Date.now() };
     save(); TabUi.open(); if (typeof IntroUi !== "undefined") IntroUi.open(); draw();
-    setTimeout(() => $("tpStage").scrollIntoView({ block: "start" }), 50);
+    setTimeout(() => reveal("tpStage", { block: "start" }), 50);
     toast((GCoach.songStyle(i) ? "" : "Bài chưa chọn điệu, Cú tạm dùng " + st.name + ": chọn điệu đúng ở đầu bài rồi soạn lại. ") + "Cú đã soạn " + res.bars + " ô nhịp, " + res.sections + " câu (" + res.style + ", " + (GArrange.KINDS.find(k => k.id === kind) || {}).name.toLowerCase() + "), tempo " + i.tabBpm + " để tập. Bấm ▶ nghe, bật Lặp câu để tập từng câu." + (res.skipped.length ? " Bỏ qua hợp âm lạ: " + res.skipped.join(", ") + "." : ""));
     return res;
   }

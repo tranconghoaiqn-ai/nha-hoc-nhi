@@ -144,7 +144,7 @@ const VaryUi = (() => {
     if (!style || style.id !== sid) setStyle(sid);
     const one = V.barOfPattern(ex.slots, ex.meter, ex.sub, b);
     load({ id: null, name: "Tập riêng ô nhịp " + (b + 1), text: one }, "focus", { bars: 4, bpm: Math.max(30, Math.round(atBpm * 0.85 / 5) * 5) });
-    $("vCard").scrollIntoView({ behavior: "smooth", block: "start" });
+    reveal("vCard", { behavior: "smooth", block: "start" });
     toast("Đã đưa ô nhịp " + (b + 1) + " vào bảng biến tấu, chậm hơn 15%.");
   }
 

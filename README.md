@@ -11,6 +11,16 @@ https://<tài-khoản>.github.io/vuong-quoc-co-nhi/    Cờ Nhí (từ 1.4.2)
 https://<tài-khoản>.github.io/kana-nhi/             Kana Nhí (từ 0.2.1)
 ```
 
+## Bản 0.37.0: Guitar AI Tutor 0.24.0, giao diện 5 mục, mỗi màn một việc
+
+- Thanh điều hướng còn 5 mục: Hôm nay, Luyện, Sổ bài, Công cụ (Lên dây, Nhịp, Hợp âm, Luyện tai), Cài đặt. Trên điện thoại nằm ở đáy màn hình, chừa chỗ cho nút 🏠 của Nhà Học Nhí. Nút 🎚 Lên dây luôn ở góc trên. Mã màn hình (`Tabs.show("tuner")`...) giữ nguyên.
+- Hôm nay: một việc tiếp theo với một nút lớn; danh sách, lộ trình 8 mảng, kỹ năng gập lại.
+- Buổi tập 15 phút có thanh đi theo mọi màn hình; bấm "Xong, bước tiếp" là mở thẳng bước sau.
+- Luyện: ba ngăn Theo cấp, Biến tấu, Đổi hợp âm; chọn điệu trong ô gập; nhớ bài tập gần nhất. Sau mỗi lần chơi có nút gợi ý bước tiếp (chậm lại, tăng tốc, lên cấp, chơi lại). Ô "Tự chơi lại đến khi đạt" và phím cách để khỏi rời tay khỏi đàn.
+- Trang bài: bốn ngăn Học bài, Lời, Tab, Thêm. Sổ bài đưa bài đang học lên đầu, mở 40 bài một lần, phần lọc và nhập bài gập lại.
+- Kiểm tra thu âm và Hiệu chỉnh độ trễ chuyển từ Nhịp sang Cài đặt.
+- Code: `segments()` và `reveal(id)` trong `main.js`. Muốn cuộn tới một ô thì gọi `reveal`, vì ô đó có thể đang nằm trong ngăn khác hoặc phần gập.
+
 ## Bản 0.36.0: Guitar AI Tutor 0.23.0, tab giữ dấu lặng, kiểm thế bấm bằng micro
 
 - Sửa lỗi: tab do Cú soạn, chép từ file Guitar Pro hay sao chép dạng chữ bị mất dấu lặng, nên quạt và rải bị dồn nhịp khi nghe và khi chấm. Tab có dấu lặng nay kèm một dòng đếm `1 & 2 & 3 & 4 &` phía trên khuông (`core/tabscore.js`). Tab không có dòng đếm vẫn đọc như cũ. Bài tập Cú soạn trước đây được viết lại đúng nhịp khi mở bài, trừ tab người học đã sửa.

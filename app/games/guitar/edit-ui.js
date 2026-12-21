@@ -231,7 +231,7 @@ const EditUi = (() => {
     save(); return true;
   }
   $("edSave").onclick = () => { if (store()) { toast("Đã lưu vào bài: " + E.check(d).bars + " ô nhịp."); TabUi.open(); } };
-  $("edTry").onclick = () => { if (!store()) return; close(); setTimeout(() => { $("tpStage").scrollIntoView({ block: "start" }); $("tabGo").click(); }, 60); };
+  $("edTry").onclick = () => { if (!store()) return; close(); setTimeout(() => { reveal("tpStage", { block: "start" }); $("tabGo").click(); }, 60); };
   $("edLock").onclick = () => {
     const r = check(true);
     if (!store()) return;

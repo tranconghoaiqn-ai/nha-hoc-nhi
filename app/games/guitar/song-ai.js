@@ -44,7 +44,7 @@ const SongAi = (() => {
     }
     apply(item, r.song, !!r.web);
     if (web && !r.web) item.ai.webMiss = true, save();
-    if (cur() === item) { Songs.open(item.id); $("sAiCard").scrollIntoView({ block: "start" }); }
+    if (cur() === item) { Songs.open(item.id); reveal("sAiCard", { block: "start" }); }
     return r;
   }
   /* keep Cú's card on the song; fill in what the learner has not set yet (style, tempo, links, chord chart) */
@@ -98,7 +98,7 @@ const SongAi = (() => {
     if (item.chart && !item.sheet) out.append(el("p", "small muted", "Bảng hợp âm Cú dựng (không có lời) đã dùng cho lộ trình, Đệm theo bảng và Tạo intro. Muốn có lời: mở link nguồn bên dưới, chép cả trang rồi 📋 Dán cả trang."));
     if (a.intro && a.intro.chords.length) {
       const r = row("Intro", a.intro.chords.join(" – ") + (a.intro.how ? " · " + a.intro.how : ""));
-      if (typeof IntroUi !== "undefined") r.append(btn("✨ Tạo intro này", () => { IntroUi.open(); IntroUi.pickCu(); $("introGen").scrollIntoView({ behavior: "smooth", block: "center" }); }));
+      if (typeof IntroUi !== "undefined") r.append(btn("✨ Tạo intro này", () => { IntroUi.open(); IntroUi.pickCu(); reveal("introGen", { behavior: "smooth", block: "center" }); }));
     }
     if (a.steps.length) { const d = el("details", "more"); d.append(el("summary", "small", "Lời khuyên tập thêm của Cú (lộ trình chính ở thẻ 🚀 phía trên)")); const ol = el("ol", "small"); a.steps.forEach(t => ol.append(el("li", null, t))); d.append(ol); out.append(d); }
     if (a.sources.length) {
@@ -115,7 +115,7 @@ const SongAi = (() => {
     VaryUi.setStyle(st.id);
     VaryUi.load(text, (kind === "pick" ? "Rải" : "Quạt") + " bài " + (cur() ? cur().title : "").slice(0, 30));
     VaryUi.bpm = Math.max(40, Math.round((bpm || st.bpm) * 0.8 / 5) * 5); $("vBpm").textContent = VaryUi.bpm;
-    $("vCard").scrollIntoView({ behavior: "smooth", block: "start" });
+    reveal("vCard", { behavior: "smooth", block: "start" });
     toast("Mẫu của bài đã vào bảng Biến tấu, chậm hơn 20%. Bấm ▶ Chơi để chấm.");
   }
 

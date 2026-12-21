@@ -8,7 +8,7 @@ const Cu = (() => {
     if (!g) return;
     if (g.tab) Tabs.show(g.tab);
     else if (g.area) Practice.openLevel(g.area, g.n);
-    else if (g.changes) { Tabs.show("luyen"); setTimeout(() => $("chGo").scrollIntoView({ block: "center" }), 50); }
+    else if (g.changes) { Tabs.show("luyen"); PSeg.show("change"); }
     else if (g.song) { Tabs.show("songs"); Songs.open(g.song); }
   }
 
@@ -18,14 +18,23 @@ const Cu = (() => {
     sess = { at: Date.now(), steps: C.session(prog(), DB.items), i: 0, warned: false };
     $("sessBox").hidden = false; $("sessNote").textContent = ""; drawSession(); tick();
     clearInterval(clockT); clockT = setInterval(tick, 1000);
-    $("sessBox").scrollIntoView({ block: "start" });
+    reveal("sessBox", { block: "start" });
   }
   function tick() {
     if (!sess) return;
-    const s = Math.floor((Date.now() - sess.at) / 1000); $("sessClock").textContent = Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+    const s = Math.floor((Date.now() - sess.at) / 1000); $("sessClock").textContent = Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); drawBar($("sessClock").textContent);
     if (s >= 15 * 60 && !sess.warned) { sess.warned = true; toast("Đã 15 phút: nghỉ tay một chút nhé, đầu ngón cần nghỉ."); }
   }
+  /* the bar under the tabs on every screen: which step, and one button to the next one */
+  function drawBar(clock) {
+    const st = sess && sess.steps[sess.i]; $("sessBar").hidden = !st; if (!st) return;
+    if (clock) sess.clock = clock;
+    $("sessBarText").textContent = "⏱ " + (sess.clock || "0:00") + " · Bước " + (sess.i + 1) + "/" + sess.steps.length + ": " + st.title;
+    $("sessBarNext").textContent = st.id === "wrap" ? "Nghe Cú tổng kết" : "Xong, bước tiếp ▶";
+  }
+  $("sessBarNext").onclick = () => next(true);
   function drawSession() {
+    drawBar();
     const box = $("sessSteps"); box.textContent = "";
     sess.steps.forEach((st, k) => {
       const r = el("div", "step" + (k < sess.i ? " done" : k === sess.i ? " next" : ""));
@@ -39,12 +48,16 @@ const Cu = (() => {
       r.append(el("span", "tick", k < sess.i ? "✓" : String(k + 1)), t); box.append(r);
     });
   }
-  async function next() {
+  /* goOn = true: open the next step at once instead of waiting on Hôm nay */
+  async function next(goOn) {
     if (!sess) return;
     const st = sess.steps[sess.i];
-    if (st.id === "wrap") return wrap();
+    if (!st) return;
+    if (st.id === "wrap") { Tabs.show("today"); return wrap(); }
     sess.i++; drawSession(); Today.draw();
-    if (sess.steps[sess.i].id === "wrap") Tabs.show("today");
+    const now = sess.steps[sess.i];
+    if (now.id === "wrap") { Tabs.show("today"); reveal("sessBox", { block: "start" }); }
+    else if (goOn === true && now.go) { go(now.go); window.scrollTo(0, 0); }
   }
   async function wrap() {
     const rule = C.wrapUp(prog(), sess.at);
@@ -56,13 +69,14 @@ const Cu = (() => {
     return $("sessNote").textContent;
   }
   $("sessBtn").onclick = startSession;
-  $("sessEnd").onclick = () => { clearInterval(clockT); sess = null; $("sessBox").hidden = true; };
+  $("sessEnd").onclick = () => { clearInterval(clockT); sess = null; $("sessBox").hidden = true; drawBar(); };
 
   /* ---------- 8 stages ---------- */
   function drawMap() {
     const box = $("mapList"); box.textContent = ""; box.closest(".card").hidden = !!prog().kid;
     if (prog().kid) return;
-    for (const r of C.adultMap(prog(), DB.items)) {
+    const map = C.adultMap(prog(), DB.items); $("mapSum").textContent = Math.round(map.reduce((a, r) => a + r.pct, 0) / map.length) + "% cả lộ trình";
+    for (const r of map) {
       const row = el("div", "map-row"), bar = el("div", "bar"), fill = el("i"); fill.style.width = r.pct + "%"; bar.append(fill);
       const t = el("div"); t.append(el("b", null, r.name), el("small", "muted", " " + r.have + "/" + r.of + " · " + r.what));
       row.append(t, bar);

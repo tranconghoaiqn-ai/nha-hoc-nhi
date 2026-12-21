@@ -17,19 +17,27 @@
      (localStorage guitarAiTutor.v1); sound from the microphone is analysed here and never sent anywhere. -->
 <header class="top">
   <h1>🎸 Guitar AI Tutor</h1>
-  <nav id="tabs" class="tabs">
-    <button data-tab="today" class="on">🦉 Hôm nay</button>
-    <button data-tab="luyen">🎯 Luyện</button>
-    <button data-tab="tuner">🎚 Lên dây</button>
-    <button data-tab="metro">🥁 Nhịp</button>
-    <button data-tab="songs">📒 Sổ bài</button>
-    <button data-tab="chords">🎼 Hợp âm</button>
-    <button data-tab="ear">🎧 Tai</button>
-    <button data-tab="setup">⚙️ Cài đặt</button>
+  <button id="quickTune" class="quick-tune">🎚 Lên dây</button>
+  <nav id="tabs" class="tabs" aria-label="Các phần chính">
+    <button data-tab="today" class="on"><i>🦉</i><span>Hôm nay</span></button>
+    <button data-tab="luyen"><i>🎯</i><span>Luyện</span></button>
+    <button data-tab="songs"><i>📒</i><span>Sổ bài</span></button>
+    <button data-tab="tools"><i>🧰</i><span>Công cụ</span></button>
+    <button data-tab="setup"><i>⚙️</i><span>Cài đặt</span></button>
   </nav>
+  <div id="sessBar" class="sess-bar" hidden><b id="sessBarText"></b><button id="sessBarNext" class="btn small primary">Xong, bước tiếp ▶</button></div>
 </header>
+<nav id="toolTabs" class="seg tool-tabs" aria-label="Công cụ" hidden>
+  <button data-tool="tuner">🎚 Lên dây</button><button data-tool="metro">🥁 Nhịp</button><button data-tool="chords">🎼 Hợp âm</button><button data-tool="ear">🎧 Luyện tai</button>
+</nav>
 
 <section id="today" class="screen on">
+  <div id="heroCard" class="card hero">
+    <p id="tStreak" class="small muted"></p>
+    <h2 id="tNextTitle"></h2>
+    <p id="tNextWhy" class="muted"></p>
+    <div class="row"><button id="tNext" class="btn primary big">▶ Tập ngay</button><button id="sessBtn" class="btn">⏱ Buổi tập 15 phút</button></div>
+  </div>
   <div class="today-grid">
   <div>
     <div id="placeBox" class="card place" hidden>
@@ -42,30 +50,26 @@
       <div id="sessSteps" class="steps"></div>
       <p id="sessNote"></p>
     </div>
-    <div class="card">
-      <h3>🗺 Lộ trình 8 mảng</h3>
-      <div id="mapList" class="map"></div>
-    </div>
     <div id="stageCard" class="card" hidden>
       <h3 id="stageHead">🌱 Lộ trình 8 chặng</h3>
       <div id="stageList" class="steps"></div>
     </div>
-    <div class="card">
-      <div class="row between"><h3>🦉 Cú gợi ý hôm nay</h3><button id="sessBtn" class="btn primary">▶ Buổi tập 15 phút</button></div>
+    <details id="planCard" class="card more-card"><summary><b>🦉 Cả danh sách Cú gợi ý hôm nay</b></summary>
       <div id="tPlan" class="plan"></div>
-      <p id="tStreak" class="small muted"></p>
-    </div>
+    </details>
+    <details class="card more-card"><summary><b>🗺 Lộ trình 8 mảng</b> <span id="mapSum" class="small muted"></span></summary>
+      <div id="mapList" class="map"></div>
+    </details>
   </div>
   <div>
-    <div class="card">
+    <details class="card more-card"><summary><b>📊 Kỹ năng và hướng đi</b> <span id="dirSum" class="small muted"></span></summary>
       <h3>Hướng đi</h3>
       <div id="tDirs" class="chips"></div>
       <h3>Kỹ năng</h3>
       <div id="tSkills" class="skills"></div>
       <p class="small muted">✍ = tự đánh giá (app chưa nghe được). Kỹ năng đo bằng micro lâu 10 ngày không tập sẽ báo "cần ôn".</p>
       <button id="tPlaceBtn" class="btn">🧭 Kiểm tra trình độ</button>
-
-    </div>
+    </details>
     <div class="card">
       <h3>💬 Hỏi Cú</h3>
       <div id="askChips" class="chips"></div>
@@ -82,9 +86,10 @@
 </section>
 
 <section id="luyen" class="screen">
-  <div id="pAreas" class="chips"></div>
+  <nav id="pSeg" class="seg" aria-label="Kiểu tập"><button data-seg="level" class="on">🎯 Theo cấp</button><button data-seg="vary">🎛 Biến tấu</button><button data-seg="change">⏱ Đổi hợp âm</button></nav>
+  <details id="pPick" class="pick"><summary><b id="pPickName"></b> <span class="small">Đổi điệu, kỹ năng</span></summary><div id="pAreas"></div></details>
   <div id="pLevels" class="levels"></div>
-  <div class="card">
+  <div class="card" id="pCard">
     <div class="row between"><h3 id="pName"></h3><span class="small muted" id="pSlow"></span></div>
     <div id="pShape" class="shape-box" hidden></div>
     <div id="pRead" class="read-box" hidden>
@@ -93,23 +98,27 @@
         <label class="check small"><input id="pTapOn" type="checkbox"> Gõ bằng tay (chạm ô dưới hoặc phím cách) thay cho gảy đàn</label></div>
     </div>
     <div id="pSlots" class="slots"></div>
-    <p id="pHow" class="small muted"></p>
     <div id="pLock" class="row" hidden><span>🔒 Cấp này mở khi qua các cấp trước.</span><button id="pUnlock" class="btn small">🔓 Mở khoá tay (phụ huynh)</button></div>
     <div id="pRun">
       <div class="row">
         <button id="pMinus" class="btn round">−5</button><b class="pill"><span id="pBpm">72</span> BPM</b><button id="pPlus" class="btn round">+5</button>
         <button id="pListen" class="btn">🔊 Nghe mẫu</button>
         <button id="pGo" class="btn primary big">▶ Bắt đầu</button>
-        <button class="btn take-play" hidden>🎧 Nghe lại lần vừa chơi</button>
       </div>
+      <label class="check small"><input id="pAuto" type="checkbox"> Tự chơi lại đến khi đạt (khỏi rời tay khỏi đàn)</label>
       <button id="pTapPad" class="tap-pad" hidden>Chạm đúng mỗi nốt</button>
       <p id="pResult" class="result" aria-live="polite"></p>
       <p id="pComment"></p>
+      <div id="pNext" class="row next-row" hidden></div>
+      <button class="btn small take-play" hidden>🎧 Nghe lại lần vừa chơi</button>
       <div id="pDetail" class="detail"></div>
       <div id="pDirRow" class="dir-row" hidden><span id="pDirInfo" class="small"></span>
         <button id="pDirGo" class="btn small">🧭 Dạy app nghe chiều quạt</button><button id="pDirReset" class="btn small" hidden>Học lại từ đầu</button></div>
     </div>
-    <p class="small muted">Đạt 85% ở đúng tốc độ là qua cấp; hôm khác qua lần nữa là vững ★. Sau mỗi lần chơi: ô xanh đúng lúc (±60 ms), vàng lệch, đỏ sót. Điểm tính theo nhịp; chiều quạt (xuống hay lên) được nghe riêng sau khi anh/chị dạy app ở nút 🧭 phía trên.</p>
+    <details id="pHelp" class="more"><summary>❔ Cách đọc hình và cách tính điểm</summary>
+      <p id="pHow" class="small muted"></p>
+      <p class="small muted">Đạt 85% ở đúng tốc độ là qua cấp; hôm khác qua lần nữa là vững ★. Sau mỗi lần chơi: ô xanh đúng lúc (±60 ms), vàng lệch, đỏ sót. Điểm tính theo nhịp; chiều quạt (xuống hay lên) được nghe riêng sau khi anh/chị dạy app ở nút 🧭 phía trên.</p>
+    </details>
     <details id="pEditRow" class="more"><summary>✏️ Sửa mẫu của cấp này</summary>
       <div class="row"><label class="field">Mẫu (B bass, 1–6 dây, X xuống, L lên, Đ chặn, P palm, S slap, - nghỉ) <input id="pPattern" aria-label="Mẫu"></label><button id="pReset" class="btn small">Mẫu gốc</button></div>
     </details>
@@ -139,7 +148,7 @@
     <p id="vResult" class="result" aria-live="polite"></p>
     <div id="vDetail" class="detail"></div>
   </div>
-  <div class="card">
+  <div class="card" id="chCard">
     <h3>⏱ Một phút đổi thế</h3>
     <p class="small muted">Gảy xuống một cái mỗi lần đổi hợp âm, đổi qua lại trong 60 giây. App đếm số cú gảy. Mốc tốt: 30 lần một phút.</p>
     <div id="chPairs" class="chips"></div>
@@ -210,32 +219,6 @@
     <div id="hits" class="hits" aria-hidden="true"><i class="mid"></i></div>
     <p id="gradeInfo" class="small muted">Bật rồi chạy metronome, gảy dây theo click.</p>
   </div>
-  <div class="card" id="chkCard">
-    <h3>🎙 Kiểm tra thu âm</h3>
-    <p class="small muted">Làm một lần cho mỗi cách thu (micro điện thoại, micro laptop, dây cắm pickup). App tự chọn cách nghe hợp với máy và đàn của bạn, đo luôn độ trễ, rồi dùng khi chấm mọi bài tập.</p>
-    <details class="small"><summary>Cách đặt máy để nghe rõ đàn mộc</summary>
-      <ul>
-        <li>Đặt điện thoại cách lỗ thoát âm 30 đến 50 cm, đầu có micro (cạnh dưới) hướng về đàn. Không cầm máy trên tay, không để sát thùng đàn.</li>
-        <li>Phòng yên: tắt quạt, điều hoà, TV. Ngồi xa cửa sổ mở.</li>
-        <li>Nghe click bằng tai nghe có dây (cắm 3.5 mm hoặc USB-C) để tiếng click không lọt vào micro. Tai nghe Bluetooth làm trễ thêm 150 đến 300 ms và hay dao động: tránh dùng khi chấm nhịp.</li>
-        <li>Không có tai nghe: để loa vừa đủ nghe, app sẽ tự bỏ tiếng click.</li>
-        <li>Đàn Takamine có pickup: dây cắm 6.3 mm qua sound card USB (USB-C) cho tiếng sạch nhất, gần như không lẫn tiếng phòng.</li>
-        <li>Dùng Chrome, đóng các app đang phát nhạc. Chọn đúng đường vào ở ⚙️ Cài đặt.</li>
-      </ul>
-    </details>
-    <ol class="small" id="chkSteps"><li>Giữ yên 2 giây để app nghe tiếng phòng.</li><li>Sau 4 click đếm, gảy một cú (chặn dây hoặc quạt xuống) đúng mỗi click, 12 click.</li></ol>
-    <div class="row"><button id="chkBtn" class="btn primary">▶ Bắt đầu kiểm tra</button><span id="chkState" class="small muted"></span></div>
-    <div id="chkMeter" class="lvl" hidden aria-hidden="true"><i id="chkLevel"></i><b id="chkFloor"></b></div>
-    <div id="chkInfo" class="small"></div>
-  </div>
-  <div class="card">
-    <h3>⏱ Hiệu chỉnh độ trễ</h3>
-    <p class="small muted">Loa và micro mỗi máy trễ khác nhau. Đo một lần cho mỗi đường vào (micro, dây cắm), app tự trừ khi chấm nhịp.</p>
-    <label class="check"><input type="radio" name="calMode" value="auto" checked> Tự động: để máy yên, app tự nghe tiếng click qua loa (không dùng tai nghe)</label>
-    <label class="check"><input type="radio" name="calMode" value="play"> Gảy theo: chặn dây, gảy đúng mỗi click (khi cắm dây pickup hoặc dùng tai nghe)</label>
-    <div class="row"><button id="calBtn" class="btn">▶ Đo 16 click</button><span id="calState" class="small muted"></span></div>
-    <p id="calInfo" class="small"></p>
-  </div>
   </div>
 </section>
 
@@ -248,7 +231,12 @@
     </div>
     <div class="row">
       <input id="q" type="search" placeholder="Tìm bài, điệu, ghi chú..." aria-label="Tìm">
-      <button id="addBtn" class="btn">＋ Thêm</button><button id="addFileBtn" class="btn" title="Guitar Pro, MusicXML, MIDI">📂 Mở file</button>
+      <button id="addBtn" class="btn">＋ Thêm</button>
+    </div>
+    <div id="learning"></div>
+    <details id="songTools" class="more"><summary>Lọc, sắp xếp, nhập bài <span id="count" class="small muted"></span></summary>
+    <div class="row">
+      <button id="addFileBtn" class="btn" title="Guitar Pro, MusicXML, MIDI">📂 Mở file</button>
       <label class="btn">📥 Nhập Excel<input id="xlsxFile" type="file" accept=".xlsx" hidden></label>
       <button id="tagBtn" class="btn">🏷 Gán điệu nhanh</button>
       <button id="aiTagBtn" class="btn">🦉 Cú xếp bài</button>
@@ -258,14 +246,15 @@
       <select id="fStyle" aria-label="Điệu"></select>
       <select id="fStatus" aria-label="Trạng thái"></select>
       <select id="fSort" aria-label="Sắp xếp"><option value="">Thứ tự trong file</option><option value="next">Cú gợi ý tập trước</option><option value="easy">Dễ đến khó</option><option value="hard">Khó đến dễ</option></select>
-      <span id="count" class="small muted"></span>
     </div>
+    </details>
     <div id="tagBox" class="card" hidden>
       <div class="row between"><h3>🏷 Bài chưa có điệu</h3><button id="tagClose" class="btn small">Xong</button></div>
       <p class="small muted">Chạm điệu cho từng bài. Có điệu thì Cú mới giao đúng bài luyện rải, quạt cho bài đó.</p>
       <div id="tagList"></div>
     </div>
     <div id="list" class="list"></div>
+    <button id="listMore" class="btn" hidden></button>
     <div id="empty" class="card center" hidden>
       <p><b>Sổ bài đang trống.</b></p>
       <p class="small muted">Vào Cài đặt → "Nạp lại sổ mẫu" để lấy lại các bài trong file của anh/chị, hoặc nhập file Excel bài hát và link bài học của anh/chị (mỗi sheet một điệu: Ballad, Slow rock, Bolero...; cột "Tạm ổn", "Có thể học"), hoặc thêm từng bài.</p>
@@ -274,31 +263,44 @@
   <div id="songView" hidden>
     <div class="row between">
       <button id="backBtn" class="btn small">← Sổ bài</button>
-      <button id="delBtn" class="btn small danger">🗑 Xoá</button>
     </div>
     <input id="sTitle" class="title-input" aria-label="Tên bài">
+    <details id="sMeta" class="more"><summary id="sMetaSum"></summary>
     <div class="row">
       <select id="sKind" aria-label="Loại"><option value="song">Bài hát</option><option value="lesson">Bài học</option></select>
       <select id="sStatus" aria-label="Trạng thái"></select>
     </div>
     <div id="sStyles" class="chips"></div>
-    <div id="stCard" class="card start-card" hidden>
+    <button id="delBtn" class="btn small danger">🗑 Xoá</button>
+    </details>
+      <div id="yt" class="yt" hidden>
+        <div id="ytBox" class="yt-box"></div>
+        <div class="row">
+          <span class="small">Tốc độ</span>
+          <button class="btn small" data-rate="0.5">0.5×</button><button class="btn small" data-rate="0.75">0.75×</button><button class="btn small on" data-rate="1">1×</button>
+          <button id="ptA" class="btn small">A</button><button id="ptB" class="btn small">B</button>
+          <label class="check"><input id="loopOn" type="checkbox"> Lặp A–B</label>
+          <span id="abInfo" class="small muted"></span>
+        </div>
+      </div>
+    <nav id="songTabs" class="seg" aria-label="Các phần của bài"><button data-pane="learn">🚀 Học bài</button><button data-pane="sheet">🎵 Lời</button><button data-pane="tab">🎼 Tab</button><button data-pane="more">🔗 Thêm</button></nav>
+    <div id="stCard" data-pane="learn" class="card start-card" hidden>
       <h3 id="stHead">🚀 Học bài này từ A đến Z</h3>
+      <div class="row"><button id="stGo" class="btn primary">🚀 Cú làm giúp các bước còn lại</button></div>
+      <p id="stNote" class="ai-note" hidden></p>
       <h4 class="st-part">1. Chuẩn bị bài <span class="small muted">(Cú làm giúp được)</span></h4>
       <div id="stSteps" class="st-steps"></div>
-      <p id="stNote" class="ai-note" hidden></p>
-      <div class="row"><button id="stGo" class="btn primary">🚀 Cú làm giúp các bước còn lại</button></div>
       <h4 id="sPlanHead" class="st-part">2. Tập bài</h4>
       <div id="sPlan" class="steps"></div>
     </div>
-    <div id="shapeCard" class="card" hidden>
+    <div id="shapeCard" data-pane="learn" class="card" hidden>
       <h3>🎙 Kiểm thế bấm của bài</h3>
       <div id="shList" class="chips"></div>
       <div class="row"><div id="shPic"></div><p id="shInfo" class="small muted" role="status"></p></div>
       <div class="row"><button id="shMic" class="btn small primary">🎙 Bắt đầu kiểm</button><button id="shHear" class="btn small">🔊 Nghe mẫu</button><button id="shClose" class="btn small">✕ Đóng</button></div>
       <p class="small muted">Đúng 2 lần thì qua thế sau. Micro nghe tên nốt, không thấy ngón tay; phòng ồn có thể báo sai.</p>
     </div>
-    <div id="alongCard" class="card" hidden>
+    <div id="alongCard" data-pane="learn" class="card" hidden>
       <div class="row between"><h3>🎼 Đệm theo bảng hợp âm</h3><button id="alongClose" class="btn small">Đóng</button></div>
       <p id="alongHow" class="small muted"></p>
       <div id="alongSecs" class="chips"></div>
@@ -312,7 +314,7 @@
       <p id="alongResult" class="result" aria-live="polite"></p>
       <div id="alongDetail" class="detail"></div>
     </div>
-    <div class="card">
+    <div class="card" data-pane="sheet">
       <div class="row between"><h3>🎵 Lời và hợp âm</h3><span class="row"><button id="pasteBtn" class="btn small">📋 Dán cả trang</button><button id="editSheet" class="btn small">✎ Sửa</button></span></div>
       <div id="pasteBox" class="paste-box" hidden>
         <p class="small muted">Mở trang hợp âm của bài, chọn tất cả (Ctrl+A), chép (Ctrl+C) rồi dán vào đây. App tự bỏ phần thừa của trang, tách lời và hợp âm (kiểu [Am] trong lời hay hợp âm nằm trên dòng lời), đọc tone, điệu, tempo nếu trang có ghi. Lời chỉ lưu trên máy này.</p>
@@ -332,22 +334,12 @@
       </div>
       <div id="sheet" class="sheet"></div>
     </div>
-    <div class="card">
+    <div class="card" data-pane="more">
       <h3>🔗 Link</h3>
       <div id="sLinks" class="links"></div>
       <div class="row"><input id="newLink" placeholder="Dán link YouTube, Facebook, hợp âm..." inputmode="url"><button id="addLink" class="btn small">Thêm</button></div>
-      <div id="yt" class="yt" hidden>
-        <div id="ytBox" class="yt-box"></div>
-        <div class="row">
-          <span class="small">Tốc độ</span>
-          <button class="btn small" data-rate="0.5">0.5×</button><button class="btn small" data-rate="0.75">0.75×</button><button class="btn small on" data-rate="1">1×</button>
-          <button id="ptA" class="btn small">A</button><button id="ptB" class="btn small">B</button>
-          <label class="check"><input id="loopOn" type="checkbox"> Lặp A–B</label>
-          <span id="abInfo" class="small muted"></span>
-        </div>
-      </div>
     </div>
-    <div class="card">
+    <div class="card" data-pane="tab">
       <div class="row between"><h3>🎼 Tab (intro, solo)</h3><span id="tabInfo" class="small muted"></span></div>
       <textarea id="sTab" rows="7" class="mono" placeholder="Dán tab 6 dòng (có thể thêm dòng [Câu 1] ghi chú, dòng hợp âm trên tab, Nhịp 2/4), ví dụ:&#10;e|-----0-----|&#10;B|---1---1---|&#10;G|-0-------0-|&#10;D|-----------|&#10;A|3----------|&#10;E|-----------|"></textarea>
       <div class="row">
@@ -414,7 +406,7 @@
       </div>
       </details>
     </div>
-    <details id="sMore" class="card more-card">
+    <details id="sMore" data-pane="more" class="card more-card">
       <summary><b>🦉 Cú phân tích, lộ trình chi tiết, ghi chú</b> <span class="small muted">(giọng, điệu, hợp âm khó, các bước tập)</span></summary>
     <div id="sInfoCard" class="card" hidden>
       <h3>🔎 Cú phân tích bài</h3>
@@ -479,6 +471,32 @@
     <p class="small muted">Đàn có pickup (như Takamine): cắm dây 6.35 qua sound card USB-C vào máy rồi chọn nó ở đây. Tiếng sạch hơn micro, không lẫn tiếng click.</p>
     <p id="inputNow" class="small"></p>
     <label class="field">Nốt La chuẩn (A4) <input id="a4" type="number" min="415" max="466" step="1" inputmode="numeric"> Hz</label>
+  </div>
+  <div class="card" id="chkCard">
+    <h3>🎙 Kiểm tra thu âm</h3>
+    <p class="small muted">Làm một lần cho mỗi cách thu (micro điện thoại, micro laptop, dây cắm pickup). App tự chọn cách nghe hợp với máy và đàn của bạn, đo luôn độ trễ, rồi dùng khi chấm mọi bài tập.</p>
+    <details class="small"><summary>Cách đặt máy để nghe rõ đàn mộc</summary>
+      <ul>
+        <li>Đặt điện thoại cách lỗ thoát âm 30 đến 50 cm, đầu có micro (cạnh dưới) hướng về đàn. Không cầm máy trên tay, không để sát thùng đàn.</li>
+        <li>Phòng yên: tắt quạt, điều hoà, TV. Ngồi xa cửa sổ mở.</li>
+        <li>Nghe click bằng tai nghe có dây (cắm 3.5 mm hoặc USB-C) để tiếng click không lọt vào micro. Tai nghe Bluetooth làm trễ thêm 150 đến 300 ms và hay dao động: tránh dùng khi chấm nhịp.</li>
+        <li>Không có tai nghe: để loa vừa đủ nghe, app sẽ tự bỏ tiếng click.</li>
+        <li>Đàn Takamine có pickup: dây cắm 6.3 mm qua sound card USB (USB-C) cho tiếng sạch nhất, gần như không lẫn tiếng phòng.</li>
+        <li>Dùng Chrome, đóng các app đang phát nhạc. Chọn đúng đường vào ở ô trên cùng.</li>
+      </ul>
+    </details>
+    <ol class="small" id="chkSteps"><li>Giữ yên 2 giây để app nghe tiếng phòng.</li><li>Sau 4 click đếm, gảy một cú (chặn dây hoặc quạt xuống) đúng mỗi click, 12 click.</li></ol>
+    <div class="row"><button id="chkBtn" class="btn primary">▶ Bắt đầu kiểm tra</button><span id="chkState" class="small muted"></span></div>
+    <div id="chkMeter" class="lvl" hidden aria-hidden="true"><i id="chkLevel"></i><b id="chkFloor"></b></div>
+    <div id="chkInfo" class="small"></div>
+  </div>
+  <div class="card">
+    <h3>⏱ Hiệu chỉnh độ trễ</h3>
+    <p class="small muted">Loa và micro mỗi máy trễ khác nhau. Đo một lần cho mỗi đường vào (micro, dây cắm), app tự trừ khi chấm nhịp.</p>
+    <label class="check"><input type="radio" name="calMode" value="auto" checked> Tự động: để máy yên, app tự nghe tiếng click qua loa (không dùng tai nghe)</label>
+    <label class="check"><input type="radio" name="calMode" value="play"> Gảy theo: chặn dây, gảy đúng mỗi click (khi cắm dây pickup hoặc dùng tai nghe)</label>
+    <div class="row"><button id="calBtn" class="btn">▶ Đo 16 click</button><span id="calState" class="small muted"></span></div>
+    <p id="calInfo" class="small"></p>
   </div>
   <div class="card" id="ownCard">
     <h3>🎸 Tiếng đàn của tôi</h3>

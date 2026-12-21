@@ -756,6 +756,52 @@ test("0.23: the notes heard are written again at another tempo without recording
   await page.eval(G("DB.items = DB.items.filter(i => i.title !== 'Bài 0.23'); save(); Songs.back(); 1"));
 });
 
+test("0.24: five places, one part at a time: phone tab bar, the next step after a take, the session bar, a song in panes", { skip, timeout: 60000 }, async () => {
+  const shown = id => page.eval(G(`(() => { const r = document.getElementById(${JSON.stringify(id)}).getClientRects(); return r.length > 0 && r[0].height > 0; })()`));
+  await page.eval(G("DB.prog.placed = DB.prog.placed || 1; Tabs.show('today'); 1"));
+  assert.equal(await page.eval(G("document.querySelectorAll('#tabs button').length")), 5);
+  /* the big button opens the first thing on Cú's list */
+  assert.equal(await page.eval(G("document.getElementById('tNextTitle').textContent === document.querySelector('#tPlan .plan-row b').textContent.replace(/^1\\. /, '')")), true);
+  /* tools share a tab; the last one is remembered; Lên dây is one tap from anywhere */
+  await page.eval(G("document.querySelector('#tabs [data-tab=tools]').click(); document.querySelector('#toolTabs [data-tool=metro]').click(); document.querySelector('#tabs [data-tab=today]').click(); document.querySelector('#tabs [data-tab=tools]').click(); 1"));
+  assert.equal(await page.eval(G("Tabs.current()")), "metro");
+  await page.eval(G("document.getElementById('quickTune').click(); 1")); assert.equal(await page.eval(G("Tabs.current()")), "tuner");
+  /* practice shows one kind at a time */
+  await page.eval(G("Practice.openLevel('ballad', 1); 1"));
+  assert.deepEqual([await shown("pCard"), await shown("vCard"), await shown("chCard")], [true, false, false]);
+  await page.eval(G("document.querySelector('#pSeg [data-seg=vary]').click(); 1"));
+  assert.deepEqual([await shown("pCard"), await shown("vCard")], [false, true]);
+  /* a poor take offers a slower tempo, a good one the next thing */
+  await page.eval(G("Practice.openLevel('valse', 1); Runner.inject = plan => plan.expected.filter((e, i) => i % 2).map(e => e.t); document.getElementById('pGo').click(); 1"));
+  await until(G("/Chậm lại/.test(document.getElementById('pNext').textContent)"));
+  const slow = await page.eval(G("+document.getElementById('pBpm').textContent"));
+  await page.eval(G("Runner.inject = plan => plan.expected.map(e => e.t); document.querySelector('#pNext .btn').click(); 1"));
+  await until(G("/Lên \\d+ BPM/.test(document.getElementById('pNext').textContent)"));
+  assert.equal(await page.eval(G("+document.getElementById('pBpm').textContent")), slow - 10);
+  /* hands on the guitar: a failed take starts again by itself; unticking stops it */
+  await page.eval(G("document.getElementById('pAuto').checked = true; window.__runs = 0; Runner.inject = plan => { window.__runs++; return []; }; Practice.go(); 1"));
+  await until(G("window.__runs === 2"), 12000);
+  await page.eval(G("document.getElementById('pAuto').checked = false; document.getElementById('pAuto').onchange(); 1"));
+  assert.match(await page.eval(G("document.getElementById('pGo').textContent")), /Bắt đầu/);
+  /* the session bar goes along to the next step's screen */
+  await page.eval(G("Runner.inject = null; Tabs.show('today'); document.getElementById('sessBtn').click(); document.getElementById('sessBarNext').click(); 1"));
+  assert.equal(await page.eval(G("Tabs.current()")), "luyen");
+  assert.match(await page.eval(G("document.getElementById('sessBarText').textContent")), /Bước 2\/5/);
+  await page.size(390, 844, true); await snap("gt50-dien-thoai-luyen");
+  /* on a phone the tab bar is at the bottom and clear of the hub's home button */
+  const bar = JSON.parse(await page.eval(G("(() => { const b = document.querySelector('#tabs button').getBoundingClientRect(), n = document.getElementById('tabs').getBoundingClientRect(); return JSON.stringify({ left: b.left, bottom: Math.round(innerHeight - n.bottom), wide: document.documentElement.scrollWidth <= innerWidth }); })()")));
+  assert.ok(bar.left >= 68 && bar.bottom === 0 && bar.wide, JSON.stringify(bar));
+  await page.eval(G("Tabs.show('today'); document.getElementById('sessEnd').click(); 1"));
+  assert.equal(await page.eval(G("document.getElementById('sessBar').hidden")), true);
+  /* a song: its path first; going to the tab or the pasted sheet opens that part */
+  await page.eval(G("Tabs.show('songs'); Songs.open(DB.items.find(i => i.kind === 'song').id); 1"));
+  assert.deepEqual([await shown("stCard"), await shown("sheet"), await shown("sTab")], [true, false, false]);
+  await page.eval(G("Songs.openPaste(); 1")); assert.equal(await shown("pasteText"), true);
+  await page.eval(G("reveal('recGen'); 1")); assert.deepEqual([await shown("recGo"), await shown("stCard")], [true, false]);
+  await snap("gt51-dien-thoai-bai");
+  await page.eval(G("Songs.back(); 1")); await page.size(1280, 800);
+});
+
 test("0.22: 🎸 tiếng đàn của tôi: the A string heard from the microphone is kept and plays the notes near it; a wrong string is refused", { skip, timeout: 60000 }, async () => {
   await page.eval(G("Tabs.show('setup'); 1"));
   assert.equal(await page.eval(G("document.querySelectorAll('#ownStrings button').length")), 6);
