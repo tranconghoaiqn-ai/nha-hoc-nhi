@@ -11,6 +11,15 @@ https://<tài-khoản>.github.io/vuong-quoc-co-nhi/    Cờ Nhí (từ 1.4.2)
 https://<tài-khoản>.github.io/kana-nhi/             Kana Nhí (từ 0.2.1)
 ```
 
+## Bản 0.36.0: Guitar AI Tutor 0.23.0, tab giữ dấu lặng, kiểm thế bấm bằng micro
+
+- Sửa lỗi: tab do Cú soạn, chép từ file Guitar Pro hay sao chép dạng chữ bị mất dấu lặng, nên quạt và rải bị dồn nhịp khi nghe và khi chấm. Tab có dấu lặng nay kèm một dòng đếm `1 & 2 & 3 & 4 &` phía trên khuông (`core/tabscore.js`). Tab không có dòng đếm vẫn đọc như cũ. Bài tập Cú soạn trước đây được viết lại đúng nhịp khi mở bài, trừ tab người học đã sửa.
+- Bài tập trọn bài: mỗi hợp âm dài theo lời (ước lượng), hoặc chọn 1 hay 2 ô nhịp. Lựa chọn lưu theo bài và dùng chung với "Đệm theo bảng".
+- "🎙 Kiểm thế bấm" ở phần Tập bài: quạt từng thế của bài (tính cả capo và cách lên dây), app báo nốt chưa kêu hoặc nốt lạ (`shape-ui.js`, `GPoly.check`).
+- Chép intro: tự dò tempo từ các nốt nghe được (`GTranscribe.tempo`). Gõ tempo khác thì tab tự viết lại, không cần thu lại.
+- Lần đầu chấm bằng một micro chưa đo: tự đo độ trễ bằng 8 tiếng click, chỉ giữ kết quả khi đều.
+- Các bản hợp âm khác của bài hiện tên trang thay cho "Bản khác 1, 2, 3".
+
 ## Bản 0.35.0: Guitar AI Tutor 0.22.0, chép intro gốc từ bản thu, tiếng đàn của chính mình
 
 - Sổ bài → trang bài → "🦉 Cú làm tab": mục mới "🎙 Chép intro gốc từ bản thu". Bật video của bài ở đoạn intro (app không tải gì từ YouTube, micro nghe loa như khi đo tempo) hoặc chọn một tệp ghi âm, Cú nghe các nốt ngay trên máy bằng Basic Pitch (Spotify, Apache 2.0, tải lần đầu khoảng 2 MB rồi giữ để dùng không mạng) và chép thành tab theo tempo của bài, mỗi phách chia 4 (đủ cho nốt móc kép): tối đa 3 nốt cùng lúc (giai điệu trên, bass dưới), mỗi nốt đặt ở chỗ gần tay nhất trên cần đàn. Tab chép được nghe, chơi và chấm như tab thường, sửa nốt sai ở ✏️ Soạn tab; "↶ Lấy lại tab cũ" để bỏ. Ghi rõ là máy chép theo tai, có thể sai vài nốt.

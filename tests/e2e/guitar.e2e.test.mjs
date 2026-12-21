@@ -722,6 +722,40 @@ test("0.22: 🎙 chép intro từ bản thu: Basic Pitch (loaded on first use) h
   await page.eval(G("DB.items = DB.items.filter(i => i.title !== 'Intro thử'); save(); Songs.back(); 1"));
 });
 
+test("0.23: the notes heard are written again at another tempo without recording; the shapes of the song are ticked by strums; an old arrangement gets its rests back", { skip, timeout: 60000 }, async () => {
+  await page.eval(G(`(() => { const it = GSongbook.item({ title: "Bài 0.23" }); it.kind = "song"; it.styles = ["Rumba"]; it.capo = 0; it.sheet = "Phiên khúc:\\n[Am]Hôm nay [Dm]em đi [E7]qua phố [Am]cũ"; DB.items.unshift(it); save(); Tabs.show('songs'); Songs.open(it.id);
+    const b = 60 / 90 / 2, notes = [0,1,2,3,4,6,7,8,9,10,12,14,15,16].map((p, i) => ({ startTimeSeconds: 0.2 + p * b, durationSeconds: 0.2, pitchMidi: 57 + (i * 5) % 12, amplitude: 0.8 }));
+    window.__n = notes; RecUi.write(it, notes); return 1; })()`));
+  assert.ok(await page.eval(G("Math.abs(Songs.cur.tabRec.bpm - 90) <= 1")), await page.eval(G("document.getElementById('recInfo').textContent")));
+  assert.match(await page.eval(G("document.getElementById('recInfo').textContent")), /tự dò/);
+  await page.eval(G("document.getElementById('recBpm').value = 45; RecUi.write(Songs.cur, window.__n); 1"));
+  assert.equal(await page.eval(G("Songs.cur.tabBpm")), 45);
+  /* shapes */
+  await page.eval(G("[...document.querySelectorAll('#sPlan button')].find(b => /Kiểm thế bấm/.test(b.textContent)).click(); 1"));
+  assert.deepEqual(JSON.parse(await page.eval(G("JSON.stringify(ShapeUi.list)"))), ["Am", "Dm", "E7"]);
+  await page.eval(G("ShapeUi.take({ ok: false, missing: [{ pc: 0, strings: [2] }], extra: [11] }); 1"));
+  assert.match(await page.eval(G("document.getElementById('shInfo').textContent")), /nốt C \(dây 2\).*nốt lạ B/);
+  await new Promise(r => setTimeout(r, 300));
+  await snap("gt27-kiem-the-bam");
+  await page.eval(G("for (let i = 0; i < 6; i++) ShapeUi.take({ ok: true, missing: [], extra: [] }); 1"));
+  assert.match(await page.eval(G("document.getElementById('shInfo').textContent")), /cả 3 thế bấm/);
+  assert.equal(await page.eval(G("Songs.cur.plan.hard")), true);
+  /* the microphone opens and closes with the card */
+  await page.eval(G("window.__s = 0; document.getElementById('shMic').click(); 1"));
+  await until(G("ShapeUi.running"));
+  await page.eval(G("document.getElementById('shClose').click(); 1"));
+  assert.equal(await page.eval(G("ShapeUi.running")), false);
+  /* an arrangement from before 0.23 (no v): written again with its rests when the song opens */
+  await page.eval(G("(() => { const i = Songs.cur; i.tab = 'x'.repeat(20); i.tabArr = { style: 'Rumba', kind: 'strum', bars: 1, sections: 1, n: 20, at: 5 }; Songs.open(i.id); return 1; })()"));
+  assert.equal(await page.eval(G("Songs.cur.tabArr.v")), 2);
+  assert.equal(await page.eval(G("(() => { const s = GTabScore.parse(Songs.cur.tab, { sub: Songs.cur.tabSub }); return s.cols % (s.meter * s.sub); })()")), 0);
+  await page.eval(G("document.getElementById('tpStage').scrollIntoView(); 1"));
+  await new Promise(r => setTimeout(r, 300)); await snap("gt28-dau-lang");
+  /* the first measuring of the delay: a steady row counts, a scattered or short one does not */
+  assert.deepEqual(JSON.parse(await page.eval(G("JSON.stringify([[{ ok: true, n: 8, latency: 60, spread: 2 }, 8], [{ ok: true, n: 8, latency: 60, spread: 40 }, 8], [{ ok: false, n: 2 }, 2], [{ ok: true, n: 8, latency: 60, spread: 2 }, 20]].map(a => Calib.firstOk(...a)))"))), [true, false, false, false]);
+  await page.eval(G("DB.items = DB.items.filter(i => i.title !== 'Bài 0.23'); save(); Songs.back(); 1"));
+});
+
 test("0.22: 🎸 tiếng đàn của tôi: the A string heard from the microphone is kept and plays the notes near it; a wrong string is refused", { skip, timeout: 60000 }, async () => {
   await page.eval(G("Tabs.show('setup'); 1"));
   assert.equal(await page.eval(G("document.querySelectorAll('#ownStrings button').length")), 6);

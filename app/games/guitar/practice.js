@@ -40,6 +40,8 @@ const Runner = (() => {
     if (!GAudio.worklet) { toast("Trình duyệt này không chấm được (thiếu AudioWorklet)."); return null; }
     if (Metro.on) Metro.stop();
     busy = true; stopFlag = false;
+    try { await Calib.first(); } catch (e) {}
+    if (stopFlag) { busy = false; return null; }
     const c = GAudio.context(), t0 = c.currentTime + 0.6, vol = Math.min(DB.set.metro.vol, 0.45);
     for (const k of plan.clicks) GAudio.click(t0 + k.t, k.accent ? 2 : 1, k.count ? DB.set.metro.vol : vol);
     const frames = [], off = GAudio.onFrames(f => frames.push(...f)), raw = [];

@@ -82,6 +82,27 @@ const GPoly = (() => {
     return best;
   }
 
+  /* one strum against the shape the learner should hold: notes = [{string, midi}]. ok when every note name of the
+     shape is heard and nothing else is about as loud. missing = [{pc, strings}], extra = [pc]. It hears note names,
+     not fingers: a string that only doubles another one's note cannot be told apart. */
+  function check(buf, sr, notes, { a4 = 440 } = {}) {
+    if (!notes || !notes.length) return null;
+    const p = prep(buf, sr), ref = a4 / 440, lo = Math.min(...notes.map(n => n.midi)), e = [];
+    for (let m = 40; m <= 88; m++) e.push(mag(p, hz(m) * ref));
+    const want = new Map(); notes.forEach(n => { const pc = n.midi % 12; if (!want.has(pc)) want.set(pc, []); want.get(pc).push(n); });
+    /* a note of the shape: its own pitch, heard before any harmonic is taken away; the rest: a pitch that is an
+       overtone of a string of the shape must be over twice as loud as that string to count as a strange note */
+    const top = Math.max(...notes.map(n => e[n.midi - 40] || 0), 1e-12), missing = [], extra = [];
+    for (const [pc, ns] of want) if (Math.max(...ns.map(n => e[n.midi - 40] || 0)) < top * 0.1) missing.push({ pc, strings: ns.map(n => n.string) });
+    const odd = new Array(12).fill(0);
+    for (let m = Math.max(40, lo - 7); m <= 72; m++) if (!want.has(m % 12)) {
+      const from = notes.filter(n => [12, 19, 24, 28, 31, 34].includes(m - n.midi)).map(n => e[n.midi - 40]);
+      if (!from.length || e[m - 40] > 2.2 * Math.max(...from)) odd[m % 12] = Math.max(odd[m % 12], e[m - 40]);
+    }
+    odd.forEach((v, pc) => { if (v > top * 0.4) extra.push(pc); });
+    return { ok: !missing.length && !extra.length, missing, extra };
+  }
+
   /* ---------- strum direction ---------- */
   /* a down strum starts on the low strings, an up strum on the high ones: the pitch centre of the sound (over the
      semitones E2-E5) is lower at the first moments of a down strum than once all strings ring, higher for an up
@@ -112,7 +133,7 @@ const GPoly = (() => {
     return { dir: d > 1.5 ? "down" : d < -1.5 ? "up" : null, semis: Math.round(d * 10) / 10 };
   }
 
-  const api = { NAMES, hz, strings, chroma, chord, strum, mag, prep };
+  const api = { NAMES, hz, strings, chroma, chord, check, strum, mag, prep };
   if (typeof module !== "undefined") module.exports = api;
   return api;
 })();

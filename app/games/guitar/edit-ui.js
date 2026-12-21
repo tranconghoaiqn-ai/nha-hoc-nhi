@@ -4,7 +4,7 @@
    undo/redo, checks a learner can act on, listen from the cursor, save into the song, try it with grading, lock a
    version, export to Guitar Pro (.gp), MIDI, or the printable score (staff + tab, alphaTab) for print / PDF.
 
-   The song keeps the editor's doc next to the text (item.tabDoc) because the tab text has no way to write rests;
+   The song keeps the editor's doc next to the text (item.tabDoc) (older tab texts could not write rests);
    the player reads the doc while the text is unchanged. A draft is kept while editing (item.tabDraft). */
 const EditUi = (() => {
   const E = GTabEdit, MAXV = 10, FRETS = 15;

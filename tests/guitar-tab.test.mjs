@@ -46,9 +46,9 @@ test("0.12: toText and parse agree (round trip)", () => {
   const txt = T.toText(cols, { meter: 4, sub: 2, sections: [{ name: "Câu 1", note: "thử", col: 0 }], chords: [{ name: "Am", col: 0 }, { name: "E", col: 4 }] });
   const sc = T.parse(txt);
   assert.equal(sc.meter, 4); assert.equal(sc.notes.length, 5);
-  assert.deepEqual(sc.notes.map(n => [n.col, n.string, n.fret]), [[0, 5, 0], [1, 3, 2], [2, 3, 4], [3, 1, 12], [3, 6, 0]]);
+  assert.deepEqual(sc.notes.map(n => [n.col, n.string, n.fret]), [[0, 5, 0], [1, 3, 2], [2, 3, 4], [4, 1, 12], [4, 6, 0]]);
   assert.equal(sc.notes[2].tech, "h"); assert.equal(sc.notes[3].vib, true);
-  assert.deepEqual(sc.chords.map(c => [c.name, c.col]), [["Am", 0], ["E", 3]]);
+  assert.deepEqual(sc.chords.map(c => [c.name, c.col]), [["Am", 0], ["E", 4]]);
   assert.equal(sc.sections[0].note, "thử");
 });
 

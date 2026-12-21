@@ -9,7 +9,10 @@
      Am          Em                a line of chord names right above a block: each chord starts at that column
      e|--0--5-/7--|                tab: h = hammer-on, p = pull-off, / \ s = slide, b = bend (7b9), ~ = vibrato,
                                    x = muted note
-   Each column that holds a note is one step of 1/sub beat (as the app always read tabs). No DOM. */
+     1 & 2 & 3 & 4 &               a count line right above a block: one mark for every step, so empty steps (rests,
+                                   notes held on) keep their time. toText writes it when a tab has any
+   Without a count line, each column that holds a note is one step of 1/sub beat (as the app always read tabs).
+   No DOM. */
 const GTabScore = (() => {
   const OPEN = { 1: 64, 2: 59, 3: 55, 4: 50, 5: 45, 6: 40 };
   const SOLF = ["Đô", "Đô#", "Rê", "Rê#", "Mi", "Fa", "Fa#", "Sol", "Sol#", "La", "La#", "Si"];
@@ -17,6 +20,7 @@ const GTabScore = (() => {
   const prefixLen = l => (l.match(/^\s*[a-zA-Z]?\s*\|?/) || [""])[0].length;
   const CHORD = /^[A-G][#b]?(m|maj|min|dim|aug|sus|add)?\d{0,2}(sus\d|add\d|maj\d)?(\/[A-G][#b]?)?$/;
   const SECTION = /^\s*\[([^\]]{1,30})\]\s*(.*)$/;
+  const COUNT = /^\s*\d(\s+[\d&.])*\s*$/;
   const name = midi => SOLF[((midi % 12) + 12) % 12];
   /* "Lên dây: D A D G B E" (low string first): each open string is the nearest pitch of that name to standard tuning */
   const PC = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
@@ -55,9 +59,16 @@ const GTabScore = (() => {
       while (k < lines.length && rows.length < 6 && isTabLine(lines[k])) rows.push(lines[k++]);
       if (rows.length < 6) { i = k - 1; continue; }
       /* a chord line right above the block (blank lines allowed between) */
-      let up = i - 1; while (up >= 0 && !lines[up].trim()) up--;
+      let up = i - 1, marks = null;
+      const above = () => { while (up >= 0 && !lines[up].trim()) up--; };
+      above();
+      if (up >= 0 && COUNT.test(lines[up])) {
+        const p = prefixLen(rows[0]); marks = [];
+        for (let x = 0; x < lines[up].length; x++) if (lines[up][x] !== " ") marks.push(x - p);
+        up--; above();
+      }
       const chordLine = up >= 0 && lines[up].trim() && lines[up].trim().split(/\s+/).every(t => CHORD.test(t)) ? lines[up] : null;
-      const block = readBlock(rows);
+      const block = readBlock(rows, marks);
       block.notes.forEach(n => { n.col += col0; notes.push(n); });
       if (chordLine) {
         const p = prefixLen(rows[0]), re = /\S+/g; let mm;
@@ -72,7 +83,7 @@ const GTabScore = (() => {
   }
 
   /* six rows of one block -> notes with their column index inside the block (xs = character positions of columns) */
-  function readBlock(rows) {
+  function readBlock(rows, marks = null) {
     const strip = rows.map(r => r.slice(prefixLen(r)));
     const raw = [];
     strip.forEach((r, si) => {
@@ -94,9 +105,11 @@ const GTabScore = (() => {
         raw.push(n); last = n; x += len - 1;
       }
     });
-    const xs = [...new Set(raw.map(n => n.x))].sort((a, b) => a - b);
+    const xs = marks || [...new Set(raw.map(n => n.x))].sort((a, b) => a - b);
+    /* with a count line a note belongs to the last mark at or before it (h3 stands one place later than 3) */
+    const colOf = x => { if (!marks) return xs.indexOf(x); let k = 0; while (k + 1 < xs.length && xs[k + 1] <= x) k++; return k; };
     const notes = raw.map(n => {
-      const o = { col: xs.indexOf(n.x), string: n.string, fret: n.fret, pick: n.pick };
+      const o = { col: colOf(n.x), string: n.string, fret: n.fret, pick: n.pick };
       if (n.dead) o.dead = true;
       if (n.tech) o.tech = n.tech;
       if (n.bendTo != null) o.bend = n.bendTo - n.fret;
@@ -178,19 +191,22 @@ const GTabScore = (() => {
     if (capo) out.push("Capo " + capo);
     out.push("");
     const lineCols = per * 2; /* two bars per line */
+    const rests = cols.some(c => !c.length), mark = k => k % sub === 0 ? String(k / sub + 1) : k % sub === sub / 2 ? "&" : ".";
     for (let start = 0; start < cols.length; start += lineCols) {
       const part = cols.slice(start, start + lineCols);
       sections.filter(s => s.col >= start && s.col < start + lineCols).forEach(s => out.push("[" + s.name + "]" + (s.note ? " " + s.note : "")));
       const widths = part.map(c => Math.max(1, ...c.map(n => cell(n).length)) + 1);
       const rows = [1, 2, 3, 4, 5, 6].map(s => "eBGDAE"[s - 1] + "|");
-      let chordLine = "  ";
+      let chordLine = "  ", countLine = "  ";
       part.forEach((c, k) => {
-        if ((start + k) % per === 0 && k) rows.forEach((r, i) => { rows[i] += "|"; }), chordLine += " ";
+        if ((start + k) % per === 0 && k) rows.forEach((r, i) => { rows[i] += "|"; }), chordLine += " ", countLine += " ";
+        countLine += " " + mark((start + k) % per).padEnd(widths[k], " ");
         const ch = chords.find(x => x.col === start + k);
         chordLine += (ch ? ch.name : "").padEnd(widths[k] + 1, " ");
         for (let s = 1; s <= 6; s++) { const n = c.find(x => x.string === s); rows[s - 1] += "-" + (n ? cell(n) : "").padEnd(widths[k], "-"); }
       });
       if (chordLine.trim()) out.push(chordLine.replace(/\s+$/, ""));
+      if (rests) out.push(countLine.replace(/\s+$/, ""));
       rows.forEach(r => out.push(r + "-|"));
       out.push("");
     }

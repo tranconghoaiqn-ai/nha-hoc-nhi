@@ -8,7 +8,7 @@ const RecUi = (() => {
   const VENDOR = new URL("../../vendor/basic-pitch/", location.href).href;
   const SR = 22050, MAXS = 30;
   const cur = () => Songs.cur;
-  let libP = null, model = null, busy = false;
+  let libP = null, model = null, busy = false, kept = null; /* kept: the notes last heard, to write them again at another tempo */
 
   function lib() {
     if (window.BasicPitchLib) return Promise.resolve(window.BasicPitchLib);
@@ -46,17 +46,28 @@ const RecUi = (() => {
     const r = GTranscribe.toTab(notes, { bpm, meter, sub: 4, maxBars: 8 });
     if (!r.n) return r;
     if (item.tab && item.tab.trim() && !item.tabGen && !item.tabRec) item.tabPrev = item.tab;
-    item.tab = r.text; item.tabSub = 4; item.tabBpm = bpm;
+    item.tab = r.text; item.tabSub = 4; item.tabBpm = Math.round(bpm);
     item.tabDoc = { doc: r.doc, text: r.text };
-    item.tabRec = { n: r.n, bars: r.bars, bpm, at: Date.now() };
+    item.tabRec = { n: r.n, bars: r.bars, bpm: Math.round(bpm), at: Date.now() };
     delete item.tabGen; delete item.tabArr;
     save(); if (Songs.cur === item) { TabUi.open(); Songs.drawPlan(); }
     return r;
   }
-  function said(r, bpm) {
+  /* the tempo typed, else the one heard in the notes, else the song's */
+  function tempoOf(item, notes) {
+    const typed = +$("recBpm").value; if (typed >= 40 && typed <= 200) return { bpm: typed, from: "typed" };
+    const h = GTranscribe.tempo(notes, { near: bpmOf(item) });
+    return h ? { bpm: h, from: "heard" } : { bpm: bpmOf(item), from: "song" };
+  }
+  function write(item, notes) {
+    const t = tempoOf(item, notes), r = apply(item, notes, t.bpm);
+    info(said(r, Math.round(t.bpm), t.from)); draw();
+    return r;
+  }
+  function said(r, bpm, from) {
     if (!r.n) return "Chưa nghe ra nốt đàn nào rõ. Tăng loa, để máy gần loa hơn, chọn đoạn chỉ có tiếng đàn (ít tiếng hát, trống), rồi thử lại.";
-    return "🦉 Đã chép " + r.n + " nốt thành " + r.bars + " ô nhịp ở " + bpm + " BPM (máy nghe được " + r.heard + " nốt, bỏ " + (r.heard - r.kept) + " nốt quá nhỏ hoặc ngoài tầm đàn" + (r.dropped ? ", " + r.dropped + " nốt không bấm cùng lúc được" : "") +
-      "). Đây là máy chép theo tai, chưa chắc đúng hết: bấm ▶ nghe ở trình chơi tab, so với bản gốc; nốt sai thì sửa ở ✏️ Soạn tab. Tempo sai thì nốt lệch ô: sửa ô Tempo rồi chép lại.";
+    return "🦉 Đã chép " + r.n + " nốt thành " + r.bars + " ô nhịp ở " + bpm + " BPM" + (from === "heard" ? " (tempo Cú tự dò từ bản thu)" : from === "song" ? " (chưa dò được tempo, tạm lấy tempo của bài)" : "") + " (máy nghe được " + r.heard + " nốt, bỏ " + (r.heard - r.kept) + " nốt quá nhỏ hoặc ngoài tầm đàn" + (r.dropped ? ", " + r.dropped + " nốt không bấm cùng lúc được" : "") +
+      "). Đây là máy chép theo tai, chưa chắc đúng hết: bấm ▶ nghe ở trình chơi tab, so với bản gốc; nốt sai thì sửa ở ✏️ Soạn tab. Tempo sai thì nốt lệch ô: gõ tempo đúng vào ô Tempo, tab tự viết lại, không cần thu lại.";
   }
   async function run(item, getSamples) {
     if (busy || !item) return null;
@@ -64,13 +75,11 @@ const RecUi = (() => {
     try {
       const samples = await getSamples(); if (!samples) return null;
       info("🦉 Đang tải bộ nghe nốt (lần đầu khoảng 2 MB)...");
-      const bpm = bpmOf(item);
       let notes;
       try { notes = await hear(samples, p => info("🦉 Đang nghe nốt... " + Math.round(p * 100) + "%")); }
       catch (e) { info(e && e.message === "lib" ? "Không tải được bộ nghe nốt (cần mạng lần đầu)." : "Bộ nghe nốt bị lỗi trên trình duyệt này: " + ((e && e.message) || e)); return null; }
-      const r = apply(item, notes, bpm);
-      info(said(r, bpm)); draw();
-      return r;
+      kept = { id: item.id, notes };
+      return write(item, notes);
     } finally { busy = false; $("recGo").disabled = false; }
   }
 
@@ -91,11 +100,11 @@ const RecUi = (() => {
 
   function draw() {
     const item = cur(); if (!item) return;
-    if (!$("recBpm").value) $("recBpm").value = bpmOf(item);
     $("recUndo").hidden = !(item.tabRec && item.tabPrev);
   }
   function open() { if (!busy) info(""); $("recBpm").value = ""; draw(); }
   $("recGo").onclick = () => { const item = cur(); run(item, () => record(+$("recSecs").value || 15)); };
+  $("recBpm").onchange = () => { const i = cur(); if (i && !busy && kept && kept.id === i.id && i.tabRec) write(i, kept.notes); };
   $("recFile").onchange = e => {
     const f = e.target.files && e.target.files[0]; e.target.value = ""; if (!f) return;
     run(cur(), async () => { info("🦉 Đang đọc tệp " + f.name + "..."); try { return await decode(await f.arrayBuffer()); } catch (er) { info("Không đọc được tệp này (thử mp3, m4a, wav)."); return null; } });
@@ -105,5 +114,5 @@ const RecUi = (() => {
     i.tab = i.tabPrev; delete i.tabPrev; delete i.tabRec; delete i.tabDoc; save(); TabUi.open(); draw(); info("Đã lấy lại tab cũ.");
   };
   $("sTab").addEventListener("input", () => { const i = cur(); if (i && i.tabRec) { delete i.tabRec; save(); draw(); } });
-  return { open, draw, hear, apply, decode, run, get busy() { return busy; } };
+  return { open, draw, hear, apply, write, decode, run, get busy() { return busy; } };
 })();

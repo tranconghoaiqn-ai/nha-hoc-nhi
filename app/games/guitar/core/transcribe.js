@@ -33,6 +33,24 @@ const GTranscribe = (() => {
       .sort((a, b) => a.startTimeSeconds - b.startTimeSeconds);
   }
 
+  /* the tempo of the notes heard: for every tempo, how well the starts sit on its eighths, beats and sixteenths
+     together; a tempo and its double fit alike, so the one nearer to what the song should be (`near`) is taken.
+     null when there are too few notes or no grid fits clearly. */
+  function tempo(notes, { near = 80 } = {}) {
+    const kept = clean(notes), on = [];
+    for (const n of kept) { const p = on[on.length - 1]; if (p && n.startTimeSeconds - p.t < 0.05) p.a = Math.max(p.a, n.amplitude || 0); else on.push({ t: n.startTimeSeconds, a: n.amplitude || 0 }); }
+    if (on.length < 8 || on[on.length - 1].t - on[0].t < 4) return null;
+    const sum = on.reduce((a, o) => a + o.a, 0);
+    const fit = step => { let x = 0, y = 0; for (const o of on) { const w = 2 * Math.PI * o.t / step; x += o.a * Math.cos(w); y += o.a * Math.sin(w); } return Math.hypot(x, y) / sum; };
+    let best = null;
+    for (let bpm = 45; bpm <= 170; bpm += 0.25) {
+      const b = 60 / bpm, grid = fit(b / 2), oct = Math.log2(bpm / near);
+      const s = (grid + 0.5 * fit(b) + 0.3 * fit(b / 4)) * Math.exp(-oct * oct * 1.2);
+      if (!best || s > best.s) best = { s, bpm, grid: Math.max(grid, fit(b / 4)) };
+    }
+    return best.grid >= 0.6 ? best.bpm : null;
+  }
+
   /* notes -> columns of midi numbers on a grid of 1/sub beat from the first note; at most `poly` notes a column */
   function quantize(notes, bpm, { sub = 4, poly = 3, maxBars = 8, meter = 4 } = {}) {
     if (!notes.length) return [];
@@ -95,12 +113,12 @@ const GTranscribe = (() => {
     const p = place(q);
     const n = p.cols.reduce((a, c) => a + c.length, 0);
     const text = n ? TS.toText(p.cols, { meter, sub }) : "";
-    /* the text has no rests: the editor's doc (item.tabDoc) keeps the timing, the player reads it */
+    /* the editor's doc (item.tabDoc) next to the text, as the editor saves it */
     const doc = { meter, sub, cols: p.cols, sections: [], chords: [], open: Object.assign({}, OPEN), capo: 0 };
     return { text, doc, n, bars: q.length / per, heard: (notes || []).length, kept: kept.length, dropped: p.dropped, cols: p.cols };
   }
 
-  const api = { clean, quantize, place, toTab, spots };
+  const api = { clean, tempo, quantize, place, toTab, spots };
   if (typeof module !== "undefined") module.exports = api;
   return api;
 })();

@@ -145,8 +145,27 @@ const Calib = (() => {
       (res.spread <= 30 ? "✓ Đủ chính xác để chấm nhịp (dưới 30 ms)." : "✗ Còn dao động hơn 30 ms: đo lại ở nơi yên tĩnh, hoặc thử dây cắm pickup.");
     return res;
   }
+  /* the first graded take on a microphone never measured: 8 quick clicks from the speaker, once per input. Kept only
+     when nearly all are heard at a steady distance (headphones or a noisy room give nothing usable). */
+  async function first() {
+    const k = Mic.latKey(), asked = DB.set.latAsked = DB.set.latAsked || {};
+    if (busy || Mic.latency() != null || asked[k] || !Mic.inputIsMic() || !GAudio.worklet) return null;
+    asked[k] = Date.now(); save(); busy = true;
+    toast("Lần đầu chấm bằng micro này: Cú đo độ trễ khoảng 4 giây. Để im đàn, mở loa, nghe 8 tiếng click.");
+    const c = GAudio.context(), t0 = c.currentTime + 1.2, per = 0.35, clicks = [], frames = [];
+    for (let i = 0; i < 8; i++) { clicks.push(t0 + i * per); GAudio.click(t0 + i * per, i % 4 ? 1 : 2, 1); }
+    const stop = GAudio.onFrames(f => frames.push(...f)), end = t0 + 8 * per + 0.4;
+    await new Promise(r => { const tick = () => c.currentTime >= end ? r() : setTimeout(tick, 60); tick(); });
+    stop(); busy = false;
+    const hits = GRhythm.onsets(frames, { floor: 0.004 }), res = GRhythm.calibrate(clicks, hits, { min: 6 });
+    if (!firstOk(res, hits.length)) { toast("Chưa đo được độ trễ (đeo tai nghe hoặc phòng ồn), điểm có thể lệch đều. Đo kỹ ở thẻ Nhịp, Hiệu chỉnh độ trễ."); return null; }
+    DB.set.lat[k] = { ms: Math.max(0, res.latency), spread: res.spread, n: res.n, mode: "auto", at: Date.now(), label: GAudio.trackLabel() };
+    save(); Setup.drawLat(); toast("Đã đo độ trễ: " + DB.set.lat[k].ms + " ms. Bắt đầu nhé!");
+    return res;
+  }
+  const firstOk = (res, heard) => !!(res && res.ok && res.n >= 6 && res.spread <= 12 && res.latency > -20 && res.latency < 330 && heard <= 11);
   $("calBtn").onclick = run;
-  return { run, show };
+  return { run, show, first, firstOk };
 })();
 
 /* "Kiểm tra thu âm": 2 s of room, then 4 count-in clicks and 12 clicks to strum on. GRhythm.tune tries every way of

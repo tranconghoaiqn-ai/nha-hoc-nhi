@@ -2,8 +2,8 @@
 /* "Cú soạn bài tập": a whole song as a tab to practise, made only from what the app already knows of it (its chords
    by section from the pasted page or Cú's chord chart, its style, key, capo): an intro on a loop of the song (GIntro),
    then every section once (Phiên khúc, Điệp khúc...) with the style's accompaniment on each chord, cut into câu of
-   4 bars, and an ending. One chord = one bar (Vietnamese chord pages put a chord about every bar; the learner can
-   edit the tab after). Rải = the style's picking pattern, Quạt = its strum (X down = the chord's strings from the
+   4 bars, and an ending. Each chord lasts 1 or 2 bars, or as long as the words sung on it say
+   (GSheet.barsOf, a guess; the learner chooses on the song page). Rải = the style's picking pattern, Quạt = its strum (X down = the chord's strings from the
    bass up, L up = the 3 top strings, Đ = muted hit, B = bass note). The result is the app's own tab text, so the
    tab player plays it, lights the neck, shows chord and câu, and grades it. No DOM. */
 const GArrange = (() => {
@@ -12,8 +12,9 @@ const GArrange = (() => {
   const P = typeof GPatterns !== "undefined" ? GPatterns : require("./patterns.js");
   const I = typeof GIntro !== "undefined" ? GIntro : require("./intro.js");
   const T = typeof GTabScore !== "undefined" ? GTabScore : require("./tabscore.js");
+  const S = typeof GSheet !== "undefined" ? GSheet : require("./sheet.js");
   const KINDS = [{ id: "pick", name: "Rải" }, { id: "strum", name: "Quạt" }, { id: "adv", name: "Nâng cao" }];
-  const BAR_MAX = 48;
+  const BAR_MAX = 64;
 
   /* one bar of the pattern on one chord -> columns of notes */
   function bar(slots, chord) {
@@ -34,7 +35,7 @@ const GArrange = (() => {
   }
 
   /* an = GSheet.analyse(...) of the song; style = a GPatterns style; shift/capo as the song is set up */
-  function make(an, { style = null, kind = "pick", shift = 0, capo = 0, introKind = null, level = 2, seed = 1 } = {}) {
+  function make(an, { style = null, kind = "pick", shift = 0, capo = 0, introKind = null, level = 2, seed = 1, len = 1 } = {}) {
     if (!an || !an.sections || !an.sections.length) return null;
     const st = style || P.STYLES[0];
     const meter = st.meter, sub = st.sub, per = meter * sub;
@@ -74,17 +75,18 @@ const GArrange = (() => {
       }
     }
 
-    /* each section once, in the page's order; long ones are cut at 16 bars; câu of 4 bars */
+    /* each section once, in the page's order; long ones are cut at 32 bars; câu of 4 bars */
     const seen = new Set(sections.length ? ["Intro"] : []); /* the page's intro was played as Cú's intro above */
     let bars = 0;
     for (const s of an.sections) {
       const base = s.name.replace(/\s*\d+$/, "");
       if (seen.has(base) && base !== "Bài") continue; seen.add(base);
-      const list = s.chords.slice(0, 16).map(sh);
+      const lens = len === "lyric" ? S.barsOf(s) : s.chords.map(() => +len || 1);
+      const list = s.chords.slice(0, 16).flatMap((c, i) => Array(lens[i]).fill(sh(c))).slice(0, 32);
       for (let q = 0; q < list.length && bars < BAR_MAX; q += 4) {
         const part = list.slice(q, q + 4);
         const name = base === "Bài" ? "Câu " + (sections.length + 1) : base + (list.length > 4 ? " " + (q / 4 + 1) : "");
-        sections.push({ name, note: part.join(" – "), col: cols.length });
+        sections.push({ name, note: part.filter((c, i) => !i || c !== part[i - 1]).join(" – "), col: cols.length });
         for (const c of part) { if (addBar(c)) bars++; }
       }
       if (bars >= BAR_MAX) break;

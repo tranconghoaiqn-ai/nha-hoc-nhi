@@ -127,12 +127,18 @@ const StartUi = (() => {
       }
       if (s.id === "sheet" && item.src && item.src.alts && item.src.alts.length) {
         const rr = el("div", "row"); rr.append(el("span", "small muted", "Không đúng bài/bản? "));
-        item.src.alts.forEach((u, j) => { const b = el("button", "btn small", "Bản khác " + (j + 1)); b.onclick = () => other(u); rr.append(b); });
+        item.src.alts.forEach((u, j) => { const b = el("button", "btn small", "Bản khác: " + pageName(u, j)); b.onclick = () => other(u); rr.append(b); });
         m.append(rr);
       }
       r.append(m); box.append(r);
     });
     $("stGo").textContent = path.done === path.total ? "🔁 Tập tiếp" : path.next && path.next.id === "lesson" ? "▶ Vào bài học" : "🚀 Cú làm giúp các bước còn lại";
+  }
+  /* a chord page's address carries the song's name (…/song/123/ten-bai/): enough to tell the versions apart */
+  function pageName(u, j) {
+    let s = ""; try { s = decodeURIComponent(new URL(u).pathname).split("/").filter(x => /[a-z]/i.test(x) && !/^(song|hop-am)$/i.test(x)).pop() || ""; } catch (e) {}
+    s = s.replace(/\.html?$/i, "").replace(/[-_]+/g, " ").trim().slice(0, 40);
+    return (s || "trang") + " (" + (j + 1) + ")";
   }
   async function other(u) {
     const item = cur(); if (!item || busy) return;

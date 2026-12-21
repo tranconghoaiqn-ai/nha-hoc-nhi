@@ -291,6 +291,13 @@
       <h4 id="sPlanHead" class="st-part">2. Tập bài</h4>
       <div id="sPlan" class="steps"></div>
     </div>
+    <div id="shapeCard" class="card" hidden>
+      <h3>🎙 Kiểm thế bấm của bài</h3>
+      <div id="shList" class="chips"></div>
+      <div class="row"><div id="shPic"></div><p id="shInfo" class="small muted" role="status"></p></div>
+      <div class="row"><button id="shMic" class="btn small primary">🎙 Bắt đầu kiểm</button><button id="shHear" class="btn small">🔊 Nghe mẫu</button><button id="shClose" class="btn small">✕ Đóng</button></div>
+      <p class="small muted">Đúng 2 lần thì qua thế sau. Micro nghe tên nốt, không thấy ngón tay; phòng ồn có thể báo sai.</p>
+    </div>
     <div id="alongCard" class="card" hidden>
       <div class="row between"><h3>🎼 Đệm theo bảng hợp âm</h3><button id="alongClose" class="btn small">Đóng</button></div>
       <p id="alongHow" class="small muted"></p>
@@ -383,7 +390,7 @@
       <details id="tabMake" class="more" open><summary>🦉 Cú làm tab cho bài: chép intro gốc từ bản thu, soạn cả bài để tập, hoặc soạn đoạn dạo</summary>
       <div id="recGen" class="intro-gen">
         <p class="small"><b>🎙 Chép intro gốc từ bản thu</b>: bật video của bài ở đoạn intro (hoặc chọn một tệp ghi âm), Cú nghe rồi chép thành tab. Máy chép theo tai nên có thể sai vài nốt: nghe lại, nốt sai thì sửa ở ✏️ Soạn tab. Nghe rõ nhất khi đoạn đó chỉ có tiếng đàn. Lần đầu tải bộ nghe nốt khoảng 2 MB; tiếng chỉ xử lý trên máy này.</p>
-        <div class="row"><label class="field">Tempo <input id="recBpm" type="number" min="40" max="200" inputmode="numeric" aria-label="Tempo của bài"></label>
+        <div class="row"><label class="field">Tempo <input id="recBpm" type="number" min="40" max="200" inputmode="numeric" placeholder="tự dò" aria-label="Tempo của bài"></label>
           <label class="field">Nghe <select id="recSecs" aria-label="Số giây nghe"><option value="10">10 giây</option><option value="15" selected>15 giây</option><option value="20">20 giây</option><option value="30">30 giây</option></select></label>
           <button id="recGo" class="btn small primary">🎙 Nghe và chép</button>
           <label class="btn small">📂 Chọn tệp ghi âm<input id="recFile" type="file" accept="audio/*" hidden></label>
@@ -391,8 +398,9 @@
         <p id="recInfo" class="small muted"></p>
       </div>
       <div id="arrGen" class="intro-gen">
-        <p class="small"><b>🦉 Cú soạn bài tập</b>: cả bài thành tab để nghe, xem cần đàn và chơi theo từng câu. Chỉ cần tên bài hoặc link: Cú tự tìm hợp âm nếu bài chưa có. Intro là Cú soạn theo hợp âm, phần đệm theo điệu của bài, mỗi hợp âm một ô nhịp.</p>
+        <p class="small"><b>🦉 Cú soạn bài tập</b>: cả bài thành tab để nghe, xem cần đàn và chơi theo từng câu. Chỉ cần tên bài hoặc link: Cú tự tìm hợp âm nếu bài chưa có. Intro là Cú soạn theo hợp âm, phần đệm theo điệu của bài, mỗi hợp âm dài theo lời hát (ước lượng). Muốn mỗi hợp âm đúng 1 hoặc 2 ô: chọn ở đây rồi soạn lại.</p>
         <div class="row"><div id="arrKinds" class="chips"></div>
+          <label class="field">Mỗi hợp âm <select id="arrLen" aria-label="Độ dài mỗi hợp âm trong bài tập"><option value="lyric">theo lời</option><option value="1">1 ô nhịp</option><option value="2">2 ô nhịp</option></select></label>
           <button id="arrMake" class="btn small primary">🦉 Cú soạn bài tập</button></div>
         <p id="arrInfo" class="small muted"></p>
       </div>
@@ -597,6 +605,7 @@
 <script src="song-ai.js"></script>
 <script src="rec-ui.js"></script>
 <script src="sound-ui.js"></script>
+<script src="shape-ui.js"></script>
 <script src="start-ui.js"></script>
 <script src="cu.js"></script>
 </body>
