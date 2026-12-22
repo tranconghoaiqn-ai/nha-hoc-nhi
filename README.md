@@ -11,6 +11,11 @@ https://<tài-khoản>.github.io/vuong-quoc-co-nhi/    Cờ Nhí (từ 1.4.2)
 https://<tài-khoản>.github.io/kana-nhi/             Kana Nhí (từ 0.2.1)
 ```
 
+## Bản 0.42.0: Cài đặt gập theo mục
+
+- Thẻ Cài đặt trong Góc phụ huynh chia thành các mục gập lại: Cách bé vào app (mở sẵn), Khuôn mặt ba mẹ, Ai vào gần đây, Đổi mã PIN, Sao lưu và khôi phục, Quyền riêng tư. Bấm tên mục để mở.
+- Khi ba mẹ chưa đồng ý chính sách, mục Quyền riêng tư tự mở sẵn.
+
 ## Bản 0.41.0: Tổng quan thành thẻ từng bé
 
 - Thẻ Tổng quan trong Góc phụ huynh không còn là bảng rộng phải kéo ngang. Mỗi bé một thẻ: phút chơi hôm nay và 7 ngày, nút 🦉 Nhận xét, rồi các game bé đã chơi (mức đang học, thanh tiến độ).

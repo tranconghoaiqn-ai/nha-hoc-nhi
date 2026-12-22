@@ -205,43 +205,47 @@
     </div>
   </div>
   <div id="tab-settings" class="tab">
-    <div class="card">
-      <h3>Cách bé vào app</h3>
+    <details class="card fold" open>
+      <summary>📷 Cách bé vào app</summary>
       <div class="stack radios">
         <label class="check"><input type="radio" name="login" value="face"><span><b>Nhìn camera (khuyên dùng)</b> · mở app là Cú tự nhìn và vào thẳng đúng hồ sơ của bé; bé không tự chọn hồ sơ. Cú chưa nhận ra thì bé nhờ ba mẹ mở (PIN hoặc mặt ba mẹ) hoặc nhập mã riêng.</span></label>
         <label class="check"><input type="radio" name="login" value="tap"><span><b>Chạm vào ảnh, không dùng camera</b> · bé tự chọn hồ sơ, dễ chạm nhầm sang hồ sơ của anh chị em.</span></label>
       </div>
       <p id="faceState" class="small muted"></p>
       <p class="small muted">Khuôn mặt chỉ lưu trên máy này, dưới dạng 128 con số đã mã hoá (không lưu ảnh), không sao lưu, không gửi lên mạng. Màn hình tắt hơn 3 phút thì app hỏi lại ai đang học.</p>
-      <h3 class="mt">Khuôn mặt ba mẹ</h3>
+    </details>
+    <details class="card fold">
+      <summary>👪 Khuôn mặt ba mẹ</summary>
       <p class="small muted">Ba mẹ nhìn camera ở màn hình mở app là vào được Góc phụ huynh, Ba mẹ chơi, hoặc mở cho bé, không cần gõ PIN. Tối đa 2 người.</p>
       <div id="parentFaces" class="stack"></div>
       <button id="faceWipe" class="btn small danger">Xoá mọi khuôn mặt trên máy này</button>
-      <h3 class="mt">Ai vào gần đây</h3>
+    </details>
+    <details class="card fold">
+      <summary>🕘 Ai vào gần đây</summary>
       <ul id="loginLog" class="log small"></ul>
-    </div>
-    <div class="card">
-      <h3>Quyền riêng tư</h3>
-      <p id="termsState" class="small"></p>
-      <label id="termsAgainBox" class="check small" hidden><input id="termsAgain" type="checkbox"><span>Tôi là bố/mẹ hoặc người giám hộ, đã đọc chính sách và đồng ý thay cho các bé.</span></label>
-      <p class="small"><a href="chinh-sach.html" target="_blank">Chính sách quyền riêng tư</a> · <a href="giay-phep.html" target="_blank">Giấy phép và ghi công</a></p>
-      <p class="small muted">Xem hoặc mang dữ liệu đi: nút Tải bản sao lưu bên dưới. Xoá: xoá hồ sơ bé ở thẻ Các bé, xoá khuôn mặt ở thẻ này.</p>
-    </div>
-    <div class="card">
-      <h3>Đổi mã PIN</h3>
+    </details>
+    <details class="card fold">
+      <summary>🔢 Đổi mã PIN</summary>
       <form id="pinChange" class="stack">
         <input id="pinNew1" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="Mã PIN mới" autocomplete="off" required>
         <input id="pinNew2" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="Nhập lại" autocomplete="off" required>
         <button class="btn" type="submit">Lưu</button>
       </form>
-    </div>
-    <div class="card">
-      <h3>Sao lưu</h3>
+    </details>
+    <details class="card fold">
+      <summary>💾 Sao lưu và khôi phục</summary>
       <p class="small muted">Danh sách bé, giờ chơi và tóm tắt tiến độ. Tiến độ chi tiết vẫn nằm trong từng game.</p>
       <div class="row"><button id="exportBtn" class="btn">Tải bản sao lưu</button><label class="btn">Khôi phục<input id="importFile" type="file" accept="application/json,.json" hidden></label></div>
-    </div>
+    </details>
+    <details class="card fold">
+      <summary>🔒 Quyền riêng tư</summary>
+      <p id="termsState" class="small"></p>
+      <label id="termsAgainBox" class="check small" hidden><input id="termsAgain" type="checkbox"><span>Tôi là bố/mẹ hoặc người giám hộ, đã đọc chính sách và đồng ý thay cho các bé.</span></label>
+      <p class="small"><a href="chinh-sach.html" target="_blank">Chính sách quyền riêng tư</a> · <a href="giay-phep.html" target="_blank">Giấy phép và ghi công</a></p>
+      <p class="small muted">Xem hoặc mang dữ liệu đi: mục Sao lưu và khôi phục ở trên. Xoá: xoá hồ sơ bé ở thẻ Các bé, xoá khuôn mặt ở thẻ này.</p>
+    </details>
     <div class="card">
-      <h3>Ứng dụng</h3>
+      <h3>📱 Ứng dụng</h3>
       <p id="installNote" class="small muted"></p>
       <div class="row"><button id="installBtn" class="btn" hidden>Cài lên máy</button><button id="lockBtn" class="btn">Khoá lại và thoát</button></div>
     </div>

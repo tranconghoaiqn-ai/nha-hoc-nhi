@@ -221,3 +221,9 @@ input:focus, select:focus { outline: none; border-color: var(--blue); box-shadow
 .face-setup { text-align: left; display: grid; gap: var(--s2); max-width: 520px; margin: 0 auto; }
 .face-setup p { margin: 0; }
 .sensei-open { align-self: flex-start; }
+/* Cài đặt: one folded card per subject */
+.fold > summary { cursor: pointer; list-style: none; font-weight: 800; font-size: 1.1em; display: flex; justify-content: space-between; align-items: center; }
+.fold > summary::-webkit-details-marker { display: none; }
+.fold > summary::after { content: "▸"; color: var(--muted); transition: transform .15s; }
+.fold[open] > summary::after { transform: rotate(90deg); }
+.fold[open] > summary { margin-bottom: var(--s3); }

@@ -1,6 +1,6 @@
 "use strict";
 /* Version and build id (tools/stamp.mjs writes build). Never put a secret key in this file: everyone can read it. */
-const APP = { id: "nha-hoc-nhi", version: "0.41.0", build: "3cf9447d81" };
+const APP = { id: "nha-hoc-nhi", version: "0.42.0", build: "184c209ee5" };
 /* The family account (the same Supabase project and sign-in as Cờ Nhí; the publishable key is meant to be public).
    Cú Sensei's AI answers come from the Edge Function "cu-sensei", which holds the AI key on the server. */
 const CLOUD = { url: "https://qbvtlrkdysxphljaiohg.supabase.co", key: "sb_publishable_xaMMtLQ388RFJ7yld4Lbig_X0A6aUrx", authKey: "coNhi.auth" };

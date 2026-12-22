@@ -150,6 +150,7 @@ const Parent = (() => {
     $("termsState").textContent = ok ? "✅ Bố mẹ đã đồng ý chính sách ngày " + new Date(FAM.terms.at).toLocaleDateString("vi-VN") + "."
       : "Bố mẹ chưa đồng ý chính sách quyền riêng tư (bản " + Family.TERMS_V + "). Cần đồng ý trước khi đăng nhập tài khoản hay dùng AI.";
     $("termsAgainBox").hidden = ok; $("termsAgain").checked = false;
+    if (!ok) $("termsAgainBox").closest("details").open = true; /* the one thing to do here: show it unfolded */
   }
   $("termsAgain").onchange = () => { if (!$("termsAgain").checked) return; Family.agree(FAM); save(); drawTerms(); drawAccount(); toast("Đã ghi nhận sự đồng ý."); };
   let acctMounted = false;
