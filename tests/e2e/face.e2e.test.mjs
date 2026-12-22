@@ -154,10 +154,10 @@ test("Cú Sensei on the child's page: rules offline, AI when signed in (sent wit
 
 test("parent note: written by the AI path when available, rules otherwise", { skip }, async () => {
   await page.eval("Parent.open(); 1"); await pin("1357"); await until("on('parent')");
-  await page.eval("Parent.setTab('overview'); document.querySelector('#ovTable .owl-btn').click(); 1");
+  await page.eval("Parent.setTab('overview'); document.querySelector('#ovKids .owl-btn').click(); 1");
   await until("$('ovNote').textContent.includes('Cú Sensei nhận xét')");
   assert.equal(await page.eval("__asked[__asked.length - 1].mode"), "parent");
-  await page.eval(`Account.ask = async () => { throw new Error("offline"); }; document.querySelector('#ovTable .owl-btn').click(); 1`);
+  await page.eval(`Account.ask = async () => { throw new Error("offline"); }; document.querySelector('#ovKids .owl-btn').click(); 1`);
   await until("$('ovNote').textContent.includes('quy tắc có sẵn')");
   assert.match(await page.eval("$('ovNote').textContent"), /Kana Nhí: Qua \d+\/10 màn/, "the rules use the summary the game just sent");
 });

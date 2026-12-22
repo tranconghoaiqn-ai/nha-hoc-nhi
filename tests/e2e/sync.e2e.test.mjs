@@ -121,7 +121,7 @@ test("settings: the switch, the status, and deleting the cloud copy keeps the ch
   await page.eval("$('syncNow').click(); 1");
   await until("FAM.children.some(c => c.name === 'Kem Kem')");
   await page.eval("Parent.setTab('overview'); 1");
-  assert.match(await page.eval("$('ovTable').textContent"), /Kem Kem/);
+  assert.match(await page.eval("$('ovKids').textContent"), /Kem Kem/);
   await page.eval("Parent.setTab('account'); $('syncWipe').click(); $('syncWipe').click(); 1");
   await until("window.__cloud.row === null && !Sync.enabled()");
   assert.equal(await page.eval("FAM.children.length"), 3);

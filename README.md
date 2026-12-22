@@ -11,6 +11,11 @@ https://<tài-khoản>.github.io/vuong-quoc-co-nhi/    Cờ Nhí (từ 1.4.2)
 https://<tài-khoản>.github.io/kana-nhi/             Kana Nhí (từ 0.2.1)
 ```
 
+## Bản 0.41.0: Tổng quan thành thẻ từng bé
+
+- Thẻ Tổng quan trong Góc phụ huynh không còn là bảng rộng phải kéo ngang. Mỗi bé một thẻ: phút chơi hôm nay và 7 ngày, nút 🦉 Nhận xét, rồi các game bé đã chơi (mức đang học, thanh tiến độ).
+- Game chưa chơi và game không cho chơi gom thành một dòng ngắn ở cuối thẻ. Bấm tên game để xem theo trò chơi.
+
 ## Bản 0.40.0: một nút "👪 Ba mẹ" thay cho hai nút
 
 - Màn hình chào chỉ còn một nút "👪 Ba mẹ". Ba mẹ nhìn camera (hoặc nhập PIN), rồi chọn trong một bảng: mở cho bé nào, vào Góc phụ huynh, hay Ba mẹ chơi.

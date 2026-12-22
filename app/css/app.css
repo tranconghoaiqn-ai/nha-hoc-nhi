@@ -96,13 +96,13 @@ input:focus, select:focus { outline: none; border-color: var(--blue); box-shadow
 .chip.on { background: var(--blue); border-color: var(--blue); color: #fff; }
 .tab { display: none; } .tab.on { display: block; animation: ui-fade var(--t-ui) var(--ease-out) backwards; }
 .chips { display: flex; gap: var(--s2); flex-wrap: wrap; margin-bottom: var(--s2); }
-.table-wrap { overflow-x: auto; margin: var(--s3) 0; border-radius: var(--r-lg); box-shadow: var(--lift); }
-.ov { border-collapse: separate; border-spacing: 0; width: 100%; min-width: 620px; background: var(--card); border: 2px solid var(--line); border-radius: var(--r-lg); overflow: hidden; }
-.ov th, .ov td { text-align: left; vertical-align: top; padding: var(--s3) var(--s4); border-bottom: 1px solid var(--line); }
-.ov tr:last-child td { border-bottom: 0; }
-.ov th { background: var(--sunk); font-size: var(--fs-sm); font-weight: 800; }
-.ov td.off { color: var(--muted); font-size: var(--fs-sm); white-space: nowrap; }
-.ov .who { white-space: nowrap; } .ov .who .av, .krow .av { font-size: 28px; margin-right: 6px; }
+.krow .av, .ov-who .av { font-size: 28px; margin-right: 6px; }
+.ov-kids { display: grid; gap: var(--s3); margin: var(--s3) 0; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+.ov-kid { display: grid; gap: var(--s2); }
+.ov-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); }
+.ov-who { display: flex; align-items: center; font-size: 1.1em; }
+.ov-game { display: grid; grid-template-columns: 7.5em 1fr; gap: var(--s2); align-items: start; padding-top: var(--s2); border-top: 1px solid var(--line); }
+.ov-gname { text-align: left; font-weight: 800; }
 .c-label { font-weight: 700; }
 .bar { height: 10px; border-radius: var(--r-pill); background: var(--sunk); overflow: hidden; margin: var(--s1) 0; max-width: 260px; }
 .bar i { display: block; height: 100%; background: var(--green); border-radius: inherit; }

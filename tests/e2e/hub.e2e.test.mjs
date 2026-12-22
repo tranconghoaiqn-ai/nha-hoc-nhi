@@ -145,8 +145,8 @@ test("parent corner: behind the PIN, overview of children × games, quiet refres
   await snap("6a-parent-menu");
   await page.eval("$('unlockParent').click(); 1");
   await until("on('parent')");
-  assert.equal(await page.eval("document.querySelectorAll('#ovTable tr[data-child]').length"), 1);
-  assert.match(await page.eval("$('ovTable').textContent"), /Qua 2\/10 màn/);
+  assert.equal(await page.eval("document.querySelectorAll('#ovKids [data-child]').length"), 1);
+  assert.match(await page.eval("$('ovKids').textContent"), /Qua 2\/10 màn/);
   await snap("6-parent-overview");
   /* a second child, then a quiet refresh: both games load hidden and report every linked child */
   await page.eval(`document.querySelector('#ptabs [data-tab="kids"]').click(); $("addKidBtn").click(); 1`);
@@ -157,8 +157,8 @@ test("parent corner: behind the PIN, overview of children × games, quiet refres
   await page.eval(`document.querySelector('#ptabs [data-tab="overview"]').click(); $("refreshBtn").click(); 1`);
   await until(`$("refreshNote").textContent === "Đã cập nhật."`, 15000);
   assert.equal(await page.eval("document.querySelectorAll('iframe.ghost').length"), 0, "hidden frames are removed");
-  assert.equal(await page.eval("document.querySelectorAll('#ovTable tr[data-child]').length"), 2);
-  assert.match(await page.eval(`document.querySelector('#ovTable tr[data-child="${na.id}"]').textContent`), /Không chơi/);
+  assert.equal(await page.eval("document.querySelectorAll('#ovKids [data-child]').length"), 2);
+  assert.match(await page.eval(`document.querySelector('#ovKids [data-child="${na.id}"]').textContent`), /Không chơi/);
   await page.eval(`document.querySelector('#ptabs [data-tab="games"]').click(); 1`);
   await until("document.querySelectorAll('#gameRows .krow').length === 2");
   assert.match(await page.eval("$('gameRows').textContent"), /Còn yếu: màn khó/);

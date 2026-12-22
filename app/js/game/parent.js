@@ -15,32 +15,35 @@ const Parent = (() => {
   }
   for (const b of $("ptabs").children) b.onclick = () => setTab(b.dataset.tab);
 
-  function cell(s, allowed) {
-    const td = el("td");
-    if (!allowed) { td.className = "off"; td.textContent = "Không chơi"; return td; }
-    if (!s) { td.append(el("div", "muted small", "Chưa có dữ liệu")); return td; }
-    td.append(el("div", "c-label", s.label || "—"));
-    const bar = el("div", "bar"), fill = el("i"); fill.style.width = Family.percent(s) + "%"; bar.append(fill); td.append(bar);
-    td.append(el("div", "small muted", s.minutesToday + " phút hôm nay · " + s.minutesWeek + " phút/tuần" + (s.streak ? " · 🔥 " + s.streak : "")));
-    td.append(el("div", "small muted", "Cập nhật " + agoText(s.at)));
-    return td;
+  /* Tổng quan: one card per child (fits a phone), the games the child has played first, then one line for the rest */
+  function gameLine(g, s) {
+    const row = el("div", "ov-game");
+    const name = el("button", "link ov-gname", g.icon + " " + g.short); name.onclick = () => { gameId = g.id; setTab("games"); };
+    const body = el("div", "ov-gbody");
+    body.append(el("div", "c-label", s.label || "—"));
+    const bar = el("div", "bar"), fill = el("i"); fill.style.width = Family.percent(s) + "%"; bar.append(fill); body.append(bar);
+    body.append(el("div", "small muted", s.minutesToday + " phút hôm nay · " + s.minutesWeek + " phút/tuần" + (s.streak ? " · 🔥 " + s.streak : "") + " · cập nhật " + agoText(s.at)));
+    row.append(name, body);
+    return row;
   }
   function drawOverview() {
-    const t = $("ovTable"); t.textContent = ""; $("ovNote").hidden = true;
-    const head = el("tr"); head.append(el("th", null, "Bé"), el("th", null, "Giờ chơi"));
-    for (const g of CATALOG.GAMES) { const th = el("th", "g-col"); const b = el("button", "link", g.icon + " " + g.short); b.onclick = () => { gameId = g.id; setTab("games"); }; th.append(b); head.append(th); }
-    t.append(head);
+    const box = $("ovKids"); box.textContent = ""; $("ovNote").hidden = true;
     const rows = Family.overview(FAM, CATALOG.GAMES);
-    if (!rows.length) { const tr = el("tr"), td = el("td", "muted", "Chưa có bé nào. Thêm bé ở thẻ Các bé."); td.colSpan = 2 + CATALOG.GAMES.length; tr.append(td); t.append(tr); }
+    if (!rows.length) { box.append(el("p", "muted", "Chưa có bé nào. Thêm bé ở thẻ Các bé.")); return; }
     for (const r of rows) {
-      const tr = el("tr"); tr.dataset.child = r.child.id;
-      const who = el("td", "who"); who.append(el("span", "av", r.child.av), el("b", null, r.child.name));
-      const nb = el("button", "btn small owl-btn", "🦉 Nhận xét"); nb.onclick = () => SenseiUI.parentNote(r.child, $("ovNote")); who.append(el("br"), nb);
-      tr.append(who);
-      const time = el("td"); time.append(el("div", null, r.minutesToday + " phút hôm nay"), el("div", "small muted", r.minutesWeek + " phút trong 7 ngày"),
-        el("div", "small muted", r.child.limit ? "Giới hạn " + r.child.limit + " phút/ngày" : "Không giới hạn")); tr.append(time);
-      for (const x of r.games) tr.append(cell(x.s, x.allowed));
-      t.append(tr);
+      const card = el("div", "card ov-kid"); card.dataset.child = r.child.id;
+      const head = el("div", "ov-head");
+      const who = el("div", "ov-who"); who.append(el("span", "av", r.child.av), el("b", null, r.child.name));
+      const nb = el("button", "btn small owl-btn", "🦉 Nhận xét"); nb.onclick = () => SenseiUI.parentNote(r.child, $("ovNote"));
+      head.append(who, nb); card.append(head);
+      card.append(el("div", "small muted", r.minutesToday + " phút hôm nay · " + r.minutesWeek + " phút trong 7 ngày · " +
+        (r.child.limit ? "giới hạn " + r.child.limit + " phút/ngày" : "không giới hạn")));
+      const played = [], fresh = [], off = [];
+      r.games.forEach(x => { const g = x.game; if (!x.allowed) off.push(g); else if (x.s) played.push([g, x.s]); else fresh.push(g); });
+      for (const [g, s] of played) card.append(gameLine(g, s));
+      if (fresh.length) card.append(el("div", "small muted", "Chưa chơi: " + fresh.map(g => g.icon + " " + g.short).join(", ")));
+      if (off.length) card.append(el("div", "small muted", "Không chơi: " + off.map(g => g.icon + " " + g.short).join(", ")));
+      box.append(card);
     }
   }
   $("refreshBtn").onclick = async () => {
