@@ -11,6 +11,12 @@ https://<tài-khoản>.github.io/vuong-quoc-co-nhi/    Cờ Nhí (từ 1.4.2)
 https://<tài-khoản>.github.io/kana-nhi/             Kana Nhí (từ 0.2.1)
 ```
 
+## Bản 0.39.0: màn hình chào gọn hơn cho bé
+
+- Máy chưa quen mặt bé: thay dòng chữ đỏ bằng thẻ "📷 Ba mẹ dạy Cú nhận mặt", bấm vào là mở thẳng phần Hồ sơ các bé (sau mã PIN).
+- Màn hình của bé: các câu hỏi gợi ý cho Cú Sensei gập lại sau nút "💬 Hỏi Cú Sensei", bé bấm mới hiện.
+- Nút quay lại đổi thành "← Không phải con" cho dễ hiểu.
+
 ## Bản 0.38.1: Guitar AI Tutor 0.24.1, ngăn Tab gọn hơn
 
 - Ngăn Tab của trang bài: nút Nghe và Chơi và chấm cùng trình phát tab lên đầu. Ô dán tab chữ, tempo, Soạn tab, Mở file Guitar Pro gom vào mục gập "✏️ Sửa tab" (tự mở khi bài chưa có tab).

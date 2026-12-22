@@ -65,7 +65,7 @@ test("first visit: the parent sets a 4-digit PIN (typed twice), then adds the fi
   /* a new family signs children in by face: nothing for a child to tap, the owl says faces are not taught yet */
   assert.equal(await page.eval("FAM.login"), "face");
   assert.equal(await page.eval("$('whoList').hidden && document.querySelectorAll('#whoList .who-card').length === 0"), true);
-  assert.equal(await page.eval("!$('kidHelp').hidden && /chưa biết mặt/.test($('faceSay').textContent)"), true);
+  assert.equal(await page.eval("!$('kidHelp').hidden && !$('faceSetup').hidden && /chưa quen mặt/.test($('faceSetup').textContent)"), true);
   assert.equal(await page.eval("FaceCam.running()"), false);
   assert.deepEqual(await page.eval("FAM.children[0].games"), ["conhi", "kana-nhi", "sudoku", "co-tuong", "co-vay", "ky-nang"]);
   await snap("2-who");

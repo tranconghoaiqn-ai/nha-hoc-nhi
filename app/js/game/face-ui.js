@@ -19,12 +19,13 @@ const FaceUI = (() => {
     stopLogin();
     const face = FAM.login === "face";
     $("faceBox").hidden = !face; $("kidHelp").hidden = !face || !FAM.children.length;
+    $("faceSetup").hidden = true;
     $("kidCode").hidden = !face || !FAM.children.some(c => c.kidPin);
     if (!face) return;
     if (!enabled()) {
       $("faceStart").hidden = true; $("faceLive").hidden = false; $("faceCam").hidden = true; $("faceRetry").hidden = true;
-      say(!FaceCam.supported() ? "Máy này chưa mở được camera. Con nhờ ba mẹ mở cho nhé."
-        : "Cú chưa biết mặt bạn nào. Ba mẹ vào Góc phụ huynh, thẻ Các bé, để dạy Cú nhận ra từng bé nhé.", "warn");
+      if (!FaceCam.supported()) say("Máy này chưa mở được camera. Con nhờ ba mẹ mở cho nhé.", "warn");
+      else { say(""); $("faceSetup").hidden = false; }
       return;
     }
     scan();
@@ -37,7 +38,7 @@ const FaceUI = (() => {
     $("faceRetry").hidden = true; say("Con nhìn vào Cú Sensei nhé…");
     try {
       enrolled = await FaceStore.all(people());
-      if (!Object.keys(enrolled).length) { if (my === gen) { $("faceCam").hidden = true; say("Cú chưa biết mặt bạn nào. Ba mẹ vào Góc phụ huynh để dạy Cú nhé.", "warn"); } return; }
+      if (!Object.keys(enrolled).length) { if (my === gen) { $("faceCam").hidden = true; say(""); $("faceSetup").hidden = false; } return; }
       await FaceCam.load();
       if (my !== gen || !on("who")) return;
       await FaceCam.start(video);
@@ -150,6 +151,8 @@ const FaceUI = (() => {
     return ok;
   }
   $("faceStart").onclick = () => scan();
+  /* no face learnt yet: one button takes a parent to the children tab, where each child's "teach Cú" button is */
+  $("faceSetupBtn").onclick = async () => { stopLogin(); if (await Parent.open()) Parent.setTab("kids"); else startLogin(); };
   $("faceRetry").onclick = () => scan();
   /* "Nhờ ba mẹ mở": the PIN, then the parent picks the child */
   $("kidHelp").onclick = async () => {

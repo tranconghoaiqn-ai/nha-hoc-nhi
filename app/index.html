@@ -72,6 +72,10 @@
         <p id="faceSay" class="face-say" aria-live="polite">Con nhìn vào Cú Sensei nhé…</p>
         <div class="row center"><button id="faceRetry" class="btn small" hidden>📷 Thử lại</button></div>
       </div>
+      <div id="faceSetup" class="note-box face-setup" hidden>
+        <p><b>Cú chưa quen mặt các bé trên máy này.</b> Ba mẹ dạy Cú một lần (mỗi bé chừng 10 giây), từ lần sau bé chỉ cần nhìn camera là vào.</p>
+        <button id="faceSetupBtn" class="btn primary" type="button">📷 Ba mẹ dạy Cú nhận mặt</button>
+      </div>
       <button id="faceStart" class="face-start" type="button" hidden><span class="fs-owl">🦉</span><span><b>Cho Cú nhìn mặt con</b><small id="faceStartSay">Chạm vào đây rồi nhìn vào camera</small></span></button>
       <div class="row center help-row"><button id="kidHelp" class="btn" type="button" hidden>🙋 Nhờ ba mẹ mở cho con</button><button id="kidCode" class="btn" type="button" hidden>🔢 Con nhập mã riêng</button></div>
     </div>
@@ -86,7 +90,7 @@
 <!-- one child's page: their games -->
 <section id="kid" class="screen">
   <div class="top">
-    <button id="kidBack" class="btn small">← Đổi bạn</button>
+    <button id="kidBack" class="btn small">← Không phải con</button>
     <h2><span id="kidAv"></span> <span id="kidName"></span></h2>
     <span id="kidClock" class="pill"></span>
   </div>
@@ -94,10 +98,11 @@
     <span class="owl">🦉</span>
     <div class="sensei-body">
       <p id="kidHello"></p>
-      <div id="senseiQs" class="chips"></div>
+      <button id="senseiOpen" class="chip sensei-open" type="button">💬 Hỏi Cú Sensei</button>
+      <div id="senseiQs" class="chips" hidden></div>
       <p id="senseiReply" class="sensei-reply" hidden></p>
       <div class="row"><button id="senseiGo" class="btn primary" hidden>▶ Vào học</button><span id="senseiTag" class="small muted"></span></div>
-      <p class="ai-note">Cú Sensei là trợ lý máy (AI), không phải người thật. Có gì lạ, con hỏi bố mẹ nhé.</p>
+      <p id="senseiNote" class="ai-note" hidden>Cú Sensei là trợ lý máy (AI), không phải người thật. Có gì lạ, con hỏi bố mẹ nhé.</p>
     </div>
     <span id="senseiMode" class="ai-tag" title="Cú Sensei đang dùng AI"></span>
   </div>

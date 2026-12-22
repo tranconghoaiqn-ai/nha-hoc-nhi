@@ -32,9 +32,12 @@ const SenseiUI = (() => {
     history = [];
     const box = $("senseiQs"); box.textContent = "";
     for (const q of Sensei.QUESTIONS) { const b = el("button", "chip", q.q); b.dataset.q = q.id; b.onclick = () => askKid(c, q); box.append(b); }
+    /* the questions stay folded until the child taps Cú, so the games come first on a small screen */
+    box.hidden = true; $("senseiNote").hidden = true; $("senseiOpen").hidden = false;
     $("senseiReply").textContent = ""; $("senseiReply").hidden = true; $("senseiGo").hidden = true; $("senseiTag").textContent = "";
     $("senseiMode").textContent = Account.user && FAM.ai !== false && Family.agreed(FAM) ? "AI" : "";
   }
+  $("senseiOpen").onclick = () => { $("senseiQs").hidden = false; $("senseiNote").hidden = false; $("senseiOpen").hidden = true; };
   async function askKid(c, q) {
     if (busy) return; busy = true;
     const out = $("senseiReply"); out.hidden = false; out.textContent = "Cú Sensei đang nghĩ…"; out.classList.add("thinking");
