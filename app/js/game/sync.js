@@ -1,6 +1,7 @@
 "use strict";
 /* Sync of the family record between this family's devices, through the family account (table hub_family, one row per
-   account, see supabase/migrations/20261210000000_hub_family.sql). Off until a parent turns it on on this device.
+   account, see supabase/migrations/20261210000000_hub_family.sql). On by itself once a parent who agreed to the
+   privacy policy is signed in on this device, unless a parent turned it off here.
    Children, their games, limits, play time, progress summaries, the sign-in log and the PIN (hashed) travel.
    Faces never do: each device learns the children's faces itself.
    Each sync: read the cloud copy, merge three-way with the copy both sides last agreed on (Family.merge), save here,
@@ -10,8 +11,11 @@ const Sync = (() => {
   let running = null, again = false, timer = 0, lastAt = 0, lastErr = "";
   const listeners = [];
   const emit = what => listeners.forEach(f => { try { f(what); } catch (e) {} });
-  const enabled = () => { try { return localStorage.getItem(ON) === "1"; } catch (e) { return false; } };
   const signedIn = () => !!(Account.user && Account.client());
+  const enabled = () => {
+    let v = null; try { v = localStorage.getItem(ON); } catch (e) {}
+    return v === "1" || (v === null && signedIn() && !!FAM.pin && Family.agreed(FAM));
+  };
   const ready = () => enabled() && signedIn() && navigator.onLine;
 
   /* JSON with sorted keys, so the cloud's jsonb (which reorders keys) compares equal to ours */

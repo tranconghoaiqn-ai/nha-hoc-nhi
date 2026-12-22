@@ -11,6 +11,17 @@ https://<tài-khoản>.github.io/vuong-quoc-co-nhi/    Cờ Nhí (từ 1.4.2)
 https://<tài-khoản>.github.io/kana-nhi/             Kana Nhí (từ 0.2.1)
 ```
 
+## Bản 0.38.0: đăng nhập trên máy mới không cần mật khẩu
+
+- Màn đầu tiên hỏi trước: "Nhà mình mới dùng lần đầu" (đặt PIN, thêm bé) hay "Nhà mình đã dùng ở máy khác" (đăng nhập, lấy hồ sơ).
+- Đăng nhập mặc định bằng link gửi qua email: mở thư ngay trên máy cần vào và bấm link, Nhà Học Nhí tự mở và lấy hồ sơ các bé. Ô nhập mã chỉ dùng khi thư có mã (cần SMTP riêng). Không bao giờ tạo tài khoản mới từ đây.
+- Vẫn có cách dùng mật khẩu, kèm "Quên mật khẩu?" ngay trong Nhà Học Nhí. Mở link đặt lại thì hub hỏi mật khẩu mới luôn.
+- Đã đăng nhập sẵn (ví dụ qua Cờ Nhí trên cùng trình duyệt): một nút "Lấy hồ sơ các bé về máy này".
+- Đồng bộ tự bật khi ba mẹ đã đăng nhập và đã đồng ý chính sách trên máy đó (trừ khi đã tắt tay ở máy đó). Tài khoản chưa có hồ sơ thì màn hình nói rõ cần mở máy cũ một lần.
+- Góc phụ huynh có thẻ riêng "Tài khoản": đăng nhập, đổi mật khẩu, đồng bộ, Cú Sensei, khoá AI.
+- Mẹo "dạy Cú khuôn mặt ba mẹ" chỉ nhắc tối đa một lần mỗi tuần.
+- Việc chủ dự án làm một lần trong Supabase: Authentication → URL Configuration → Redirect URLs, thêm `https://tranconghoaiqn-ai.github.io/nha-hoc-nhi/`. Thư mặc định của Supabase chỉ có link (sửa mẫu thư cần SMTP riêng) và gửi được vài thư mỗi giờ.
+
 ## Bản 0.37.0: Guitar AI Tutor 0.24.0, giao diện 5 mục, mỗi màn một việc
 
 - Thanh điều hướng còn 5 mục: Hôm nay, Luyện, Sổ bài, Công cụ (Lên dây, Nhịp, Hợp âm, Luyện tai), Cài đặt. Trên điện thoại nằm ở đáy màn hình, chừa chỗ cho nút 🏠 của Nhà Học Nhí. Nút 🎚 Lên dây luôn ở góc trên. Mã màn hình (`Tabs.show("tuner")`...) giữ nguyên.

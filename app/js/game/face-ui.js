@@ -141,8 +141,10 @@ const FaceUI = (() => {
     if (f === null) return false;
     if (f) return true;
     const ok = await Pin.ask(pinTitle || title || undefined);
-    if (ok && FAM.pin && FaceCam.supported() && !FAM.parents.some(p => p.faceAt) && !sessionStorage.getItem("nhaHocNhi.faceTip")) {
-      sessionStorage.setItem("nhaHocNhi.faceTip", "1");
+    /* the tip about parents' faces: at most once a week, so it does not keep covering the games */
+    let last = 0; try { last = Number(localStorage.getItem("nhaHocNhi.faceTip")) || 0; } catch (e) {}
+    if (ok && FAM.pin && FaceCam.supported() && !FAM.parents.some(p => p.faceAt) && Date.now() - last > 7 * 864e5) {
+      try { localStorage.setItem("nhaHocNhi.faceTip", String(Date.now())); } catch (e) {}
       toast("Mẹo: dạy Cú khuôn mặt ba mẹ (Cài đặt → Khuôn mặt ba mẹ), lần sau chỉ cần nhìn camera, khỏi nhập PIN.");
     }
     return ok;

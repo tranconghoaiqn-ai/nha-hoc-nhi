@@ -59,9 +59,14 @@ before(async () => {
 after(async () => { if (br) await br.close(); if (srv) srv.close(); });
 
 test("a new device: sign in on the first screen and the children, PIN and settings come from the cloud", { skip }, async () => {
-  assert.equal(await page.eval("on('welcome') && !$('welcomeJoin').hidden && !$('welcomePin').hidden"), true);
+  /* the first screen asks first; this browser is already signed in (as by Cờ Nhí): one button brings the family */
+  assert.equal(await page.eval("on('welcome') && !$('welcomeChoose').hidden && $('welcomeJoin').hidden && $('welcomePin').hidden"), true);
+  await snap("s0-welcome-choose");
+  await page.eval("$('wcJoin').click(); 1");
+  await until("!$('welcomeJoin').hidden && !$('joinSigned').hidden");
+  assert.match(await page.eval("$('joinWho').textContent"), /giadinh@example.com/);
   await snap("s1-welcome-join");
-  await page.eval("$('joinEmail').value = 'giadinh@example.com'; $('joinPass').value = 'x'; $('joinForm').requestSubmit(); 1");
+  await page.eval("$('joinFetch').click(); 1");
   await until("on('who')");
   assert.deepEqual(await page.eval("FAM.children.map(c => c.name)"), ["Bin", "Na"]);
   assert.equal(await page.eval("Family.checkPin(FAM, '1357')"), true);
@@ -106,7 +111,7 @@ test("a save that loses the race reads again and merges; a missing table says wh
 
 test("settings: the switch, the status, and deleting the cloud copy keeps the children here", { skip }, async () => {
   await page.eval("Parent.open(); 1"); await pin("1357");
-  await until("on('parent')"); await page.eval("Parent.setTab('settings'); 1");
+  await until("on('parent')"); await page.eval("Parent.setTab('account'); 1");
   assert.equal(await page.eval("!$('syncBox').hidden && $('syncOn').checked"), true);
   assert.match(await page.eval("$('syncNote').textContent"), /Đã đồng bộ lúc/);
   await page.eval("$('syncBox').scrollIntoView({ block: 'center' }); 1");
@@ -117,7 +122,7 @@ test("settings: the switch, the status, and deleting the cloud copy keeps the ch
   await until("FAM.children.some(c => c.name === 'Kem Kem')");
   await page.eval("Parent.setTab('overview'); 1");
   assert.match(await page.eval("$('ovTable').textContent"), /Kem Kem/);
-  await page.eval("Parent.setTab('settings'); $('syncWipe').click(); $('syncWipe').click(); 1");
+  await page.eval("Parent.setTab('account'); $('syncWipe').click(); $('syncWipe').click(); 1");
   await until("window.__cloud.row === null && !Sync.enabled()");
   assert.equal(await page.eval("FAM.children.length"), 3);
   assert.equal(await page.eval("$('syncOn').checked"), false);

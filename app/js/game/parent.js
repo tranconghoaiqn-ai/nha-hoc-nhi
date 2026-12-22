@@ -11,7 +11,7 @@ const Parent = (() => {
     tab = t;
     for (const b of $("ptabs").children) b.classList.toggle("on", b.dataset.tab === t);
     for (const s of document.querySelectorAll("#parent .tab")) s.classList.toggle("on", s.id === "tab-" + t);
-    ({ overview: drawOverview, games: drawGames, kids: drawKids, settings: drawSettings })[t]();
+    ({ overview: drawOverview, games: drawGames, kids: drawKids, account: drawAccount, settings: drawSettings })[t]();
   }
   for (const b of $("ptabs").children) b.onclick = () => setTab(b.dataset.tab);
 
@@ -149,9 +149,18 @@ const Parent = (() => {
     $("termsAgainBox").hidden = ok; $("termsAgain").checked = false;
   }
   $("termsAgain").onchange = () => { if (!$("termsAgain").checked) return; Family.agree(FAM); save(); drawTerms(); drawAccount(); toast("Đã ghi nhận sự đồng ý."); };
+  let acctMounted = false;
+  const needTerms = () => { if (!Family.agreed(FAM)) throw new Error("Bố mẹ đồng ý chính sách quyền riêng tư (thẻ Cài đặt, mục Quyền riêng tư) trước khi đăng nhập."); };
+  /* signed in from the parent corner: this device starts syncing by itself, so another device can fetch the family */
+  async function signedIn() {
+    drawAccount(); toast("Đã đăng nhập.");
+    if (await Sync.setEnabled(true)) toast("Đã đăng nhập và đồng bộ hồ sơ các bé.");
+    drawAccount();
+  }
   function drawAccount() {
     const u = Account.user;
-    $("acctForm").hidden = !!u; $("acctOut").hidden = !u; drawSync();
+    $("acctAuth").hidden = !!u; $("acctOut").hidden = !u; drawSync();
+    if (!u && !acctMounted && Account.can) { acctMounted = true; AuthUI.mount($("acctAuth"), "acct", { before: needTerms, done: signedIn }); }
     $("acctWho").textContent = u ? "Đã đăng nhập: " + (u.email || "tài khoản gia đình") : "";
     $("aiOn").checked = FAM.ai !== false;
     $("keyBox").hidden = !u;
@@ -177,13 +186,8 @@ const Parent = (() => {
     catch (x) { er.hidden = false; er.textContent = KEYERR[x.message] || "Chưa lưu được khoá."; }
   };
   $("keyClear").onclick = async () => { try { await Account.clearKey(); toast("Đã xoá khoá của gia đình."); } catch (e) {} drawKey(); };
-  Account.onChange(() => { if (on("parent") && tab === "settings") drawAccount(); });
-  $("acctForm").onsubmit = async e => {
-    e.preventDefault(); const er = $("acctErr"); er.hidden = true;
-    if (!Family.agreed(FAM)) { er.hidden = false; er.textContent = "Bố mẹ đồng ý chính sách quyền riêng tư (thẻ Quyền riêng tư) trước khi đăng nhập."; return; }
-    try { await Account.signIn($("acctEmail").value, $("acctPass").value); $("acctPass").value = ""; drawAccount(); toast("Đã đăng nhập."); }
-    catch (x) { er.hidden = false; er.textContent = x.message; }
-  };
+  Account.onChange(() => { if (on("parent") && (tab === "settings" || tab === "account")) drawAccount(); });
+  $("acctPassBtn").onclick = () => AuthUI.askNewPassword("Đổi mật khẩu tài khoản gia đình");
   $("acctOutBtn").onclick = async () => { await Account.signOut(); drawAccount(); };
   /* sync between devices: a switch on this device, its state, and a button */
   function drawSync() {
@@ -203,7 +207,7 @@ const Parent = (() => {
   /* news from another device: redraw what is on screen, but never under a form the parent is filling in */
   Sync.onChange(what => {
     if (on("parent")) {
-      if (what === "data" && !(tab === "kids" && !$("kidFormBox").hidden)) setTab(tab); else if (tab === "settings") drawSync();
+      if (what === "data" && !(tab === "kids" && !$("kidFormBox").hidden)) setTab(tab); else if (tab === "account") drawSync();
     } else if (what === "data" && on("welcome") && FAM.pin && FAM.children.length) Screens.openWho();
     else if (what === "data" && on("who") && FAM.login === "tap") Screens.openWho();
   });

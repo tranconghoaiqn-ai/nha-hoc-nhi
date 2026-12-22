@@ -45,23 +45,52 @@ const Screens = (() => {
     return f;
   }
 
-  function openWelcome() {
+  /* first screen of a device with no family yet: ask first whether the family already uses the app elsewhere */
+  let wStep = "choose";
+  function openWelcome(step) {
     show("welcome");
-    $("welcomePin").hidden = !!FAM.pin; $("welcomeKid").hidden = !FAM.pin;
-    $("welcomeJoin").hidden = !!FAM.pin || !Account.can;
-    if (FAM.pin) childForm($("welcomeForm"), null, c => { FAM.cur = null; save(); $("welcomeForm").textContent = ""; openWho(); });
+    if (step) wStep = step;
+    if (!Account.can && wStep !== "pin") wStep = "pin";
+    const has = !!FAM.pin;
+    $("welcomeChoose").hidden = has || wStep !== "choose";
+    $("welcomePin").hidden = has || wStep !== "pin";
+    $("welcomeJoin").hidden = has || wStep !== "join";
+    $("pinBack").hidden = !Account.can;
+    $("welcomeKid").hidden = !has;
+    if (has) childForm($("welcomeForm"), null, c => { FAM.cur = null; save(); $("welcomeForm").textContent = ""; openWho(); });
+    else if (wStep === "join") drawJoin();
   }
-  /* a new device of a family that already syncs: sign in and bring the children, PIN and settings here */
-  $("joinForm").onsubmit = async e => {
-    e.preventDefault(); const er = $("joinErr"), b = e.submitter || $("joinForm").querySelector("button"); er.hidden = true; b.disabled = true;
+  $("wcNew").onclick = () => openWelcome("pin");
+  $("wcJoin").onclick = () => openWelcome("join");
+  $("pinBack").onclick = $("joinBack").onclick = () => openWelcome("choose");
+  $("joinFresh").onclick = () => openWelcome("pin");
+  /* a new device of a family that already syncs: sign in (a code by email, or the password), then bring the children,
+     PIN and settings here. Already signed in (Cờ Nhí on this browser shares the sign-in): one button. */
+  let joinMounted = false, fetched = false;
+  function drawJoin() {
+    const u = Account.user;
+    $("joinSigned").hidden = !u; $("joinAuth").hidden = !!u;
+    $("joinWho").textContent = u ? "Đang đăng nhập: " + (u.email || "tài khoản gia đình") + "." : "";
+    if (!u && !joinMounted) { joinMounted = true; AuthUI.mount($("joinAuth"), "join", { done: fetchFamily }); }
+  }
+  async function fetchFamily() {
+    const er = $("joinErr"), b = $("joinFetch"); er.hidden = true; $("joinEmpty").hidden = true; b.disabled = true;
     try {
-      if (!Account.user) await Account.signIn($("joinEmail").value, $("joinPass").value);
-      $("joinPass").value = "";
       if (await Sync.join()) { toast("Đã lấy hồ sơ " + FAM.children.length + " bé về máy này."); openWho(); }
-      else { er.hidden = false; er.textContent = "Tài khoản này chưa có hồ sơ nào được đồng bộ. Trên máy cũ, ba mẹ bật Đồng bộ trong Góc phụ huynh → Cài đặt trước nhé."; }
-    } catch (x) { er.hidden = false; er.textContent = x.message === "auth" ? "Chưa đăng nhập được." : x.message; }
+      else { drawJoin(); $("joinEmpty").hidden = false; }
+    } catch (x) { drawJoin(); er.hidden = false; er.textContent = x.message === "auth" ? "Chưa đăng nhập được, thử lại nhé." : x.message; }
     b.disabled = false;
-  };
+  }
+  $("joinFetch").onclick = fetchFamily;
+  $("joinRetry").onclick = fetchFamily;
+  $("joinOther").onclick = async () => { await Account.signOut(); $("joinEmpty").hidden = true; drawJoin(); };
+  Account.onChange(u => {
+    if (!on("welcome") || FAM.pin) return;
+    /* came back from the link in the mail: bring the family at once; signed in by Cờ Nhí here: offer it */
+    if (u && Account.fromMail === "login" && !fetched) { fetched = true; openWelcome("join"); fetchFamily(); }
+    else if (u && wStep === "choose") openWelcome("join");
+    else if (!$("welcomeJoin").hidden) drawJoin();
+  });
   $("pinForm").onsubmit = async e => {
     e.preventDefault();
     const a = $("pin1").value, b = $("pin2").value, err = $("pinErr");
