@@ -11,6 +11,11 @@ https://<tài-khoản>.github.io/vuong-quoc-co-nhi/    Cờ Nhí (từ 1.4.2)
 https://<tài-khoản>.github.io/kana-nhi/             Kana Nhí (từ 0.2.1)
 ```
 
+## Bản 0.40.0: một nút "👪 Ba mẹ" thay cho hai nút
+
+- Màn hình chào chỉ còn một nút "👪 Ba mẹ". Ba mẹ nhìn camera (hoặc nhập PIN), rồi chọn trong một bảng: mở cho bé nào, vào Góc phụ huynh, hay Ba mẹ chơi.
+- Nhà chưa có bé nào thì nút này vào thẳng Góc phụ huynh để thêm bé.
+
 ## Bản 0.39.0: màn hình chào gọn hơn cho bé
 
 - Máy chưa quen mặt bé: thay dòng chữ đỏ bằng thẻ "📷 Ba mẹ dạy Cú nhận mặt", bấm vào là mở thẳng phần Hồ sơ các bé (sau mã PIN).

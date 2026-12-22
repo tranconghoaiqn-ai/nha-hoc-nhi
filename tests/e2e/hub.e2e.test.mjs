@@ -139,6 +139,11 @@ test("parent corner: behind the PIN, overview of children × games, quiet refres
   await page.eval(`$("parentBtn").click(); 1`);
   await until(`$("pinPad").classList.contains("on")`);
   await pin("1357");
+  /* one "Ba mẹ" button: the menu offers the child, the parent corner and Ba mẹ chơi */
+  await until("$('unlock').classList.contains('on')");
+  assert.equal(await page.eval("$('grownBtn').hidden"), true);
+  await snap("6a-parent-menu");
+  await page.eval("$('unlockParent').click(); 1");
   await until("on('parent')");
   assert.equal(await page.eval("document.querySelectorAll('#ovTable tr[data-child]').length"), 1);
   assert.match(await page.eval("$('ovTable').textContent"), /Qua 2\/10 màn/);

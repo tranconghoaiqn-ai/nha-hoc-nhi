@@ -229,7 +229,13 @@ const Parent = (() => {
   };
   const leave = () => Screens.openWho();
   $("parentClose").onclick = leave; $("lockBtn").onclick = leave;
-  $("parentBtn").onclick = async () => { if (!(await open()) && on("who")) FaceUI.startLogin(); };
+  /* the one "Ba mẹ" button: a parent's face or the PIN, then the parent menu (open for a child, parent corner, Ba mẹ chơi).
+     With no child yet there is nothing to open for, so it goes straight to the parent corner */
+  $("parentBtn").onclick = async () => {
+    if (!(await FaceUI.askParent("Ba mẹ nhìn vào camera nhé", "Nhập mã PIN của bố mẹ"))) { if (on("who")) FaceUI.startLogin(); return; }
+    FaceUI.quietParent();
+    if (FAM.children.length) Screens.openUnlock(null); else open(true);
+  };
   /* Ba mẹ chơi: PIN, then pick a grown-up app */
   function grownPick() {
     const box = $("grownList"); box.textContent = "";
@@ -245,6 +251,7 @@ const Parent = (() => {
     $("grownPick").classList.add("on");
   }
   $("grownClose").onclick = () => $("grownPick").classList.remove("on");
+  /* no longer on screen (the Ba mẹ menu has it); kept as a direct way in for the game tests */
   $("grownBtn").onclick = async () => { if (await FaceUI.askParent("Ba mẹ chơi")) grownPick(); else if (on("who")) FaceUI.startLogin(); };
   $("grownClose").addEventListener("click", () => { if (on("who")) FaceUI.startLogin(); });
   return { open, setTab, drawOverview, grownPick };

@@ -185,7 +185,9 @@ test("a parent's face opens the parent menu without the PIN, then the owl waits 
   await page.eval("$('parentBtn').click(); 1");
   await until("$('parentScan').classList.contains('on')");
   await snap("f7b-parent-scan");
-  await until("on('parent')", 60000);
+  await until("$('unlock').classList.contains('on')", 60000);
+  await page.eval("$('unlockParent').click(); 1");
+  await until("on('parent')");
   assert.equal(await page.eval("$('pinPad').classList.contains('on') || $('parentScan').classList.contains('on')"), false, "no PIN after a parent's face");
   assert.equal(await page.eval("FaceCam.running()"), false);
   /* "Nhập PIN" goes to the PIN pad instead */
@@ -193,7 +195,8 @@ test("a parent's face opens the parent menu without the PIN, then the owl waits 
   await page.eval("$('parentBtn').click(); 1"); await until("$('parentScan').classList.contains('on')");
   await page.eval("$('psPin').click(); 1"); await until("$('pinPad').classList.contains('on')");
   assert.equal(await page.eval("$('padTitle').textContent"), "Nhập mã PIN của bố mẹ");
-  await pin("1357"); await until("on('parent')");
+  await pin("1357"); await until("$('unlock').classList.contains('on')");
+  await page.eval("$('unlockParent').click(); 1"); await until("on('parent')");
 });
 
 test("a face the owl does not know gets no profile; then a parent opens it or the child types their own code", { skip, timeout: 150000 }, async () => {
