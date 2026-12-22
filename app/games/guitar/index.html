@@ -470,7 +470,35 @@
   <div class="card">
     <h3>🎙 Đường vào âm thanh</h3>
     <select id="inputSel" aria-label="Đường vào"></select>
-    <p class="small muted">Đàn có pickup (như Takamine): cắm dây 6.35 qua sound card USB-C vào máy rồi chọn nó ở đây. Tiếng sạch hơn micro, không lẫn tiếng click.</p>
+    <p class="small muted">Đàn có pickup (như Takamine): nối dây vào máy rồi chọn đường đó ở đây. App nghe tiếng sạch hơn micro, không lẫn tiếng phòng hay tiếng click, nên chấm đúng hơn.</p>
+    <details id="pickupHow" class="more"><summary>🔌 Cách nối pickup của đàn với máy, từng bước</summary>
+      <p class="small"><b>1. Chọn đồ nối theo máy</b></p>
+      <ul class="small">
+        <li><b>Máy tính bảng, điện thoại chỉ có cổng USB-C</b> (như Galaxy Tab S9 Ultra, không có lỗ tai nghe): dùng sound card USB-C có cổng cắm đàn 6.35 mm (thường ghi "Guitar", "Inst" hoặc "Hi-Z"), hoặc dây chuyển đàn sang USB-C có mạch chuyển đổi bên trong. Đầu chuyển USB-C sang 3.5 mm loại thường không dùng được.</li>
+        <li><b>Điện thoại còn lỗ tai nghe 3.5 mm</b>: dây chuyển 6.35 mm sang 3.5 mm loại 4 khấc (TRRS, có đường micro). Loại 3 khấc (TRS) chỉ là dây tai nghe, máy không nhận.</li>
+        <li><b>Laptop, máy bàn</b>: sound card USB có cổng 6.35 mm.</li>
+        <li>Dây đàn: dây 6.35 mm mono (TS) bình thường. Lỗ cắm của Takamine nằm ở núm đeo dây phía đuôi đàn.</li>
+      </ul>
+      <p class="small"><b>2. Cắm và chỉnh đàn</b></p>
+      <ul class="small">
+        <li>Vặn volume trên đàn khoảng một nửa. Nếu sound card có núm Gain, để thấp rồi tăng dần.</li>
+        <li>Tắt bộ lên dây gắn trên đàn: nhiều preamp tắt tiếng ra khi bộ này đang bật.</li>
+        <li>Pickup có pin (9V hoặc AA): pin yếu làm tiếng nhỏ, rè hoặc mất tiếng.</li>
+      </ul>
+      <p class="small"><b>3. Chọn trong app</b></p>
+      <ul class="small">
+        <li>Mở app bằng Chrome, cho phép dùng micro khi được hỏi. Cắm xong, app thường tự hỏi "Dùng đường này"; không thấy thì chọn ở ô Đường vào phía trên. Danh sách trống tên: rút ra cắm lại, rồi tải lại trang.</li>
+        <li>Làm <b>Kiểm tra thu âm</b> ở ngay dưới. Thanh mức phải nhảy khi gảy và đứng yên khi đàn im.</li>
+        <li>Làm <b>Hiệu chỉnh độ trễ</b>, chọn cách "Gảy theo", vì tiếng click qua loa không lọt vào dây cắm.</li>
+        <li>Nghe click bằng loa máy, hoặc tai nghe có dây cắm vào sound card nếu sound card có lỗ tai nghe. Tai nghe Bluetooth làm trễ, tránh khi chấm nhịp.</li>
+      </ul>
+      <p class="small"><b>Gặp lỗi</b></p>
+      <ul class="small">
+        <li>Thanh mức không nhảy: kiểm tra bộ lên dây trên đàn đã tắt, pin, dây cắm sâu hết, đúng đường vào.</li>
+        <li>Tiếng rè, vỡ hoặc thanh mức luôn chạm đỉnh: giảm volume trên đàn hoặc Gain của sound card.</li>
+        <li>Chấm nhịp lệch đều một phía: đo lại Hiệu chỉnh độ trễ cho đường vào này.</li>
+      </ul>
+    </details>
     <p id="inputNow" class="small"></p>
     <label class="field">Nốt La chuẩn (A4) <input id="a4" type="number" min="415" max="466" step="1" inputmode="numeric"> Hz</label>
   </div>

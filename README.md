@@ -11,6 +11,10 @@ https://<tài-khoản>.github.io/vuong-quoc-co-nhi/    Cờ Nhí (từ 1.4.2)
 https://<tài-khoản>.github.io/kana-nhi/             Kana Nhí (từ 0.2.1)
 ```
 
+## Bản 0.42.1: Guitar AI Tutor 0.24.2, hướng dẫn nối pickup
+
+- Cài đặt của Guitar có mục gập "🔌 Cách nối pickup của đàn với máy": chọn sound card hoặc dây theo máy (USB-C, lỗ 3.5 mm loại TRRS, laptop), chỉnh volume, tắt bộ lên dây gắn trên đàn, pin, chọn đường vào, Kiểm tra thu âm, đo độ trễ kiểu "Gảy theo", và cách xử lý khi không có tiếng hoặc bị rè.
+
 ## Bản 0.42.0: Cài đặt gập theo mục
 
 - Thẻ Cài đặt trong Góc phụ huynh chia thành các mục gập lại: Cách bé vào app (mở sẵn), Khuôn mặt ba mẹ, Ai vào gần đây, Đổi mã PIN, Sao lưu và khôi phục, Quyền riêng tư. Bấm tên mục để mở.

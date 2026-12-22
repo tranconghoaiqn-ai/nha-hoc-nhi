@@ -799,7 +799,11 @@ test("0.24: five places, one part at a time: phone tab bar, the next step after 
   await page.eval(G("Songs.openPaste(); 1")); assert.equal(await shown("pasteText"), true);
   await page.eval(G("reveal('recGen'); 1")); assert.deepEqual([await shown("recGo"), await shown("stCard")], [true, false]);
   await snap("gt51-dien-thoai-bai");
-  await page.eval(G("Songs.back(); 1")); await page.size(1280, 800);
+  await page.eval(G("Songs.back(); 1"));
+  /* how to plug the guitar's pickup in: folded in Settings, opened by reveal */
+  await page.eval(G("Tabs.show('setup'); reveal('pickupHow'); 1")); assert.equal(await shown("pickupHow"), true);
+  assert.match(await page.eval(G("document.getElementById('pickupHow').textContent")), /TRRS/);
+  await page.size(1280, 800);
 });
 
 test("0.22: 🎸 tiếng đàn của tôi: the A string heard from the microphone is kept and plays the notes near it; a wrong string is refused", { skip, timeout: 60000 }, async () => {
