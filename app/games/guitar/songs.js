@@ -84,7 +84,7 @@ const Songs = (() => {
     $("sSheet").hidden = !!cur.sheet; $("editSheet").textContent = cur.sheet ? "✎ Sửa" : "✓ Xong";
     $("pasteBox").hidden = true; $("alongCard").hidden = true; if (typeof ShapeUi !== "undefined") ShapeUi.close();
     /* 0.20: the less used parts stay folded; Cú's tab makers are open only while the song has no tab */
-    $("tabMake").open = !(cur.tab || "").trim(); $("sMore").open = false;
+    $("tabMake").open = $("tabSrc").open = !(cur.tab || "").trim(); $("sMore").open = false;
     if (typeof ArrangeUi !== "undefined") ArrangeUi.renew(cur);
     /* a song opens on its path, a lesson on its video; style and status fold up once the style is known */
     SongPane.show(cur.kind === "song" ? "learn" : "more"); $("sMeta").open = cur.kind === "song" && !cur.styles.length;

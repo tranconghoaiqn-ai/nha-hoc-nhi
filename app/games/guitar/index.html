@@ -341,16 +341,7 @@
     </div>
     <div class="card" data-pane="tab">
       <div class="row between"><h3>🎼 Tab (intro, solo)</h3><span id="tabInfo" class="small muted"></span></div>
-      <textarea id="sTab" rows="7" class="mono" placeholder="Dán tab 6 dòng (có thể thêm dòng [Câu 1] ghi chú, dòng hợp âm trên tab, Nhịp 2/4), ví dụ:&#10;e|-----0-----|&#10;B|---1---1---|&#10;G|-0-------0-|&#10;D|-----------|&#10;A|3----------|&#10;E|-----------|"></textarea>
-      <div class="row">
-        <label class="field">Tempo <input id="tabBpm" type="number" min="30" max="200" value="70" inputmode="numeric"></label>
-        <label class="field">Nốt mỗi phách <select id="tabSub"><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option><option value="4">4</option><option value="6">6</option><option value="8">8</option></select></label>
-        <button id="tabListen" class="btn small">🔊 Nghe</button><button id="tabGo" class="btn small primary">🎯 Chơi và chấm</button>
-        <button id="tabSample" class="btn small">📄 Bài mẫu</button>
-      </div>
-      <div class="row">
-        <button id="tabEdit" class="btn small primary">✏️ Soạn tab</button><button id="tabOpenFile" class="btn small">📂 Mở file Guitar Pro / MusicXML / MIDI</button><button id="tabNewFile" class="btn small" hidden>Đổi file</button>
-      </div>
+      <div class="row tab-play"><button id="tabListen" class="btn small">🔊 Nghe</button><button id="tabGo" class="btn small primary">🎯 Chơi và chấm</button></div>
       <div id="tpStage" class="tp" hidden>
         <canvas id="tpTab" class="tp-tab" aria-label="Tab chạy theo nhạc"></canvas>
         <div class="tp-mid">
@@ -379,6 +370,17 @@
         <div class="row"><button id="tlGo" class="btn small primary">▶ Bắt đầu</button><button id="tlSkip" class="btn small">Bỏ qua bước này</button><button id="tlReset" class="btn small">Học lại từ đầu</button></div>
         <p id="tlInfo" class="small muted"></p>
       </div>
+      <details id="tabSrc" class="more"><summary>✏️ Sửa tab: dán tab chữ, tempo, soạn trên lưới, mở file Guitar Pro</summary>
+      <textarea id="sTab" rows="7" class="mono" placeholder="Dán tab 6 dòng (có thể thêm dòng [Câu 1] ghi chú, dòng hợp âm trên tab, Nhịp 2/4), ví dụ:&#10;e|-----0-----|&#10;B|---1---1---|&#10;G|-0-------0-|&#10;D|-----------|&#10;A|3----------|&#10;E|-----------|"></textarea>
+      <div class="row">
+        <label class="field">Tempo <input id="tabBpm" type="number" min="30" max="200" value="70" inputmode="numeric"></label>
+        <label class="field">Nốt mỗi phách <select id="tabSub"><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option><option value="4">4</option><option value="6">6</option><option value="8">8</option></select></label>
+        <button id="tabSample" class="btn small">📄 Bài mẫu</button>
+      </div>
+      <div class="row">
+        <button id="tabEdit" class="btn small">✏️ Soạn tab</button><button id="tabOpenFile" class="btn small">📂 Mở file Guitar Pro / MusicXML / MIDI</button><button id="tabNewFile" class="btn small" hidden>Đổi file</button>
+      </div>
+      </details>
       <details id="tabMake" class="more" open><summary>🦉 Cú làm tab cho bài: chép intro gốc từ bản thu, soạn cả bài để tập, hoặc soạn đoạn dạo</summary>
       <div id="recGen" class="intro-gen">
         <p class="small"><b>🎙 Chép intro gốc từ bản thu</b>: bật video của bài ở đoạn intro (hoặc chọn một tệp ghi âm), Cú nghe rồi chép thành tab. Máy chép theo tai nên có thể sai vài nốt: nghe lại, nốt sai thì sửa ở ✏️ Soạn tab. Nghe rõ nhất khi đoạn đó chỉ có tiếng đàn. Lần đầu tải bộ nghe nốt khoảng 2 MB; tiếng chỉ xử lý trên máy này.</p>
