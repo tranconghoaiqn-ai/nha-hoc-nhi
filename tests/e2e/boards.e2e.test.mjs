@@ -48,9 +48,14 @@ test("Cờ tướng: Cú's lesson, a wrong try, the right moves, Hỏi Cú throu
   await until(G("typeof K !== 'undefined' && K.childId === 'cBin' && document.getElementById('home').classList.contains('on')"));
   assert.equal(await page.eval(G("document.documentElement.classList.contains('in-hub')")), true);
   assert.match(await page.eval(G("document.getElementById('coachGo').textContent")), /Học bài Bàn cờ và Tướng/);
-  assert.equal(await page.eval(G("document.querySelectorAll('#path .lesson').length")), 15);
+  /* the path is short: the open lesson and the next two, the rest behind one button */
+  assert.equal(await page.eval(G("document.querySelectorAll('#path .lesson').length")), 3);
+  assert.match(await page.eval(G("document.getElementById('pathMore').textContent")), /Còn 12 bài nữa/);
   assert.equal(await page.eval(G("document.querySelectorAll('#levels .lv.lock').length")), 8, "the computer opens after stage 1");
   await snap("x1-co-tuong-home");
+  await page.eval(G("document.getElementById('pathMore').click(); 1"));
+  assert.equal(await page.eval(G("document.querySelectorAll('#path .lesson').length")), 15);
+  await page.eval(G("document.getElementById('pathMore').click(); 1"));
   await page.eval(G("document.getElementById('coachGo').click(); 1"));
   await until(G("document.getElementById('play').classList.contains('on') && !!document.getElementById('bubbleNext')"));
   /* Cú explains (3 sentences), then the first exercise */
@@ -99,7 +104,8 @@ test("Cờ tướng: Cú's lesson, a wrong try, the right moves, Hỏi Cú throu
 test("Cờ vây: liberties by tapping, a capture lesson with White's reply, a small game with the computer, summary", { skip, timeout: 90000 }, async () => {
   await page.eval("document.querySelector('#kidGames [data-game=co-vay]').click(); 1");
   await until(G("typeof K !== 'undefined' && K.childId === 'cBin' && document.getElementById('home').classList.contains('on') && typeof GOLessons !== 'undefined'"));
-  assert.equal(await page.eval(G("document.querySelectorAll('#path .lesson').length")), 11);
+  assert.equal(await page.eval(G("document.querySelectorAll('#path .lesson').length")), 3);
+  assert.match(await page.eval(G("document.getElementById('pathMore').textContent")), /Còn 8 bài nữa/);
   await snap("v1-co-vay-home");
   await page.eval(G("startLesson('khi'); for (let i = 0; i < 3; i++) document.getElementById('bubbleNext').click(); 1"));
   await until(G("ex && ex.type === 'libs'"));

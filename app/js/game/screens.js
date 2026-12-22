@@ -137,9 +137,9 @@ const Screens = (() => {
 
   function hello(c) {
     const h = new Date().getHours(), part = h < 11 ? "buổi sáng" : h < 14 ? "buổi trưa" : h < 18 ? "buổi chiều" : "buổi tối";
-    const best = Family.gamesOf(FAM, c, CATALOG.GAMES).map(g => ({ g, s: Family.summary(FAM, g.id, c.id) })).filter(x => x.s && x.s.next)
-      .sort((a, b) => a.s.minutesToday - b.s.minutesToday)[0];
-    return "Chào " + c.name + ", chúc con " + part + " vui vẻ! " + (best ? "Hôm nay thử " + best.g.short + " nhé: " + best.s.next : "Con muốn chơi gì nào?");
+    /* the same game as the "Chơi tiếp" button under it */
+    const p = Sensei.pick(Sensei.context(FAM, c, CATALOG.GAMES)), s = p && Family.summary(FAM, p.id, c.id);
+    return "Chào " + c.name + ", chúc con " + part + " vui vẻ! " + (p ? "Hôm nay thử " + CATALOG.get(p.id).short + " nhé" + (s && s.next ? ": " + s.next : ".") : "Con muốn chơi gì nào?");
   }
   function ring(p) {
     const r = el("div", "ring"); r.style.setProperty("--p", p); r.append(el("span", null, p + "%")); return r;

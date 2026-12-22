@@ -4,12 +4,12 @@
 .btn.huge { min-height: 80px; font-size: 26px; padding: var(--s3) var(--s6, 32px); flex: 1 1 260px; }
 
 /* home: four big program tiles */
-.programs { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: var(--s4); margin: var(--s4) 0; }
+.programs { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: var(--s3); margin: var(--s3) 0; }
 .prog { border: 2px solid var(--line); background: var(--card); border-radius: var(--r-xl); padding: var(--s4) var(--s5); text-align: left; cursor: pointer;
-  display: flex; flex-direction: column; gap: 2px; box-shadow: var(--edge); border-top: 8px solid var(--c); min-height: 190px; }
+  display: flex; flex-direction: column; gap: 2px; box-shadow: var(--edge); border-top: 8px solid var(--c); min-height: 150px; padding: var(--s3) var(--s4); }
 .prog:active { transform: translateY(2px) scale(.98); box-shadow: var(--edge-press); }
-.prog .ico { font-size: 54px; line-height: 1.1; }
-.prog b { font-size: var(--fs-xl); }
+.prog .ico { font-size: 40px; line-height: 1.1; }
+.prog b { font-size: var(--fs-lg); }
 .prog .en { color: var(--c); font-weight: 800; }
 .prog-stat { margin-top: auto; font-weight: 700; }
 

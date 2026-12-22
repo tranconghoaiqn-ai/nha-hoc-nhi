@@ -90,8 +90,12 @@
   let costumeOver = null;
   const costumeNow = () => { const k = kid(), id = k.costume || "crown"; return FX.opened(id, k.stars) ? id : "crown"; };
   Motion.decorate = (g, lm, Wd, H) => FX.dress(g, lm, Wd, H, costumeOver || costumeNow());
+  /* the costumes stay folded behind one button, so the programs come first */
+  if ($("closetBtn")) $("closetBtn").onclick = () => { const r = $("closetRow"); r.hidden = !r.hidden; $("closetBtn").setAttribute("aria-expanded", String(!r.hidden)); };
   function closet(k) {
     const row = $("closetRow"); if (!row) return; row.textContent = "";
+    const now = FX.COSTUMES.find(c => c.id === (k.costume || "crown"));
+    if ($("closetBtn")) $("closetBtn").textContent = (now ? now.emoji : "👑") + " Trang phục của con ▾";
     for (const c of FX.COSTUMES) {
       const ok = FX.opened(c.id, k.stars), on = (k.costume || "crown") === c.id;
       const b = el("button", "dress" + (ok ? "" : " lock") + (on ? " on" : "")); b.dataset.costume = c.id;

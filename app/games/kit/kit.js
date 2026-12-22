@@ -95,24 +95,33 @@ const Kit = (() => {
     const b = $("coachGo"); b.hidden = !rec;
     if (rec) { b.textContent = rec.kind === "cpu" ? "▶ Đấu máy cấp " + rec.level : rec.kind === "review" ? "▶ Ôn bài " + rec.title : "▶ Học bài " + rec.title; b.onclick = () => go(rec); }
   }
-  /* home screen: the learning path, stage by stage */
+  /* home screen: the learning path, stage by stage. Short by default: every lesson already open, then the next two
+     locked ones; the rest folds into one "Còn N bài nữa" button, so a child does not face a wall of padlocks */
+  let fullPath = false;
   function path(K, course, onLesson) {
     const box = $("path"); box.textContent = ""; const k = K.kid();
+    let locked = 0, hidden = 0;
     course.stages.forEach((st, si) => {
       const sec = el("div", "stage"); sec.append(el("h3", null, st.icon + " Chặng " + (si + 1) + ": " + st.title));
       const row = el("div", "lessons");
       for (const L of st.lessons) {
         const open = K.open(L.id), done = course.done(k, L.id), stars = course.lessonStars(k, L.id);
+        if (!open && ++locked > 2 && !fullPath) { hidden++; continue; }
         const b = el("button", "lesson" + (open ? "" : " lock") + (done ? " done" : "") + (open && !done ? " cur" : ""));
         b.dataset.lesson = L.id;
         const got = L.ex.filter((_, i) => course.exStars(k, L.id, i)).length;
         b.append(el("span", "ico", open ? L.icon : "🔒"), el("b", null, L.title),
-          el("span", "small muted", done ? "⭐".repeat(stars) + "☆".repeat(3 - stars) : got + "/" + L.ex.length + " bài tập"));
+          el("span", "small muted", done ? "⭐".repeat(stars) + "☆".repeat(3 - stars) : open ? got + "/" + L.ex.length + " bài tập" : "Mở sau bài trước"));
         b.onclick = () => { if (open) onLesson(L.id); else toast("Học xong bài trước để mở bài này nhé"); };
         row.append(b);
       }
-      sec.append(row); box.append(sec);
+      if (row.children.length) { sec.append(row); box.append(sec); }
     });
+    if (hidden || fullPath && locked > 2) {
+      const more = el("button", "btn path-more", fullPath ? "Thu gọn lộ trình" : "🔒 Còn " + hidden + " bài nữa · Xem cả lộ trình");
+      more.id = "pathMore"; more.onclick = () => { fullPath = !fullPath; path(K, course, onLesson); };
+      box.append(more);
+    }
   }
   /* home screen: computer levels */
   function levels(K, course, onLevel) {

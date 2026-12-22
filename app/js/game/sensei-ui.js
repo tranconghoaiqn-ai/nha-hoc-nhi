@@ -34,7 +34,11 @@ const SenseiUI = (() => {
     for (const q of Sensei.QUESTIONS) { const b = el("button", "chip", q.q); b.dataset.q = q.id; b.onclick = () => askKid(c, q); box.append(b); }
     /* the questions stay folded until the child taps Cú, so the games come first on a small screen */
     box.hidden = true; $("senseiNote").hidden = true; $("senseiOpen").hidden = false;
-    $("senseiReply").textContent = ""; $("senseiReply").hidden = true; $("senseiGo").hidden = true; $("senseiTag").textContent = "";
+    $("senseiReply").textContent = ""; $("senseiReply").hidden = true; $("senseiTag").textContent = "";
+    /* one big button straight into the game Cú suggests */
+    const g = Sensei.pick(Sensei.context(FAM, c, CATALOG.GAMES)), go = $("senseiGo");
+    go.hidden = !g;
+    if (g) { go.textContent = "▶ Chơi tiếp " + CATALOG.get(g.id).short; go.onclick = () => Play.open(CATALOG.get(g.id), c); }
     $("senseiMode").textContent = Account.user && FAM.ai !== false && Family.agreed(FAM) ? "AI" : "";
   }
   $("senseiOpen").onclick = () => { $("senseiQs").hidden = false; $("senseiNote").hidden = false; $("senseiOpen").hidden = true; };
