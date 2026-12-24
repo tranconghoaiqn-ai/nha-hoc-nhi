@@ -1,5 +1,7 @@
 "use strict";
 /* Screens for the family: first visit, who is playing, and one child's page with their games. */
+/* the logo of a game */
+const logoPic = (g, cls) => { const im = el("img", cls); im.src = "art/logo-" + g.art + ".svg"; im.alt = ""; return im; };
 const Screens = (() => {
   /* the child form, used on the first visit and in the parent corner. done(child) after saving. */
   function childForm(box, c, done, cancel) {
@@ -13,7 +15,7 @@ const Screens = (() => {
     const games = el("div", "game-checks");
     for (const g of CATALOG.GAMES) {
       const l = el("label", "check"), cb = el("input"); cb.type = "checkbox"; cb.value = g.id; cb.checked = c ? c.games.includes(g.id) : !g.optIn;
-      l.append(cb, el("span", "gi", g.icon), el("span", null, g.name)); games.append(l);
+      l.append(cb, logoPic(g, "gi"), el("span", null, g.name)); games.append(l);
     }
     const age = el("select"); age.id = "kfAge";
     age.append(Object.assign(el("option", null, "Tuổi (không bắt buộc)"), { value: "" }));
@@ -157,7 +159,7 @@ const Screens = (() => {
     for (const g of list) {
       const s = Family.summary(FAM, g.id, c.id);
       const b = el("button", "game-tile"); b.dataset.game = g.id; b.style.setProperty("--c", g.color);
-      const head = el("div", "gt-head"); head.append(el("span", "gt-icon", g.icon), el("span", "gt-name", g.name));
+      const head = el("div", "gt-head"); head.append(logoPic(g, "gt-icon"), el("span", "gt-name", g.name));
       const body = el("div", "gt-body");
       body.append(ring(Family.percent(s)));
       const info = el("div", "gt-info");

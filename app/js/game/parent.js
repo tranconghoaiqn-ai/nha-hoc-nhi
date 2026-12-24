@@ -245,7 +245,7 @@ const Parent = (() => {
     const box = $("grownList"); box.textContent = "";
     for (const g of CATALOG.GROWN) {
       const b = document.createElement("button"); b.className = "grown-app"; b.dataset.grown = g.id;
-      const i = document.createElement("span"); i.className = "gi"; i.textContent = g.icon;
+      const i = logoPic(g, "gi");
       const t = document.createElement("span"); const n = document.createElement("b"); n.textContent = g.name;
       const a = document.createElement("small"); a.textContent = g.about; t.append(n, a);
       b.append(i, t);

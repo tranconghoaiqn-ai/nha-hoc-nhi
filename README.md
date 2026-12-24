@@ -11,6 +11,13 @@ https://<tài-khoản>.github.io/vuong-quoc-co-nhi/    Cờ Nhí (từ 1.4.2)
 https://<tài-khoản>.github.io/kana-nhi/             Kana Nhí (từ 0.2.1)
 ```
 
+## Bản 0.44.0: hình vẽ riêng, logo mới, Sân Kỹ Năng vui hơn
+
+- Bộ hình tự vẽ của nhà mình (app/art, sinh bằng `node tools/make-art.mjs`): Cú Sensei, Rồng Nhỏ, logo từng game cùng một kiểu, nền trời và đồng cỏ. Icon cài đặt sinh từ logo bằng `node tools/make-icons.mjs`.
+- css/kid-art.css là lớp hình chung, chỉ chạy trong `<body class="art">`; Kana Nhí và Cờ Nhí giữ bản giống hệt, sửa thì sửa cả ba.
+- Sân Kỹ Năng (0.6.0): bỏ khung xương và khung hình đen. Camera bật thì trên tay bé có ngôi sao sáng; nút "🎭 Hoạt hình" đổi bé thành bạn cú làm theo mọi động tác trên sân chơi (buddy.js). Cú mẫu ở phần nhảy và yoga là nhân vật đầy đủ. Lỗi chưa đúng dùng mầm cây 🌱 thay chấm đỏ.
+- Sửa lỗi số đếm ở Thử thách vận động và Săn đồ đè lên chữ và nút.
+
 ## Bản 0.43.0: vào game nhanh hơn, lộ trình gọn hơn
 
 - Trang của bé có nút lớn "▶ Chơi tiếp …" vào thẳng trò Cú gợi ý (cùng trò Cú nhắc trong lời chào).

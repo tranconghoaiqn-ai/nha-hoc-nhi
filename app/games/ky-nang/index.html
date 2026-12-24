@@ -10,28 +10,29 @@
 <link rel="stylesheet" href="../../css/ui-kit.css">
 <link rel="stylesheet" href="../kit/kit.css">
 <link rel="stylesheet" href="ky-nang.css">
+<link rel="stylesheet" href="../../css/kid-art.css">
 </head>
-<body>
+<body class="art">
 <!-- Sân Kỹ Năng: skill programs of Nhà Học Nhí, every one with English. The hub opens it as
      ./games/ky-nang/?embed=1&hub=1&child=<id>. Camera games use MediaPipe on the device (motion.js);
      content in kn-content.js, progress and Cú's rules in kn-course.js, screens in ky-nang.js. -->
 <section id="home" class="screen">
-  <div class="head"><h1>🤸 Sân Kỹ Năng</h1><span id="who" class="pill"></span><span id="starCount" class="pill">⭐ 0</span></div>
+  <div class="head"><h1><img class="logo-pic" src="../../art/logo-ky-nang.svg" alt="">Sân Kỹ Năng</h1><span id="who" class="pill"></span><span id="starCount" class="pill">⭐ 0</span></div>
   <div id="coach" class="coach">
     <span class="owl">🦉</span>
     <div class="txt"><b>Cú Sensei gợi ý</b><div id="coachText"></div></div>
     <div class="row"><button id="coachGo" class="btn primary"></button></div>
   </div>
   <div id="closet" class="closet"><button id="closetBtn" class="btn small" type="button" aria-expanded="false">👑 Trang phục của con ▾</button><div id="closetRow" class="closet-row" hidden></div></div>
-  <h3 class="group">🤸 Vận động · Move</h3>
+  <h3 class="group" style="--c:#2f9e62">🤸 Vận động <small>Move</small></h3>
   <div class="programs">
-    <button class="prog" data-go="simonHome" style="--c:#2f9e62"><span class="ico">🦉</span><b>Cú bảo</b><span class="en">Simon Says</span><span class="small muted">Nghe tiếng Anh rồi làm theo</span><span class="small prog-stat" id="statSimon"></span></button>
+    <button class="prog" data-go="simonHome" style="--c:#2f9e62"><span class="ico"><i class="cu-pic">🦉</i></span><b>Cú bảo</b><span class="en">Simon Says</span><span class="small muted">Nghe tiếng Anh rồi làm theo</span><span class="small prog-stat" id="statSimon"></span></button>
     <button class="prog" data-go="danceHome" style="--c:#c8323c"><span class="ico">💃</span><b>Nhảy cùng Cú</b><span class="en">Dance with Cú</span><span class="small muted">Nhảy theo Cú, học từ qua lời hô</span><span class="small prog-stat" id="statDance"></span></button>
     <button class="prog" data-go="yogaHome" style="--c:#7a4fc9"><span class="ico">🧘</span><b>Yoga thú</b><span class="en">Animal Yoga</span><span class="small muted">Làm con vật, giữ thăng bằng, hít thở</span><span class="small prog-stat" id="statYoga"></span></button>
     <button class="prog" data-go="moveHome" style="--c:#0f8a8a"><span class="ico">🏅</span><b>Thử thách vận động</b><span class="en">Move Challenge</span><span class="small muted">Bật nhảy, ngồi xổm, đếm bằng tiếng Anh</span><span class="small prog-stat" id="statMove"></span></button>
     <button class="prog" data-go="popHome" style="--c:#e53935"><span class="ico">🎈</span><b>Đập bong bóng</b><span class="en">Balloon Pop</span><span class="small muted">Chạm tay làm nổ bóng, học màu và số</span><span class="small prog-stat" id="statPop"></span></button>
   </div>
-  <h3 class="group">🏡 Kỹ năng sống · Life skills</h3>
+  <h3 class="group" style="--c:#e08a00">🏡 Kỹ năng sống <small>Life skills</small></h3>
   <div class="programs">
     <button class="prog" data-go="kitchen" style="--c:#e08a00"><span class="ico">👩‍🍳</span><b>Bếp Nhí</b><span class="en">Little Chef</span><span class="small muted">Món không lửa, nấu cùng ba mẹ</span><span class="small prog-stat" id="statCook"></span></button>
     <button class="prog" data-go="chores" style="--c:#c8323c"><span class="ico">🦸</span><b>Siêu nhân việc nhà</b><span class="en">Super Helper</span><span class="small muted">3 nhiệm vụ mỗi ngày, ba mẹ xác nhận</span><span class="small prog-stat" id="statChores"></span></button>
@@ -41,7 +42,7 @@
     <button class="prog" data-go="huntHome" style="--c:#7a4fc9"><span class="ico">🔍</span><b>Săn đồ</b><span class="en">Treasure Hunt</span><span class="small muted">Tìm đồ trong nhà theo lời Cú</span><span class="small prog-stat" id="statHunt"></span></button>
     <button class="prog" data-go="feelHome" style="--c:#f0a020"><span class="ico">😊</span><b>Cảm xúc của con</b><span class="en">My Feelings</span><span class="small muted">Gọi tên cảm xúc, góc bình tĩnh</span><span class="small prog-stat" id="statFeel"></span></button>
   </div>
-  <h3 class="group">🎨 Sáng tạo · Create</h3>
+  <h3 class="group" style="--c:#b0478a">🎨 Sáng tạo <small>Create</small></h3>
   <div class="programs">
     <button class="prog" data-go="storyHome" style="--c:#b0478a"><span class="ico">📖</span><b>Kể chuyện cùng Cú</b><span class="en">Story Time</span><span class="small muted">Con chọn nhân vật, Cú kể truyện song ngữ</span><span class="small prog-stat" id="statStory"></span></button>
     <button class="prog" data-go="artHome" style="--c:#e05a8a"><span class="ico">🎨</span><b>Họa sĩ nhí</b><span class="en">Little Artist</span><span class="small muted">Vẽ theo lời Cú, tô hình, học màu</span><span class="small prog-stat" id="statArt"></span></button>
@@ -78,7 +79,7 @@
 
 <!-- Cú bảo -->
 <section id="simonHome" class="screen">
-  <div class="head"><button class="btn small back" data-go="home">← Về</button><h2>🦉 Cú bảo · Simon Says</h2></div>
+  <div class="head"><button class="btn small back" data-go="home">← Về</button><h2><i class="cu-pic">🦉</i> Cú bảo · Simon Says</h2></div>
   <p>Cú nói <b>"Cú says…"</b> thì con làm theo. Cú <b>không</b> nói "Cú says" thì con đứng yên nhé!</p>
   <div id="simonLevels" class="levels"></div>
 </section>
@@ -135,7 +136,7 @@
 </section>
 <section id="pretend" class="screen">
   <div class="head"><button class="btn small back" data-go="recipe">← Về</button><h2>🎮 Bếp ảo</h2><span id="pretendDots" class="dots"></span></div>
-  <div id="pretendAsk" class="cmd"><span class="ico">🦉</span><b class="en"></b><span class="vi small"></span></div>
+  <div id="pretendAsk" class="cmd"><span class="ico cu-pic">🦉</span><b class="en"></b><span class="vi small"></span></div>
   <div class="row center"><button id="pretendHear" class="btn">🔊 Nghe lại</button><button id="pretendVi" class="btn">🇻🇳 Gợi ý</button></div>
   <div id="pot" class="pot"><span id="potIco">🥣</span><div id="potIn"></div></div>
   <div id="tiles" class="tiles"></div>
@@ -284,7 +285,7 @@
     <p id="pageEn" class="pageen"></p>
     <div id="pageWords" class="chips"></div>
     <div id="pageChoose" class="row center" hidden>
-      <button id="chooseA" class="btn big">💗 Tự giúp bạn</button><button id="chooseB" class="btn big">🦉 Nhờ bác Cú</button>
+      <button id="chooseA" class="btn big">💗 Tự giúp bạn</button><button id="chooseB" class="btn big"><i class="cu-pic">🦉</i> Nhờ bác Cú</button>
     </div>
   </div>
   <div class="row center">
@@ -439,6 +440,7 @@
 
 <div id="result" class="overlay">
   <div class="card">
+    <div class="respic"><i id="resPic" class="cu-pic vui">🦉</i></div>
     <div id="resStars" class="bigstars"></div>
     <h3 id="resText"></h3>
     <p id="resMore"></p>
@@ -458,6 +460,7 @@
 <script src="kn-course.js"></script>
 <script src="../kit/course.js"></script>
 <script src="../kit/kit.js"></script>
+<script src="buddy.js"></script>
 <script src="motion.js"></script>
 <script src="voice.js"></script>
 <script src="beat.js"></script>

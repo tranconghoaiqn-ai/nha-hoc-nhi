@@ -11,7 +11,7 @@ html, body { user-select: none; }
 .lv { border: 2px solid var(--line); background: var(--card); border-radius: var(--r-lg); padding: var(--s3) var(--s4); text-align: left; cursor: pointer; box-shadow: var(--edge); }
 .lv:not(.lock):active { transform: translateY(2px) scale(.98); box-shadow: var(--edge-press); }
 .lv b { display: block; font-size: 18px; } .lv .dots { letter-spacing: 3px; color: var(--gold); }
-.lv.cur { border-color: var(--blue); box-shadow: 0 3px 0 var(--blue-ink), 0 0 0 4px var(--blue2); } .lv.lock { opacity: .5; cursor: default; box-shadow: none; background: transparent; }
+.lv.cur { border-color: var(--blue); box-shadow: 0 3px 0 var(--blue-ink), 0 0 0 4px var(--blue2); } .lv.lock { opacity: .72; cursor: default; box-shadow: none; background: #ffffffa6; border-style: dashed; }
 .lv.pass { border-color: color-mix(in srgb, var(--green) 55%, var(--line)); box-shadow: 0 3px 0 color-mix(in srgb, var(--green) 45%, var(--line-strong)); }
 
 .board-wrap { display: flex; justify-content: center; margin: 12px 0; }

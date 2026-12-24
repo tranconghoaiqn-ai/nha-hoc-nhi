@@ -27,7 +27,7 @@ const KNWave3 = h => {
     const token = run(), L = C3.HUNT.find(x => x.lv === lv) || C3.HUNT[0], round = C3.huntRound(L.lv), results = [];
     $("huntTitle").textContent = "Cấp " + L.lv + ": " + L.title;
     const say = (t, tone) => bubble("huntBubble", t, tone);
-    const paint = () => { $("huntDots").textContent = round.map((_, i) => i < results.length ? (results[i].ok ? "🟢" : "⚪") : "▫️").join(""); };
+    const paint = () => { $("huntDots").textContent = round.map((_, i) => i < results.length ? (results[i].ok ? "⭐" : "🌱") : "⚪").join(""); };
     for (const it of round) {
       if (token !== run()) return; paint();
       const card = $("huntCard"), w = W(it.w);
@@ -195,7 +195,7 @@ const KNWave3 = h => {
   }
   async function feel() {
     const token = run(), items = shuffle(C3.FEEL_SCENES).slice(0, 6), results = [];
-    const paint = () => { $("feelDots").textContent = items.map((_, i) => i < results.length ? (results[i].ok ? "🟢" : "🟡") : "⚪").join(""); };
+    const paint = () => { $("feelDots").textContent = items.map((_, i) => i < results.length ? (results[i].ok ? "⭐" : "🌱") : "⚪").join(""); };
     for (const it of items) {
       if (token !== run()) return; paint();
       const card = $("feelCard"); card.querySelector(".ico").textContent = it.emoji; card.querySelector(".vi-big").textContent = it.vi;
@@ -331,7 +331,7 @@ const KNWave3 = h => {
     const bars = () => $("echoXylo").querySelectorAll(".bar");
     const playTune = async () => { listening = false; for (const i of want) { if (token !== run()) return; light(bars()[i]); play(i); await sleep(520); } listening = true; got = []; };
     $("echoHear").onclick = () => { if (want) playTune(); };
-    const paint = () => { $("echoDots").textContent = Array.from({ length: N }, (_, i) => i < results.length ? (results[i].ok ? "🟢" : "🟡") : "⚪").join(""); };
+    const paint = () => { $("echoDots").textContent = Array.from({ length: N }, (_, i) => i < results.length ? (results[i].ok ? "⭐" : "🌱") : "⚪").join(""); };
     for (let r = 0; r < N; r++) {
       if (token !== run()) return; paint();
       want = C3.tune(L.n, Math.random, L.span); dbg.echo = { want: want.slice() };

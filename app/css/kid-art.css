@@ -1,0 +1,38 @@
+/* Nhà Học Nhí, the picture layer: Cú, the logos, the meadow behind every children's page. Loads after ui-kit.css and
+   the app's own css; works only inside <body class="art">, so grown-up pages (Guitar, pro) keep their calm look.
+   The hub, Kana Nhí and Vương Quốc Cờ Nhí hold identical copies of this file and of art/: change them together.
+   Pictures are drawn by tools/make-art.mjs in the hub. */
+body.art { background: transparent; }
+html:has(> body.art) { background: #fff6e8; }
+/* sky, clouds and hills: fixed, pale, never over the text */
+body.art::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background: url(../art/dong-co.svg) bottom center / max(1100px, 100%) auto no-repeat, url(../art/may.svg) top 8px center / max(1300px, 100%) auto no-repeat,
+    linear-gradient(#cfeeff 0, #eaf7fb 38%, #fff6e8 78%); }
+
+/* Cú and Rồng Nhỏ: the emoji stays in the page (screen readers, old browsers), the drawing covers it */
+body.art .owl, body.art .cu-pic, body.art .ob-owl, body.art .cu-owl, body.art .fs-owl, body.art .face-owl {
+  color: transparent; background: url(../art/cu.svg) center / contain no-repeat; display: inline-block; flex: none; border-radius: 0; border: 0;
+  width: 1.5em; height: 1.5em; line-height: 1.5; overflow: hidden; text-align: center; vertical-align: -.35em; }
+body.art .good > .owl, body.art .cu-pic.vui { background-image: url(../art/cu-vui.svg); }
+body.art .coach .owl, body.art .hello .owl, body.art .coach-card .owl { width: 92px; height: 92px; font-size: 40px; margin: -10px 0; }
+body.art .bubble .owl { width: 56px; height: 56px; font-size: 30px; }
+
+/* logos: the picture, then the name in big friendly letters */
+.logo-pic { width: 1.55em; height: 1.55em; vertical-align: -.42em; margin-right: .16em; border-radius: 24%; filter: drop-shadow(0 3px 0 rgba(43, 47, 74, .16)); }
+body.art .head h1:has(.logo-pic) { font-size: 34px; }
+.big-logo { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.big-logo .logo-pic { width: clamp(112px, 17vmin, 164px); height: clamp(112px, 17vmin, 164px); margin: 0; animation: art-bob 3.4s ease-in-out infinite; }
+.wordmark { font: 800 clamp(40px, 7vmin, 60px)/1.05 var(--ui); letter-spacing: -.02em; color: var(--blue); -webkit-text-stroke: 10px #fff; paint-order: stroke fill; filter: drop-shadow(0 4px 0 rgba(43, 47, 74, .14)); }
+.wordmark i { font-style: normal; } .wordmark i:nth-child(1) { color: #e8483f; } .wordmark i:nth-child(2) { color: #ee8a00; } .wordmark i:nth-child(3) { color: #21995a; } .wordmark i:nth-child(4) { color: #3f62d8; } .wordmark i:nth-child(5) { color: #8a4fd6; }
+@keyframes art-bob { 50% { transform: translateY(-7px) rotate(-1.5deg); } }
+
+/* headings on the sky keep a white rim so they stay readable over clouds */
+body.art .head h1, body.art .head h2 { -webkit-text-stroke: 6px #fffdf8; paint-order: stroke fill; }
+/* the main button is the happiest thing on the page */
+body.art .btn.primary { background: linear-gradient(#4f74ee, #3355cc); border-color: #3355cc; box-shadow: 0 4px 0 #22378c, inset 0 2px 0 #ffffff55; }
+body.art .btn.primary:not(:disabled):active { box-shadow: 0 1px 0 #22378c, inset 0 2px 0 #ffffff55; }
+@media (max-width: 600px) { body.art .coach .owl, body.art .hello .owl, body.art .coach-card .owl { width: 68px; height: 68px; margin: 0; } body.art .head h1:has(.logo-pic) { font-size: 27px; } }
+@media (prefers-reduced-motion: reduce) { .big-logo .logo-pic { animation: none; } }
+@media print { body.art::before { display: none; } }
+/* phone: a long title gets its own line under the buttons */
+@media (max-width: 600px) { body.art .head h2 { flex: 1 1 100%; order: 3; font-size: 21px; } body.art .head .pill, body.art .head .dots { margin-left: auto; } }

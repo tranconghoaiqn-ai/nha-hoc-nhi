@@ -28,7 +28,7 @@ html, body { user-select: none; }
 .lesson .ico { font-size: 28px; line-height: 1.1; }
 .lesson b, .lv b { font-size: var(--fs-md); line-height: 1.25; }
 .lesson.cur, .lv.cur { border-color: var(--blue); box-shadow: 0 3px 0 var(--blue-ink), 0 0 0 4px var(--blue2); }
-.lesson.lock, .lv.lock { opacity: .5; cursor: default; box-shadow: none; background: transparent; }
+.lesson.lock, .lv.lock { opacity: .72; cursor: default; box-shadow: none; background: #ffffffa6; border-style: dashed; }
 .lesson.done, .lv.pass { border-color: color-mix(in srgb, var(--green) 55%, var(--line)); box-shadow: 0 3px 0 color-mix(in srgb, var(--green) 45%, var(--line-strong)); }
 .path-more { margin-top: var(--s4); }
 .opts { display: flex; gap: var(--s3); flex-wrap: wrap; align-items: center; margin: var(--s1) 0 var(--s4); }

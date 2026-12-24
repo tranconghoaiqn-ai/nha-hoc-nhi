@@ -58,6 +58,7 @@ const FX = (() => {
   }
   /* bursts at both hands of a pose (screen landmarks), or the middle when no pose */
   function hands(box, lm, o) {
+    if (typeof Motion !== "undefined") Motion.happy = performance.now() + 900;   /* the cartoon friend smiles */
     const pts = lm ? [lm[15], lm[16]].filter(p => p && (p.visibility == null || p.visibility > 0.4)) : [];
     if (!pts.length) return burst(box, 0.5, 0.45, o);
     for (const p of pts) burst(box, p.x, p.y, Object.assign({ n: 16 }, o));

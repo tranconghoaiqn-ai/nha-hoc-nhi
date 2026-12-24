@@ -80,23 +80,21 @@ const Motion = (() => {
   function startFake() { stop(); fake = true; running = true; stats.delegate = "fake"; return true; }
   function feed(poses, t = performance.now()) { if (!fake) return; tick(t); emit(poses, t); }
 
-  /* the skeleton over the video. colors: per segment key (aL, fL, ...) -> css colour */
-  const BONES = [[11, 12], [11, 23], [12, 24], [23, 24], [11, 13, "aL"], [13, 15, "fL"], [12, 14, "aR"], [14, 16, "fR"], [23, 25, "tL"], [25, 27, "sL"], [24, 26, "tR"], [26, 28, "sR"]];
-  function draw(cv, poses, { colors = [], base = "#ffffffcc" } = {}) {
+  /* what the child sees of themselves. colors: per segment key (aL, fL, ...) -> css colour (dance: how close the arm is).
+     cartoon = an owl friend on the playground copies the child (buddy.js) and the picture is hidden; otherwise the
+     picture shows, with a star on each hand. No bones: they frightened small children. */
+  function draw(cv, poses, { colors = [] } = {}) {
     const g = cv.getContext("2d"), W = cv.width, H = cv.height;
-    g.clearRect(0, 0, W, H); g.lineCap = "round";
+    g.clearRect(0, 0, W, H);
     (poses || []).forEach((lm, pi) => {
-      const col = colors[pi] || {};
-      for (const [a, b, s] of BONES) {
-        const A = lm[a], B = lm[b]; if (!A || !B || (A.visibility != null && A.visibility < 0.4) || (B.visibility != null && B.visibility < 0.4)) continue;
-        g.strokeStyle = (s && col[s]) || base; g.lineWidth = Math.max(4, W / 90);
-        g.beginPath(); g.moveTo(A.x * W, A.y * H); g.lineTo(B.x * W, B.y * H); g.stroke();
-      }
-      const nose = lm[0]; if (nose) { g.fillStyle = base; g.beginPath(); g.arc(nose.x * W, nose.y * H, W / 60, 0, 7); g.fill(); }
-      if (api.decorate) try { api.decorate(g, lm, W, H, pi); } catch (e) { console.error(e); }
+      const o = { look: pi ? "be2" : "be1", arms: colors[pi] || {}, happy: api.happy > performance.now() };
+      const m = api.cartoon ? Buddy.draw(g, lm, W, H, o) : Buddy.mitts(g, lm, W, H, o);
+      /* the cartoon head is bigger than a child's: the costume sits a little higher */
+      const cl = m && api.cartoon ? lm.map((p, i) => i ? p : Object.assign({}, p, { y: p.y - m.T * 0.42 / H })) : lm;
+      if (api.decorate) try { api.decorate(g, cl, W, H, pi); } catch (e) { console.error(e); }
     });
   }
-  /* decorate(g, lm, W, H, personIndex): drawn over each skeleton (the costumes of fx.js) */
-  const api = { start, stop, on, draw, startFake, feed, stats, get running() { return running; }, get fake() { return fake; }, aspect, load, decorate: null };
+  /* decorate(g, lm, W, H, personIndex): drawn over each child (the costumes of fx.js) */
+  const api = { start, stop, on, draw, startFake, feed, stats, get running() { return running; }, get fake() { return fake; }, aspect, load, decorate: null, cartoon: false, happy: 0 };
   return api;
 })();

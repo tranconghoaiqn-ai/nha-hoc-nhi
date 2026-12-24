@@ -60,7 +60,7 @@ const KNWave2 = h => {
     drawFigure($("yogaFig"), C.POSES.stand, ""); ring(0); $("yogaCount").textContent = "";
     const st = await camera("yogaVideo", "yogaCanvas", say, token); if (!st) return;
     const results = [];
-    const paint = () => { $("yogaDots").textContent = L.poses.map((_, i) => i < results.length ? (results[i].held == null || results[i].held >= 1 ? "🟢" : "🟡") : "⚪").join(""); };
+    const paint = () => { $("yogaDots").textContent = L.poses.map((_, i) => i < results.length ? (results[i].held == null || results[i].held >= 1 ? "⭐" : "🌱") : "⚪").join(""); };
     paint();
     for (const id of L.poses) {
       if (token !== run()) return;
@@ -242,7 +242,7 @@ const KNWave2 = h => {
     if (!polite && !(allOpen() || opts().safeOK)) return go("safetyMenu");
     const items = polite ? shuffle(C2.POLITE).slice(0, 6) : shuffle(C2.SAFETY), results = [];
     $("safeTitle").textContent = polite ? "🙏 Lễ phép · Good manners" : "🚦 An toàn · Stay safe";
-    const paint = () => { $("safeDots").textContent = items.map((_, i) => i < results.length ? (results[i].ok ? "🟢" : "🟡") : "⚪").join(""); };
+    const paint = () => { $("safeDots").textContent = items.map((_, i) => i < results.length ? (results[i].ok ? "⭐" : "🌱") : "⚪").join(""); };
     for (let i = 0; i < items.length; i++) {
       if (token !== run()) return;
       const it = items[i]; paint();
@@ -304,7 +304,7 @@ const KNWave2 = h => {
     const token = run(), L = C2.SHOP.find(x => x.lv === lv) || C2.SHOP[0], N = 5, results = [];
     $("shopTitle").textContent = "Cấp " + L.lv + ": " + L.title;
     const say = (t, tone) => bubble("shopBubble", t, tone);
-    const paint = () => { $("shopDots").textContent = Array.from({ length: N }, (_, i) => i < results.length ? (results[i].ok ? "🟢" : "🟡") : "⚪").join(""); };
+    const paint = () => { $("shopDots").textContent = Array.from({ length: N }, (_, i) => i < results.length ? (results[i].ok ? "⭐" : "🌱") : "⚪").join(""); };
     for (let i = 0; i < N; i++) {
       if (token !== run()) return; paint();
       const t = C2.shopTask(L.lv), ask = $("shopAsk");

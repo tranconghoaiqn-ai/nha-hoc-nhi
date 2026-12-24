@@ -10,7 +10,7 @@
   const FAKE = params.get("fakecam") === "1";
   let screen = "home", wave2 = null, wave3 = null, wave4 = null;
   const dbg = {};  /* what the screen is asking for now: read by the tests' pretend camera */
-  const K = Kit.init({ source: "ky-nang", key: "kyNang.v1", course: Co, version: "0.5.0",
+  const K = Kit.init({ source: "ky-nang", key: "kyNang.v1", course: Co, version: "0.6.0",
     onHello: () => { if (screen === "home") home(); }, onPause: () => stopAll(), playing: () => screen !== "home" && screen !== "camtest" && (!wave2 || wave2.playing(screen)) && (!wave3 || wave3.playing(screen)) && (!wave4 || wave4.playing(screen)) });
   /* no child yet (loaded hidden by the hub only to answer for summaries): a blank one that is never saved */
   const kid = () => { const k = K.kid(); return k ? Co.fix(k) : Co.newKid(); };
@@ -46,6 +46,7 @@
   /* ---------- the camera of a screen ---------- */
   async function camOn(video, { poses = 1, note } = {}) {
     const box = $(video).parentElement; box.classList.remove("off");
+    viewBtn(box);
     if (opts().noCam) { box.classList.add("off"); return false; }
     if (FAKE) { Motion.startFake(); return true; }
     if (note) note("Cú đang mở mắt… (lần đầu cần tải khoảng 20 MB, hãy chờ một chút)");
@@ -64,8 +65,16 @@
     }
     finally { clearInterval(iv); load.remove(); }
   }
+  /* the round button on the picture: see yourself, or an owl friend that copies you */
+  function viewBtn(box) {
+    let b = box.querySelector(".viewbtn");
+    if (!b) { b = el("button", "viewbtn"); b.type = "button"; b.onclick = () => { opts().cartoon = !cartoonOn(); K.save(); FX.sfx("whoosh"); viewBtn(box); }; box.append(b); }
+    Motion.cartoon = cartoonOn(); box.classList.toggle("cartoon", Motion.cartoon);
+    b.textContent = Motion.cartoon ? "📷 Xem con" : "🎭 Hoạt hình"; b.setAttribute("aria-label", Motion.cartoon ? "Xem hình của con" : "Đổi con thành bạn cú hoạt hình");
+  }
+  const cartoonOn = () => opts().cartoon == null ? FAKE : !!opts().cartoon;
   /* the camera box takes the shape of the picture (a phone held upright gives a tall picture), so nothing is cut off
-     and the skeleton sits on the child */
+     and the stars sit on the child's hands */
   function fitBox(box) {
     const a = Motion.aspect(); if (!(a > 0)) return;
     box.style.aspectRatio = String(a); box.classList.toggle("tall", a < 1);
@@ -119,6 +128,7 @@
   /* ---------- results ---------- */
   function result({ stars = 0, title, more = "", words = [], again, againLabel = "Chơi lại", ctx, comment }) {
     $("resStars").textContent = stars == null ? "🎉" : "⭐".repeat(stars) + "☆".repeat(3 - stars);
+    $("resPic").classList.toggle("vui", stars == null || stars >= 2);
     $("resText").textContent = title; $("resMore").textContent = more;
     const box = $("resWords"); box.textContent = "";
     for (const w of [...new Set(words)].filter(W)) { const c = el("button", "chip", W(w).emoji + " " + W(w).en); c.onclick = () => sayWord(w); box.append(c); }
@@ -181,7 +191,7 @@
     $("simonTitle").textContent = "Cấp " + L.lv + ": " + L.title;
     const card = $("simonCard"), dots = $("simonDots"), bar = $("simonBar"), cv = $("simonCanvas");
     const say = (t, tone) => bubble("simonBubble", t, tone);
-    card.className = "cmd"; card.querySelector(".ico").textContent = "🦉"; card.querySelector(".en").textContent = "Simon Says"; card.querySelector(".vi").textContent = "";
+    card.className = "cmd"; card.querySelector(".ico").textContent = "🎤"; card.querySelector(".en").textContent = "Simon Says"; card.querySelector(".vi").textContent = "";
     $("simonManual").hidden = true; $("simonViBtn").hidden = true; bar.style.width = "0";
     const cam = await camOn("simonVideo", { poses: 1, note: say }); if (token !== run) return;
     let latest = null, aspect = 4 / 3; const listeners = new Set();
@@ -199,7 +209,7 @@
       await FX.countdown($("simonCam"), { alive: () => token === run }); if (token !== run) return;
     } else say("Cú nói, con làm theo rồi bấm nút nhé.");
     const round = C.simonRound(L.lv), results = [];
-    const paint = () => { dots.textContent = round.map((_, i) => i < results.length ? (results[i].ok ? "🟢" : "🔴") : "⚪").join(""); };
+    const paint = () => { dots.textContent = round.map((_, i) => i < results.length ? (results[i].ok ? "⭐" : "🌱") : "⚪").join(""); };
     paint();
     for (const item of round) {
       if (token !== run) return;
@@ -265,26 +275,20 @@
       row.append(f); div.append(row); box.append(div);
     }
   }
-  /* the stick figure Cú dances with: an owl head and coloured wings */
+  /* Cú showing a pose on the little playground (buddy.js draws the body) */
   function drawFigure(cv, ang, label) {
     const g = cv.getContext("2d"), Wd = cv.width, H = cv.height;
     g.clearRect(0, 0, Wd, H);
-    const lm = P.fromAngles(ang, { cx: 0.5, cy: 0.56, T: 0.2, aspect: Wd / H }), p = i => [lm[i].x * Wd, lm[i].y * H];
-    g.lineCap = "round"; g.lineJoin = "round";
-    const line = (a, b, c, w) => { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(...p(a)); g.lineTo(...p(b)); g.stroke(); };
-    const I = P.I;
-    g.fillStyle = "#8a5a2b"; g.beginPath(); g.moveTo(...p(I.shL)); g.lineTo(...p(I.shR)); g.lineTo(...p(I.hipR)); g.lineTo(...p(I.hipL)); g.closePath(); g.fill();
-    for (const [a, b] of [[I.hipL, I.knL], [I.knL, I.anL], [I.hipR, I.knR], [I.knR, I.anR]]) line(a, b, "#e08a00", 16);
-    for (const [a, b] of [[I.shL, I.elL], [I.elL, I.wrL], [I.shR, I.elR], [I.elR, I.wrR]]) line(a, b, "#2f48aa", 16);
-    const [nx, ny] = p(I.nose), r = 0.11 * H;
-    g.fillStyle = "#a86d35"; g.beginPath(); g.arc(nx, ny - r * 0.1, r, 0, 7); g.fill();
-    g.fillStyle = "#fff"; for (const s of [-1, 1]) { g.beginPath(); g.arc(nx + s * r * 0.42, ny - r * 0.2, r * 0.32, 0, 7); g.fill(); }
-    g.fillStyle = "#222"; for (const s of [-1, 1]) { g.beginPath(); g.arc(nx + s * r * 0.42, ny - r * 0.2, r * 0.14, 0, 7); g.fill(); }
-    g.fillStyle = "#f2a900"; g.beginPath(); g.moveTo(nx - r * 0.12, ny + r * 0.05); g.lineTo(nx + r * 0.12, ny + r * 0.05); g.lineTo(nx, ny + r * 0.3); g.fill();
-    if (label) { g.fillStyle = "#2b2620"; g.font = "800 " + Math.round(H / 10) + "px 'Baloo 2', sans-serif"; g.textAlign = "center"; g.fillText(label, Wd / 2, H * 0.1); }
+    Buddy.draw(g, P.fromAngles(ang, { cx: 0.5, cy: 0.68, T: 0.21, aspect: Wd / H }), Wd, H, { look: "cu", legs: 0.55, happy: label === "Your turn!" });
+    if (label) {
+      g.font = "800 " + Math.round(H / 13) + "px 'Baloo 2', sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
+      const w = g.measureText(label).width + H / 11, h = H / 9.5;
+      g.fillStyle = label === "Your turn!" ? "#2a9159" : "#3355cc"; g.beginPath(); g.roundRect(Wd / 2 - w / 2, H * 0.02, w, h, h / 2); g.fill();
+      g.fillStyle = "#fff"; g.fillText(label, Wd / 2, H * 0.02 + h * 0.54); g.textBaseline = "alphabetic";
+    }
   }
   const lerpPose = (a, b, t) => { const o = {}; for (const s of P.SEGS) { const x = a[s] == null ? (s[0] === "a" || s[0] === "f" ? 8 : 4) : a[s], y = b[s] == null ? (s[0] === "a" || s[0] === "f" ? 8 : 4) : b[s]; let d = y - x; if (d > 180) d -= 360; if (d < -180) d += 360; o[s] = x + d * t; } return o; };
-  const segColor = d => d < 30 ? "#2f9e62" : d < 55 ? "#e0a800" : "#c8323c";
+  const segColor = d => d < 30 ? "#34b56c" : d < 55 ? "#ffc93c" : "#ff9f6b";
   async function dance(id, part) {
     const token = run, d = C.dance(id); if (!d) return go("danceHome");
     dbg.pose = "stand";
@@ -405,7 +409,7 @@
     const p = C.pretend(r), results = []; let i = 0, wrong = 0;
     $("potIco").textContent = W(p.into).emoji; $("potIn").textContent = "";
     const tiles = $("tiles"); tiles.textContent = "";
-    const paint = () => { $("pretendDots").textContent = p.asks.map((_, j) => j < results.length ? (results[j].ok ? "🟢" : "🟡") : "⚪").join(""); };
+    const paint = () => { $("pretendDots").textContent = p.asks.map((_, j) => j < results.length ? (results[j].ok ? "⭐" : "🌱") : "⚪").join(""); };
     const ask = async () => {
       const a = p.asks[i]; const card = $("pretendAsk");
       card.querySelector(".en").textContent = a.en; card.querySelector(".vi").textContent = "";
@@ -605,7 +609,7 @@
     $("testInstall").hidden = a !== "downloadable";
     report();
   }
-  function report() { $("testReport").value = JSON.stringify(Object.assign({ app: "ky-nang 0.4.1", ua: navigator.userAgent, screen: window.screen.width + "x" + window.screen.height }, testInfo), null, 1); }
+  function report() { $("testReport").value = JSON.stringify(Object.assign({ app: "ky-nang 0.6.0", ua: navigator.userAgent, screen: window.screen.width + "x" + window.screen.height }, testInfo), null, 1); }
   $("testCopy").onclick = () => { const t = $("testReport"); t.select(); try { navigator.clipboard.writeText(t.value); toast("Đã chép"); } catch (e) { document.execCommand("copy"); } };
 
   const RENDER = { home, simonHome, simon, danceHome, dance, kitchen, recipe, pretend, cook, words, camtest };

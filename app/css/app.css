@@ -12,7 +12,7 @@ input:not([type]), input[inputmode], input[type=email], input[type=password], se
 input:focus, select:focus { outline: none; border-color: var(--blue); box-shadow: 0 0 0 4px var(--focus); }
 
 /* welcome + who */
-.center-box { max-width: 720px; margin: 6vh auto 0; text-align: center; }
+.center-box { max-width: 720px; margin: 3vh auto 0; text-align: center; }
 .logo { font: 800 var(--fs-2xl)/1.1 var(--ui); color: var(--blue); letter-spacing: -.02em; }
 .logo-h { display: inline-block; transform: translateY(-2px); }
 .lead { font-size: 23px; margin: var(--s3) 0 var(--s5); font-weight: 600; }
@@ -28,7 +28,7 @@ input:focus, select:focus { outline: none; border-color: var(--blue); box-shadow
 .who-list .who-card:nth-child(4) { animation-delay: 120ms; } .who-list .who-card:nth-child(n+5) { animation-delay: 160ms; }
 /* grown-up doors are quiet, so the kids' cards are what the eye finds first */
 #who .row.center { margin-top: var(--s6); }
-#who .row.center .btn { background: transparent; box-shadow: none; border-color: var(--line); color: var(--muted); font-size: var(--fs-sm); min-height: 44px; }
+#who .row.center .btn { background: #fffdf8d9; box-shadow: none; border-color: var(--line); color: var(--muted); font-size: var(--fs-sm); min-height: 44px; }
 #appVersion { opacity: .7; font-size: var(--fs-xs); }
 .av-pick { display: flex; flex-wrap: wrap; gap: var(--s2); }
 .av-btn { font-size: 30px; width: 56px; height: 56px; border-radius: var(--r-md); border: 2px solid var(--line); background: #fff; cursor: pointer; }
@@ -38,7 +38,7 @@ input:focus, select:focus { outline: none; border-color: var(--blue); box-shadow
 .check { display: flex; align-items: center; gap: var(--s3); min-height: var(--tap); padding: var(--s2) var(--s3); border: 2px solid var(--line); border-radius: var(--r-sm); background: #fff; cursor: pointer; }
 .check:has(input:checked) { border-color: color-mix(in srgb, var(--blue) 45%, var(--line)); background: color-mix(in srgb, var(--blue2) 45%, #fff); }
 .check input { width: 22px; height: 22px; accent-color: var(--blue); flex: none; }
-.check .gi { font-size: 22px; width: 28px; text-align: center; }
+.check .gi { width: 36px; height: 36px; border-radius: 24%; }
 
 /* one child's page */
 .top { display: flex; align-items: center; gap: var(--s3); flex-wrap: wrap; margin-bottom: var(--s4); }
@@ -48,7 +48,7 @@ input:focus, select:focus { outline: none; border-color: var(--blue); box-shadow
 .hello .owl { font-size: 48px; line-height: 1; width: 72px; height: 72px; flex: none; border-radius: 50%; display: grid; place-items: center; background: var(--paper2); }
 .hello p { margin: 0; font-size: var(--fs-lg); font-weight: 600; }
 .games { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: var(--s5); }
-.game-tile { --tint: color-mix(in srgb, var(--c) 14%, #fff); position: relative; text-align: left; border: 2px solid color-mix(in srgb, var(--c) 30%, var(--line)); background: var(--card); border-radius: var(--r-xl); padding: var(--s4) var(--s5) var(--s5); cursor: pointer; display: flex; flex-direction: column; gap: var(--s4); min-height: 220px;
+.game-tile { --tint: color-mix(in srgb, var(--c) 14%, #fff); position: relative; text-align: left; border: 2px solid color-mix(in srgb, var(--c) 30%, var(--line)); background: linear-gradient(168deg, color-mix(in srgb, var(--c) 24%, #fff), var(--card) 52%); border-radius: var(--r-xl); padding: var(--s4) var(--s5) var(--s5); cursor: pointer; display: flex; flex-direction: column; gap: var(--s4); min-height: 220px;
   box-shadow: 0 5px 0 color-mix(in srgb, var(--c) 45%, var(--line-strong)), var(--lift); animation: ui-pop var(--t-overlay) var(--ease-out) backwards; }
 .game-tile:active { transform: translateY(3px) scale(.985); box-shadow: 0 2px 0 color-mix(in srgb, var(--c) 45%, var(--line-strong)); }
 .game-tile:nth-child(2) { animation-delay: 30ms; } .game-tile:nth-child(3) { animation-delay: 60ms; } .game-tile:nth-child(4) { animation-delay: 90ms; }
@@ -56,8 +56,8 @@ input:focus, select:focus { outline: none; border-color: var(--blue); box-shadow
 /* a "Chơi ▶" pill in the game's colour tells a four-year-old the tile is a door */
 .game-tile::after { content: "Chơi ▶"; align-self: flex-end; margin-top: auto; padding: var(--s1) var(--s4); min-height: 40px; display: inline-flex; align-items: center; border-radius: var(--r-pill); font-weight: 800; font-size: var(--fs-md); color: #fff; background: var(--c); box-shadow: 0 2px 0 color-mix(in srgb, var(--c) 70%, #000); }
 .gt-head { display: flex; align-items: center; gap: var(--s3); }
-.gt-icon { font-size: 38px; width: 64px; height: 64px; flex: none; border-radius: var(--r-lg); background: var(--tint); display: grid; place-items: center; color: var(--c); }
-.gt-name { font-size: 22px; font-weight: 800; line-height: 1.15; letter-spacing: -.01em; }
+.gt-icon { width: 96px; height: 96px; flex: none; border-radius: 24%; margin: -4px 0 -4px -6px; filter: drop-shadow(0 4px 0 color-mix(in srgb, var(--c) 40%, #fff)); }
+.gt-name { font-size: 25px; font-weight: 800; line-height: 1.15; letter-spacing: -.01em; }
 .gt-body { display: flex; gap: var(--s4); align-items: center; }
 .gt-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .gt-label { font-weight: 800; }
@@ -177,7 +177,7 @@ input:focus, select:focus { outline: none; border-color: var(--blue); box-shadow
 .grown-list { display: flex; flex-direction: column; gap: var(--s3); min-width: min(420px, 80vw); }
 .grown-app { display: flex; align-items: center; gap: var(--s4); text-align: left; border: 2px solid var(--line); background: #fff; border-radius: var(--r-lg); padding: var(--s3) var(--s4); cursor: pointer; box-shadow: var(--edge); }
 .grown-app:active { transform: translateY(2px) scale(.98); box-shadow: var(--edge-press); }
-.grown-app .gi { font-size: 40px; } .grown-app b { display: block; font-size: var(--fs-lg); } .grown-app small { color: var(--muted); font-size: var(--fs-sm); }
+.grown-app .gi { width: 60px; height: 60px; flex: none; border-radius: 24%; } .grown-app b { display: block; font-size: var(--fs-lg); } .grown-app small { color: var(--muted); font-size: var(--fs-sm); }
 
 /* mouse and trackpad only: a gentle lift on hover (touch screens would get stuck hovers) */
 @media (hover: hover) and (pointer: fine) {
