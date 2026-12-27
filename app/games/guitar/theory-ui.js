@@ -57,8 +57,10 @@ const TabUi = (() => {
     const legato = score ? score.notes.filter(n => n.tech).length : 0;
     $("tabInfo").textContent = e ? score.notes.length + " nốt · " + score.sections.length + " câu" + (legato ? " · " + legato + " nốt luyến/vuốt" : "") + (i && i.tabBest ? " · tốt nhất " + i.tabBest + "%" : "") : "";
     TabPlayer.setScore(e ? score : null, +$("tabBpm").value || 70);
-    if (e) drawSlots($("tabSlots"), e, null); else $("tabSlots").textContent = "";
+    /* 0.25: a note-by-note row only for a short tab: a whole song is hundreds of notes, which the strip above already shows */
+    if (e && e.notes.length <= SLOTS_MAX) drawSlots($("tabSlots"), e, null); else $("tabSlots").textContent = "";
   }
+  const SLOTS_MAX = 64;
   $("sTab").addEventListener("input", () => { if (!cur()) return; cur().tab = $("sTab").value; save(); refresh(); });
   ["tabBpm", "tabSub"].forEach(id => $(id).addEventListener("change", () => { if (!cur()) return; cur().tabBpm = +$("tabBpm").value; cur().tabSub = +$("tabSub").value; save(); refresh(); }));
   $("tabListen").onclick = () => { if (!read()) { toast("Dán tab 6 dòng trước."); return; } TabPlayer.setBpm(+$("tabBpm").value || 70); TabPlayer.play(); };
@@ -81,7 +83,7 @@ const TabUi = (() => {
     $("tabGo").textContent = "🎯 Chơi và chấm";
     if (!out) return;
     const r = out.res;
-    drawSlots($("tabSlots"), e, r.rows);
+    if (e.notes.length <= SLOTS_MAX) drawSlots($("tabSlots"), e, r.rows);
     TabPlayer.showResults(out.plan, r.rows);
     const solo = (item.styles || []).includes("Solo") || /solo/i.test(item.title);
     GCoach.skill(DB.prog, solo ? "solo" : "intro", r.score); GCoach.addTime(DB.prog, out.seconds);

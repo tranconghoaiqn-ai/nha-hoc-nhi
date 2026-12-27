@@ -57,6 +57,39 @@ const Songs = (() => {
     try { await importXlsx(new Uint8Array(await f.arrayBuffer())); } catch (x) { toast("Không đọc được file này. Cần file Excel .xlsx."); }
     e.target.value = "";
   };
+  /* 0.25: one song from a file (GSongbook.toFile): a song of the same name gets the file's tab, tempo and links (its
+     own lyrics and progress stay, the old tab can be taken back); otherwise it is a new song */
+  function importSong(obj) {
+    const x = GSongbook.fromFile(obj); if (!x) return null;
+    let i = DB.items.find(it => it.kind === x.kind && GSongbook.key(it.title) === GSongbook.key(x.title)), fresh = !i;
+    if (fresh) { i = GSongbook.item(Object.assign({}, x, { from: "file" })); DB.items.push(i); }
+    else {
+      if (x.tab && i.tab && i.tab.trim() && i.tab !== x.tab) i.tabPrev = i.tab;
+      for (const k of ["tab", "tabSub", "tabBpm", "bpm", "accomp", "chordLen"]) if (x[k] != null) i[k] = x[k];
+      if (x.tab) { delete i.tabDoc; delete i.tabArr; delete i.tabGen; }
+      if (!i.sheet && x.sheet) i.sheet = x.sheet;
+      i.links = [...new Set(i.links.concat(x.links || []))];
+      if (x.styles && x.styles.length) i.styles = [...new Set(i.styles.concat(x.styles))];
+      if (x.notes && !i.notes.includes(x.notes)) i.notes = i.notes ? i.notes + "\n" + x.notes : x.notes;
+    }
+    save(); open(i.id);
+    toast((fresh ? "Đã mở bài \"" : "Đã cập nhật bài \"") + i.title + "\" từ tệp" + (x.tab ? ", có tab để tập" : "") + (!i.sheet ? ". Bài chưa có lời: bấm 📋 Dán cả trang nếu muốn xem lời." : "."));
+    if (x.tab) SongPane.show("tab");
+    return { item: i, fresh };
+  }
+  $("songFile").onchange = async e => {
+    const f = e.target.files[0]; if (!f) return;
+    let r = null; try { r = importSong(JSON.parse(await f.text())); } catch (x) { r = null; }
+    if (!r) toast("Tệp này không phải tệp bài của Guitar AI Tutor.");
+    e.target.value = "";
+  };
+  $("saveSongFile").onclick = () => {
+    if (!cur) return;
+    const a = el("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(GSongbook.toFile(cur), null, 1)], { type: "application/json" }));
+    a.download = (GSongbook.fold(cur.title).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "bai") + ".bai.json"; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    toast("Đã lưu tệp bài. Tệp có lời bài hát nên chỉ giữ trên máy mình.");
+  };
   /* tag many songs with their style at once */
   function drawTags() {
     const box = $("tagList"); box.textContent = "";
@@ -291,7 +324,7 @@ const Songs = (() => {
 
   Tabs.on("songs", () => { if (!cur) drawList(); });
   drawList();
-  return { drawList, open, back, importXlsx, get cur() { return cur; }, drawSheet, drawPlan, practiceSteps, openPaste, perform, applyPaste };
+  return { drawList, open, back, importXlsx, importSong, get cur() { return cur; }, drawSheet, drawPlan, practiceSteps, openPaste, perform, applyPaste };
 })();
 
 /* "Đệm theo bảng hợp âm": a section's chords, each as long as the words sung on it (a guess), or one or two bars, lit in time with the clicks while the learner plays

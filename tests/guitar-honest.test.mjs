@@ -34,7 +34,8 @@ test("0.21: how long a chord lasts comes from the words sung on it (a guess), a 
   const [v, c] = a.sections;
   assert.deepEqual(v.syl, [5, 4, 2, 1, 3, 7]);
   assert.deepEqual(v.ends, [false, true, false, true, false, true]);
-  assert.deepEqual(S.barsOf(v), [2, 2, 1, 1, 1, 3], "held line ends get longer, a long line gets more bars");
+  /* 0.25: by sung line: a short line is 2 bars, a long one 4, shared out evenly (was [2, 2, 1, 1, 1, 3]) */
+  assert.deepEqual(S.barsOf(v), [1, 1, 1, 1, 2, 2], "a long line gets more bars, shared evenly");
   assert.deepEqual(S.barsOf(c), [1, 1, 1, 1]);
   assert.ok(S.barsOf(v).every(n => n >= 1 && n <= 4));
 });

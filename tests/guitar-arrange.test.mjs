@@ -13,15 +13,16 @@ test("0.14: a chord page becomes intro + each section once in câu of 4 bars + e
   const an = SH.analyse(PAGE);
   const r = A.make(an, { style: P.style("ballad"), kind: "pick", seed: 3 });
   const sc = T.parse(r.text, { sub: r.sub });
-  assert.deepEqual(sc.sections.map(s => s.name), ["Intro", "Phiên khúc 1", "Phiên khúc 2", "Điệp khúc 1", "Điệp khúc 2", "Kết"]);
-  assert.equal(r.bars, 4 + 16 + 1);
+  assert.deepEqual(sc.sections.map(s => s.name), ["Intro", "Phiên khúc 1", "Phiên khúc 2", "Điệp khúc 1", "Điệp khúc 2", "Kết 1", "Kết 2"]);
+  assert.equal(r.bars, 4 + 16 + 3 + 4);
   assert.equal(sc.meter, 4);
   /* the body follows the chords: bar 5 is Am (bass on A string), bar 6 Em */
   const barOf = n => Math.floor(n.beat / 4);
   assert.equal(T.chordAt(sc, 16).cur.name, "Am"); assert.equal(T.chordAt(sc, 20).cur.name, "Em");
   const first = sc.notes.find(n => barOf(n) === 4); assert.equal(first.string, 5); assert.equal(first.fret, 0);
-  /* the ending rings the home chord */
-  assert.equal(sc.sections[sc.sections.length - 1].note, "Về Am, rung hết tiếng");
+  /* the ending (0.25): the intro's start again, then F – E7 – Am thinning out, and Am left ringing */
+  assert.equal(sc.sections[sc.sections.length - 1].note, "F – E7 – Am thưa dần, rồi Am ngân hết tiếng");
+  assert.equal(T.chordAt(sc, (r.bars - 1) * 4).cur.name, "Am");
   assert.equal(r.notes, sc.notes.length);
 });
 
@@ -49,4 +50,67 @@ test("0.14: nothing to make without chords; unknown chords are skipped and named
   const r = A.make(an, { style: P.style("valse"), kind: "pick" });
   assert.equal(T.parse(r.text, { sub: r.sub }).meter, 3);
   assert.deepEqual(r.skipped, []);
+});
+
+/* 0.25, from arranging a whole Vietnamese pop ballad by hand: the page's own way of naming parts ("1.", "ĐK1:",
+   "ĐK 2:"), the verse after a long chorus, chords by sung line, and the song arranged the way it is played */
+const VN = "Bài thử\n1. la la la [Dm] la la la la [Am] la\nla la [Bb] la la la la [F] la\nla la [Dm] la la la la [C] la\nla la [Gm] la la la la [A7] la\n\n" +
+  "2. la la la [Dm] la la la la [Am] la\nla la [Bb] la la la la [F] la\nla la [Dm] la la la la [C] la\nla la [Gm] la la la la [Dm] la\n\n" +
+  "ĐK1:  la la la [Bb] la la la [C] la\nla la la [Am] la la la la la [Dm] la\nla la la [Bb] la la la la [C] la la la la [F] la\n\n" +
+  "la la la [Bb] la la la [C] la\nla la la [Am] la la la la [Bb] la\nla [F] la la la [C] la  la [A7] la la\n\n" +
+  "la la [Dm] la la la la [C] la\nla la [Bb] la la la la [F] la\nla la [Dm] la la la la [Am] la\nla la [Gm] la la [A7] la la [Dm] la\n\n" +
+  "ĐK 2: la la la la la la la la [C] la\nla la [Bb] la la la la [F] la\n\nla la la [Dm] la la la [Bb] la\nla la [Bb] la la la [C] la la la la [Dm] la";
+
+test("0.25: numbered verses and ĐK1/ĐK 2 become their own parts; a stanza on the verse's chord after a long chorus is a verse", () => {
+  const r = SH.clean(VN), an = SH.analyse(r.text);
+  assert.deepEqual(an.sections.map(s => s.name), ["Phiên khúc 1", "Phiên khúc 2", "Điệp khúc 1", "Phiên khúc 3", "Điệp khúc 2"]);
+  assert.deepEqual(an.sections[0].chords, ["Dm", "Am", "Bb", "F", "Dm", "C", "Gm", "A7"]);
+  /* a short sung line is 2 bars, one each; a line of 3 chords is 4 bars, the last chord held */
+  assert.deepEqual(SH.barsOf(an.sections[0]), [1, 1, 1, 1, 1, 1, 1, 1]);
+  assert.deepEqual(SH.barsOf(an.sections[2]).slice(4, 7), [1, 1, 2]);
+});
+
+test("0.25: Rải + quạt: verses picked, choruses strummed, a joining bar each way, the second chorus with the muted hit", () => {
+  const an = SH.analyse(SH.clean(VN).text);
+  const r = A.make(an, { style: P.style("ballad"), kind: "song", len: "lyric", seed: 3 });
+  const sc = T.parse(r.text, { sub: r.sub });
+  const sec = n => sc.sections.find(s => s.name.startsWith(n));
+  const notesIn = (b0, b1) => sc.notes.filter(n => n.beat >= b0 * 4 && n.beat < b1 * 4);
+  /* the bar before the chorus: picked on beats 1-2, strummed on 3-4, ending on a bass note that leads into Bb */
+  const ch1 = sec("Điệp khúc 1.1"), into = ch1.beat / 4 - 1;
+  const join = notesIn(into, into + 1);
+  assert.ok(join.filter(n => n.beat < into * 4 + 2).every(n => !sc.notes.some(m => m !== n && m.beat === n.beat && m.string !== n.string) || n.beat === into * 4), "first half picked");
+  assert.ok(join.some(n => n.beat === into * 4 + 2) && join.filter(n => n.beat === into * 4 + 2).length >= 3, "beat 3 strummed");
+  const last = join.filter(n => n.beat === into * 4 + 3.5);
+  assert.equal(last.length, 1); assert.equal(last[0].string, 5); assert.equal(last[0].fret, 0, "A leads into Bb (string 5 fret 1)");
+  assert.match(sc.sections.find(s => s.beat < ch1.beat && s.beat >= (into - 3) * 4).note, /nối sang quạt/);
+  /* the chorus is strummed: 3 strings or more at once */
+  const cb = ch1.beat / 4;
+  assert.ok(notesIn(cb, cb + 1).filter(n => n.beat === cb * 4).length >= 4);
+  /* the bar after the chorus: one strum, a muted hit on beat 3, then the bass walks C# into Dm */
+  const v3 = sec("Phiên khúc 3"), back = v3.beat / 4 - 1, bk = notesIn(back, back + 1);
+  assert.ok(bk.some(n => n.dead && n.beat === back * 4 + 2));
+  const walk = bk.filter(n => n.beat === back * 4 + 3.5);
+  assert.equal(walk.length, 1); assert.equal(walk[0].string, 5); assert.equal(walk[0].fret, 4, "C# leads into D");
+  /* the second chorus has muted hits (Đ) in its bars */
+  const c2 = sec("Điệp khúc 2").beat / 4;
+  assert.ok(notesIn(c2, c2 + 1).some(n => n.dead));
+  /* the ending: Bb – A7 – Dm, and Bb is the low barre (string 5 fret 1) */
+  assert.equal(sc.sections[sc.sections.length - 1].note, "Bb – A7 – Dm thưa dần, rồi Dm ngân hết tiếng");
+  const bbBar = r.bars - 4, bb = notesIn(bbBar, bbBar + 1).sort((a, b) => a.beat - b.beat)[0];
+  assert.equal(T.chordAt(sc, bbBar * 4).cur.name, "Bb"); assert.equal(bb.string, 5); assert.equal(bb.fret, 1);
+});
+
+test("0.25: a song file carries only the song's own fields, checked on the way in", () => {
+  const B = require(d + "songbook.js");
+  const i = B.item({ title: "Bài thử", styles: ["Ballad"], links: ["https://youtu.be/abcdefghijk"], bpm: 70, tab: "e|-0-|", tabSub: 2, tabBpm: 55, perf: { best: 90 }, plan: { at: 1 } });
+  const f = B.toFile(i);
+  assert.equal(f.kind, "song-file"); assert.equal(f.song.title, "Bài thử");
+  assert.equal(f.song.perf, undefined, "progress stays on the device"); assert.equal(f.song.plan, undefined);
+  const back = B.fromFile(JSON.parse(JSON.stringify(f)));
+  assert.deepEqual(back.styles, ["Ballad"]); assert.equal(back.tab, "e|-0-|"); assert.equal(back.tabBpm, 55);
+  const bad = B.fromFile({ kind: "song-file", song: { title: "  X  ", links: ["javascript:alert(1)", "https://a.b/c"], styles: ["Hack", "Ballad"], bpm: 999, capo: 40, status: "boss", tabSub: 7 } });
+  assert.deepEqual(bad.links, ["https://a.b/c"]); assert.deepEqual(bad.styles, ["Ballad"]);
+  assert.equal(bad.title, "X"); assert.equal(bad.bpm, undefined); assert.equal(bad.capo, 9); assert.equal(bad.status, undefined); assert.equal(bad.tabSub, undefined);
+  assert.equal(B.fromFile({ kind: "backup" }), null); assert.equal(B.fromFile(null), null);
 });

@@ -517,11 +517,12 @@ test("0.14: Cú soạn bài tập: a song with only its title gets its chords fr
   await page.eval(G("document.getElementById('arrMake').click(); 1"));
   await until(G("Songs.cur.tabArr && TabPlayer.score && TabPlayer.score.sections.length >= 5"), 20000);
   const names = JSON.parse(await page.eval(G("JSON.stringify(TabPlayer.score.sections.map(s => s.name))")));
-  assert.deepEqual(names, ["Intro", "Phiên khúc 1", "Phiên khúc 2", "Điệp khúc 1", "Điệp khúc 2", "Kết"]);
+  assert.deepEqual(names, ["Intro", "Phiên khúc 1", "Phiên khúc 2", "Điệp khúc 1", "Điệp khúc 2", "Kết 1", "Kết 2"]);
   assert.equal(await page.eval(G("Songs.cur.tabBpm")), 50);
-  assert.match(await page.eval(G("document.getElementById('arrInfo').textContent")), /Bolero, Rải, 19 ô nhịp, 6 câu/);
+  /* 0.25: Rải + quạt by default; the ending replays (up to 3 bars of) the intro, then F – E7 – Am */
+  assert.match(await page.eval(G("document.getElementById('arrInfo').textContent")), /Bolero, Rải \+ quạt, 25 ô nhịp, 7 câu/);
   /* quạt: the tab changes, the old Cú tab is replaced, not kept as the learner's */
-  await page.eval(G("[...document.querySelectorAll('#arrKinds .chip')][1].click(); document.getElementById('arrMake').click(); 1"));
+  await page.eval(G("[...document.querySelectorAll('#arrKinds .chip')][2].click(); document.getElementById('arrMake').click(); 1"));
   await until(G("/Quạt/.test(document.getElementById('arrInfo').textContent)"));
   assert.equal(await page.eval(G("Songs.cur.tabPrev || ''")), "");
   await page.eval(G("TabPlayer.cursorAt = 18; 1"));

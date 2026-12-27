@@ -26,6 +26,8 @@ const GSheet = (() => {
     if (/solo|interlude/.test(t)) return "Gian tấu";
     return s.trim().replace(/[\[\]():.]/g, "").trim();
   };
+  /* a section's name with its number kept ("ĐK 2" -> "Điệp khúc 2"): a song's second chorus can have other chords */
+  const numbered = s => { const n = (String(s).match(/(\d+)\s*[\])]?\s*[:.]?\s*$/) || [])[1]; const b = SECTION_NAME(String(s).trim().replace(/\s*\d+\s*([\])]?\s*[:.]?)\s*$/, "$1")); return n && !/\d$/.test(b) ? b + " " + n : b; };
   /* lines that belong to the web page around the song, not to the song */
   const JUNK = /(https?:\/\/|www\.|đăng nhập|đăng ký|quảng cáo|chia sẻ|báo lỗi|lượt xem|bình luận|theo dõi|tải về|tải app|thêm vào|yêu thích|facebook|zalo|youtube\.com|copyright|©|cookie|trang chủ|tìm kiếm|xem thêm|bài hát liên quan|hợp âm chuẩn|hopamchuan|tuner\.vn|playlist|đóng góp|in bài|chỉnh tone|cỡ chữ|tự cuộn|người đăng|ngày đăng)/i;
   /* page details: "Điệu: Ballad", "Tone: [Am]", "Tempo 72", "Capo 2", "Sáng tác: ..." */
@@ -79,10 +81,13 @@ const GSheet = (() => {
       const l = body[i].replace(/\s+$/, "");
       if (!l.trim()) { if (out.length && out[out.length - 1] !== "") out.push(""); continue; }
       if (JUNK.test(l) || isMeta(l)) { dropped++; continue; }
-      if (SECTION.test(l)) { out.push(SECTION_NAME(l.trim()) + ":"); continue; }
-      /* "Intro: [Am] [F] [C] [G]" or "ĐK: words" */
-      const sec = l.match(/^\s*(intro|outro|điệp khúc|đk|phiên khúc|pk|dạo đầu|kết|chorus|verse\s*\d*)\s*[:.]\s*(.+)$/i);
-      if (sec) { out.push(SECTION_NAME(sec[1]) + ":"); body[i] = sec[2]; i--; continue; }
+      if (SECTION.test(l)) { out.push(numbered(l) + ":"); continue; }
+      /* "Intro: [Am] [F] [C] [G]", "ĐK: words", "ĐK1: words", "ĐK 2: words" */
+      const sec = l.match(/^\s*((?:intro|outro|điệp khúc|đk|phiên khúc|pk|dạo đầu|kết|chorus|verse)\s*\d*)\s*[:.]\s*(.+)$/i);
+      if (sec) { out.push(numbered(sec[1]) + ":"); body[i] = sec[2]; i--; continue; }
+      /* "1. Góc phố [Dm] này..." (0.25): a numbered verse, the way many chord sites write them */
+      const vn = l.match(/^\s*([1-9])\s*[.)]\s+(.*\[[A-G][^\]]{0,8}\].*)$/);
+      if (vn) { out.push("Phiên khúc " + vn[1] + ":"); body[i] = vn[2]; i--; continue; }
       if (chordLine(l) && !/\[[^\]]+\][^\s\[]/.test(l)) {
         const next = body[i + 1];
         if (next != null && next.trim() && !chordLine(next) && !SECTION.test(next) && !JUNK.test(next) && !isMeta(next) && !/\[[A-G][^\]]{0,8}\]/.test(next)) { out.push(merge(l, next.replace(/\s+$/, ""))); i++; }
@@ -102,11 +107,22 @@ const GSheet = (() => {
      belong to the chord before): 0 for a chord-only line. Vietnamese writes one syllable a word. */
   const words = t => String(t || "").split(/\s+/).filter(w => /[\p{L}\p{N}]/u.test(w)).length;
   function sections(text) {
-    const res = []; let cur = { name: "Bài", chords: [], syl: [], ends: [] };
+    const res = []; let cur = { name: "Bài", chords: [], syl: [], ends: [], lines: [] }, gap = false;
     for (const line of String(text || "").split("\n")) {
       const h = line.match(/^(Intro|Kết|Điệp khúc|Phiên khúc|Gian tấu|[^\[\]:]{2,20}):$/);
-      if (h) { if (cur.chords.length || cur.name !== "Bài") res.push(cur); cur = { name: h[1], chords: [], syl: [], ends: [] }; continue; }
-      for (const sg of M.parseSheet(line)[0] || []) {
+      if (h) { if (cur.chords.length || cur.name !== "Bài") res.push(cur); cur = { name: h[1], chords: [], syl: [], ends: [], lines: [] }; gap = false; continue; }
+      /* each line with chords: where its chords start, how many, and every syllable sung on the line */
+      const segs = M.parseSheet(line)[0] || [], k = segs.filter(sg => sg.chord).length;
+      if (!line.trim()) { gap = true; continue; }
+      /* 0.25: after a chorus of 6 lines or more, a stanza (after a blank line) that opens on the verse's first chord
+         is a verse again: pages often label only the choruses, so the next verse would be strummed as chorus */
+      const first = (segs.find(sg => sg.chord) || {}).chord, verse1 = (res.find(x => /^Phiên khúc/.test(x.name)) || {}).chords;
+      if (gap && first && /^Điệp khúc/.test(cur.name) && verse1 && first === verse1[0] && cur.lines.length >= 6 && cur.chords[0] !== first) {
+        res.push(cur); cur = { name: "Phiên khúc " + (res.filter(x => /^Phiên khúc/.test(x.name)).length + 1), chords: [], syl: [], ends: [], lines: [] };
+      }
+      gap = false;
+      if (k) cur.lines.push({ from: cur.chords.length, n: k, syl: words(line.replace(/\[[^\]]*\]/g, " ")) });
+      for (const sg of segs) {
         if (sg.chord) { cur.chords.push(sg.chord); cur.syl.push(words(sg.text)); cur.ends.push(false); }
         else if (cur.syl.length) cur.syl[cur.syl.length - 1] += words(sg.text);
       }
@@ -174,7 +190,7 @@ const GSheet = (() => {
       x.n++; pairs.set(k, x);
     }
     const changes = [...pairs.values()].sort((x, y) => y.hard - x.hard || y.n - x.n).slice(0, 3);
-    const secs = sections(text).map(s => ({ name: s.name, chords: s.chords, syl: s.syl, ends: s.ends, loop: squeeze(s.chords).slice(0, 8) }));
+    const secs = sections(text).map(s => ({ name: s.name, chords: s.chords, syl: s.syl, ends: s.ends, lines: s.lines, loop: squeeze(s.chords).slice(0, 8) }));
     const style = info.style ? { name: info.style, why: "trang bài ghi điệu " + info.style, from: "page", sure: true } : styleGuess(chords, key);
     const st = style && P.byName(style.name);
     /* a tempo only from the page, or the usual tempo of a style the page names: never from a hint */
@@ -188,9 +204,24 @@ const GSheet = (() => {
   /* how many bars each chord lasts, estimated from the words sung on it: about 3 syllables a bar, and the last word
      of a sung line is held (counts 2 more), 1 to 4 bars. A sheet without words: one bar a chord.
      Only a guess the learner can overrule (1 or 2 bars each): a chord sheet does not write how long a chord lasts. */
+  /* 0.25: by sung line when the lines are known. A sung line lasts 1, 2, 4 or 8 bars (about 4 syllables a bar, the
+     held last word counts 2), never fewer bars than chords; its bars are shared out evenly, the extra ones going to
+     the chords at the end of the line (bars change on the beat, not on a word). Before, the words before a line's
+     first chord counted for the chord before, so chords came out 1, 2, 1, 2 bars on many pages. */
   function barsOf(sec) {
     const syl = sec.syl || [], ends = sec.ends || [];
     if (!syl.some(n => n > 0)) return sec.chords.map(() => 1);
+    if (sec.lines && sec.lines.length) {
+      const out = sec.chords.map(() => 1);
+      for (const ln of sec.lines) {
+        if (!ln.syl) continue;
+        const want = Math.pow(2, Math.round(Math.log2(Math.max(1, (ln.syl + 2) / 4))));
+        const B = Math.max(want, Math.pow(2, Math.ceil(Math.log2(ln.n)))), base = Math.floor(B / ln.n);
+        let rem = B - base * ln.n;
+        for (let j = ln.n - 1; j >= 0; j--) { out[ln.from + j] = Math.min(4, base + (rem > 0 ? 1 : 0)); if (rem > 0) rem--; }
+      }
+      return out;
+    }
     return sec.chords.map((c, i) => Math.max(1, Math.min(4, Math.round(((syl[i] || 0) + (ends[i] ? 2 : 0)) / 3))));
   }
   const api = { barsOf, clean, meta, merge, chordLine, sections, analyse, keyGuess, styleGuess, hardOne, OPEN, BOOKMARKLET };

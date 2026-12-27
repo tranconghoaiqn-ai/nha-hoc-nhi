@@ -83,7 +83,7 @@ const StartUi = (() => {
       save(); Songs.open(item.id);
       if (make && !(item.tab && item.tab.trim() && (item.tabArr || item.tabDoc))) {
         note("🦉 Đang soạn bài tập trọn bài...");
-        ArrangeUi.kind = DB.set.arrKind || (level(st) >= 2 ? "strum" : "pick");
+        ArrangeUi.kind = DB.set.arrKind || "song";
         await ArrangeUi.make();
       }
       note(""); draw();

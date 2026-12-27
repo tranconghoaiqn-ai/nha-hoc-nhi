@@ -11,6 +11,19 @@ https://<tài-khoản>.github.io/vuong-quoc-co-nhi/    Cờ Nhí (từ 1.4.2)
 https://<tài-khoản>.github.io/kana-nhi/             Kana Nhí (từ 0.2.1)
 ```
 
+## Bản 0.44.1: Guitar AI Tutor 0.25.0, tập theo bài dễ hơn
+
+Rút ra từ việc soạn trọn một bài ballad giọng Rê thứ bằng tay rồi đưa vào app.
+
+- Dán trang hợp âm: đọc được kiểu ghi "1.", "2." (phiên khúc), "ĐK1:", "ĐK 2:" và giữ số đoạn. Trước đây cả bài thành một đoạn "Bài", nên Cú chỉ soạn 16 hợp âm đầu và không có điệp khúc. Sau một điệp khúc dài, khổ mở bằng hợp âm đầu của phiên khúc được hiểu là phiên khúc.
+- Độ dài hợp âm theo cả câu hát: câu ngắn 2 ô nhịp, câu dài 4 ô, chia đều cho các hợp âm trong câu. Hết cảnh 1 ô, 2 ô, 1 ô, 2 ô xen kẽ.
+- Cú soạn bài tập có kiểu mới **Rải + quạt** (mặc định): phiên khúc rải, điệp khúc quạt, điệp khúc lần sau quạt có chặn. Chỗ đổi tay có ô nối: vào điệp khúc thì nửa ô rải, nửa ô quạt, bass dẫn vào hợp âm sau; về phiên khúc thì quạt một cái cho ngân, chặn, bass dẫn về. Dùng đúng mẫu rải, quạt ở bước "Cách đệm của bài".
+- Kết bài: nhắc lại 3 ô đầu của intro, rồi VI – V7 – i (giọng thứ) hoặc IV – V7 – I (giọng trưởng) thưa dần, chủ âm ngân hết. Trước đây chỉ có một ô.
+- Bài lặp lại cùng tên nhưng khác hợp âm (điệp khúc 2 khác điệp khúc 1) không còn bị bỏ.
+- Bb, Bbm, F#m, C#m, G#m bấm ở thế thấp (Bb trước là thế chặn ngăn 6).
+- Hàng chip từng nốt dưới tab chỉ hiện với tab ngắn (đến 64 nốt). Cả bài là hàng trăm nốt, dải tab đã hiện rồi.
+- Lưu một bài ra tệp .json và mở lại ở máy khác: "⬇ Lưu bài ra tệp" trong phần điệu và trạng thái của bài, "🎵 Mở tệp bài" trong Sổ bài. Mở tệp trùng tên bài đã có thì cập nhật tab, tempo, link; lời và tiến độ giữ nguyên, tab cũ lấy lại được. Tệp chỉ giữ trên máy, không đưa lên repo.
+
 ## Bản 0.44.0: hình vẽ riêng, logo mới, Sân Kỹ Năng vui hơn
 
 - Bộ hình tự vẽ của nhà mình (app/art, sinh bằng `node tools/make-art.mjs`): Cú Sensei, Rồng Nhỏ, logo từng game cùng một kiểu, nền trời và đồng cỏ. Icon cài đặt sinh từ logo bằng `node tools/make-icons.mjs`.

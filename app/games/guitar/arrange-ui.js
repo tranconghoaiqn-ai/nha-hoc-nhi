@@ -3,7 +3,9 @@
    title or a link gets its chords first from Cú's web lookup (SongAi.run(true)), then the tab is made. The old tab
    is kept for "↶ Lấy lại tab cũ". */
 const ArrangeUi = (() => {
-  let kind = DB.set.arrKind || "pick", busy = false;
+  let kind = DB.set.arrKind || "song", busy = false;
+  /* the verse and chorus patterns of the song's "Cách đệm" (🚀), used by Rải + quạt */
+  const acc = i => i && i.accomp ? { verse: i.accomp.verse && i.accomp.verse.text, chorus: i.accomp.chorus && i.accomp.chorus.text } : {};
   const cur = () => Songs.cur;
   function draw() {
     const i = cur(), kb = $("arrKinds"); kb.textContent = "";
@@ -18,7 +20,7 @@ const ArrangeUi = (() => {
   function renew(i) {
     const a = i && i.tabArr; if (!a || a.v || (i.tab || "").length !== a.n) return;
     const an = GCoach.songInfo(i); if (!an) return;
-    const res = GArrange.make(an, { style: GPatterns.byName(a.style) || styleOf(i, an), kind: a.kind, len: i.chordLen || "lyric", shift: i.shift || 0, capo: i.capo || 0, seed: GIntro.seedOf(i.id, a.kind, i.introVar || 0) });
+    const res = GArrange.make(an, Object.assign({ style: GPatterns.byName(a.style) || styleOf(i, an), kind: a.kind, len: i.chordLen || "lyric", shift: i.shift || 0, capo: i.capo || 0, seed: GIntro.seedOf(i.id, a.kind, i.introVar || 0) }, acc(i)));
     if (!res) return;
     i.tab = res.text; i.tabSub = res.sub; delete i.tabDoc;
     i.tabArr = { v: 2, style: res.style, kind: res.kind, bars: res.bars, sections: res.sections, n: res.text.length, at: a.at };
@@ -47,7 +49,7 @@ const ArrangeUi = (() => {
       }
     }
     const st = styleOf(i, an);
-    const res = GArrange.make(an, { style: st, kind, len: i.chordLen || "lyric", shift: i.shift || 0, capo: i.capo || 0, seed: GIntro.seedOf(i.id, kind, i.introVar || 0) });
+    const res = GArrange.make(an, Object.assign({ style: st, kind, len: i.chordLen || "lyric", shift: i.shift || 0, capo: i.capo || 0, seed: GIntro.seedOf(i.id, kind, i.introVar || 0) }, acc(i)));
     if (!res) { toast("Chưa soạn được: các hợp âm của bài chưa đọc được."); return null; }
     if (i.tab && i.tab.trim() && !i.tabArr && !i.tabGen) i.tabPrev = i.tab;
     i.tab = res.text; i.tabSub = res.sub;

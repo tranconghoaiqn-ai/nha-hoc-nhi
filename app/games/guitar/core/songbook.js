@@ -117,7 +117,39 @@ const GSongbook = (() => {
       .sort((a, b) => (a.kind === b.kind ? 0 : a.kind === "song" ? -1 : 1) || order[a.status] - order[b.status] || a.title.localeCompare(b.title, "vi"));
   }
   const counts = items => ({ songs: items.filter(i => i.kind === "song").length, lessons: items.filter(i => i.kind === "lesson").length, links: items.reduce((n, i) => n + i.links.length, 0) });
-  const api = { STATUS, RANK, STYLE_NAMES, styleOfSheet, youtubeId, site, item, readRow, fromWorkbook, merge, filter, counts, key, fold };
+  /* 0.25: one song as a file (.json) kept on the learner's own device: to move a song between a phone and a laptop,
+     or to open a song someone prepared (chords, tab, tempo, links). Only these fields go in and come out. */
+  const FILE_KEYS = { title: "s", kind: "s", status: "s", notes: "s", sheet: "s", tab: "s", chordLen: "s", styles: "a", links: "a", bpm: "n", capo: "n", shift: "n", tabSub: "n", tabBpm: "n" };
+  function toFile(i) {
+    const song = {};
+    for (const k in FILE_KEYS) if (i[k] != null && i[k] !== "" && !(Array.isArray(i[k]) && !i[k].length)) song[k] = i[k];
+    if (i.accomp && i.accomp.verse && i.accomp.chorus) song.accomp = i.accomp;
+    return { app: "guitar-ai-tutor", kind: "song-file", v: 1, song };
+  }
+  function fromFile(o) {
+    const x = o && o.kind === "song-file" && o.song; if (!x || typeof x.title !== "string" || !norm(x.title)) return null;
+    const out = {};
+    for (const [k, t] of Object.entries(FILE_KEYS)) {
+      const v = x[k]; if (v == null) continue;
+      if (t === "s" && typeof v === "string") out[k] = v.slice(0, 200000);
+      if (t === "n" && Number.isFinite(+v)) out[k] = +v;
+      if (t === "a" && Array.isArray(v)) out[k] = v.filter(y => typeof y === "string").slice(0, 50);
+    }
+    out.title = norm(out.title);
+    if (out.kind !== "lesson") out.kind = "song";
+    if (!RANK.hasOwnProperty(out.status)) delete out.status;
+    if (out.links) out.links = out.links.filter(isUrl).map(u => u.trim());
+    if (out.styles) out.styles = out.styles.filter(n => STYLE_NAMES.includes(n));
+    if (out.bpm != null && !(out.bpm >= 40 && out.bpm <= 220)) delete out.bpm;
+    for (const k of ["capo", "shift"]) if (out[k] != null) out[k] = Math.max(k === "capo" ? 0 : -11, Math.min(k === "capo" ? 9 : 11, Math.round(out[k])));
+    if (out.tabSub != null && ![1, 2, 3, 4].includes(out.tabSub)) delete out.tabSub;
+    if (out.tabBpm != null) out.tabBpm = Math.max(30, Math.min(200, Math.round(out.tabBpm)));
+    const a = x.accomp;
+    if (a && a.verse && a.chorus && typeof a.verse.text === "string" && typeof a.chorus.text === "string")
+      out.accomp = { style: String(a.style || ""), verse: { name: String(a.verse.name || "Rải"), text: a.verse.text, lvl: +a.verse.lvl || 1 }, chorus: { name: String(a.chorus.name || "Quạt"), text: a.chorus.text, lvl: +a.chorus.lvl || 1 }, why: String(a.why || "") };
+    return out;
+  }
+  const api = { STATUS, RANK, STYLE_NAMES, styleOfSheet, youtubeId, site, item, readRow, fromWorkbook, merge, filter, counts, key, fold, toFile, fromFile };
   if (typeof module !== "undefined") module.exports = api;
   return api;
 })();

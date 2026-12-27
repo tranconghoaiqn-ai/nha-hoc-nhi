@@ -9,7 +9,9 @@ const GTheory = (() => {
     Am: "x02210", Em: "022000", Dm: "xx0231", Bm: "x24432", Fm: "133111", Cm: "x35543", Gm: "355333",
     C7: "x32310", G7: "320001", D7: "xx0212", A7: "x02020", E7: "020100", B7: "x21202",
     Am7: "x02010", Em7: "020000", Dm7: "xx0211", Cmaj7: "x32000", Fmaj7: "xx3210", Gmaj7: "3x443x", Amaj7: "x02120", Dmaj7: "xx0222",
-    Asus4: "x02230", Dsus4: "xx0233", Esus4: "022200", Cadd9: "x32033"
+    Asus4: "x02230", Dsus4: "xx0233", Esus4: "022200", Cadd9: "x32033",
+    /* 0.25: the barre chords Vietnamese sheets use most, in the low position (Bb was a barre at fret 6) */
+    Bb: "x13331", Bbm: "x13321", "F#m": "244222", "C#m": "x46654", "G#m": "466444"
   };
   const shape = name => SHAPES[name] ? SHAPES[name].split("").map(c => c === "x" ? null : +c) : null;
   /* the notes a shape sounds, string 6 first: [{string, fret, midi}] */

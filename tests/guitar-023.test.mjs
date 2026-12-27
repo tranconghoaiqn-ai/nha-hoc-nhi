@@ -30,8 +30,9 @@ test("0.23: a count line someone else wrote is read; without one, a column is a 
 test("0.23: chords last as chosen: 1 bar, 2 bars, or by the words", () => {
   const an = S.analyse("Phiên khúc:\n[Am]một hai ba bốn năm sáu [G]bảy\n[F]một hai ba [E]bốn năm sáu bảy");
   const bars = len => A.make(an, { style: ST[0], len }).bars;
-  assert.equal(bars(1), 4 + 4 + 1); assert.equal(bars("2"), 4 + 8 + 1);
-  assert.equal(bars("lyric"), 4 + S.barsOf(an.sections[0]).reduce((a, b) => a + b, 0) + 1);
+  const end = 3 + 4; /* 0.25: the ending replays 3 bars of the intro, then VI – V7 – i and the home chord ringing */
+  assert.equal(bars(1), 4 + 4 + end); assert.equal(bars("2"), 4 + 8 + end);
+  assert.equal(bars("lyric"), 4 + S.barsOf(an.sections[0]).reduce((a, b) => a + b, 0) + end);
 });
 
 const SR = 48000;
