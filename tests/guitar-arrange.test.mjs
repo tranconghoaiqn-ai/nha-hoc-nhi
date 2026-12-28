@@ -114,3 +114,15 @@ test("0.25: a song file carries only the song's own fields, checked on the way i
   assert.equal(bad.title, "X"); assert.equal(bad.bpm, undefined); assert.equal(bad.capo, 9); assert.equal(bad.status, undefined); assert.equal(bad.tabSub, undefined);
   assert.equal(B.fromFile({ kind: "backup" }), null); assert.equal(B.fromFile(null), null);
 });
+
+test("0.25.2: the tab player's chord box shows the shape the tab plays (small F, Bm without the barre), else the book one", () => {
+  const T = GTabScore, G = GTheory, s = a => a.map(x => x == null ? "x" : x).join("");
+  const sc = T.fromCols([[{ string: 4, fret: 3 }], [{ string: 3, fret: 2 }], [{ string: 2, fret: 1 }], [{ string: 1, fret: 1 }],
+    [{ string: 5, fret: 0 }], [{ string: 3, fret: 2 }], [{ string: 2, fret: 1 }], [{ string: 1, fret: 0 }]],
+    { meter: 4, sub: 1, chords: [{ name: "F", col: 0 }, { name: "Am", col: 4 }] });
+  assert.equal(s(T.chordShape(sc, 0)), "xx3211");
+  assert.equal(s(G.mergeShape(G.shape("F"), T.chordShape(sc, 0))), "xx3211");
+  assert.equal(s(G.mergeShape(G.shape("Am"), T.chordShape(sc, 1))), "x02210");
+  assert.equal(s(G.mergeShape(G.shape("Bm"), [null, null, 4, 4, 3, 2])), "xx4432");
+  assert.equal(s(G.mergeShape(G.shape("G"), null)), "320003");
+});

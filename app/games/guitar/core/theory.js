@@ -14,6 +14,18 @@ const GTheory = (() => {
     Bb: "x13331", Bbm: "x13321", "F#m": "244222", "C#m": "x46654", "G#m": "466444"
   };
   const shape = name => SHAPES[name] ? SHAPES[name].split("").map(c => c === "x" ? null : +c) : null;
+  /* the shape to draw for a chord a tab plays (own: frets per string, string 6 first, null = not played). The book shape
+     stays unless the tab frets a string otherwise, or never goes below a string the book frets (small F, not the barre);
+     strings above the tab's lowest that it does not play keep the book fret. */
+  function mergeShape(book, own) {
+    if (!own || !own.some(f => f != null)) return book;
+    if (!book) return own;
+    const low = own.findIndex(f => f != null), bookLow = book.findIndex(f => f != null);
+    const differs = own.some((f, i) => f != null && f !== book[i]);
+    const cut = low > bookLow && book.slice(bookLow, low).some(f => f > 0);
+    if (!differs && !cut) return book;
+    return book.map((f, i) => i < low ? null : own[i] != null ? own[i] : f);
+  }
   /* the notes a shape sounds, string 6 first: [{string, fret, midi}] */
   const shapeNotes = name => (shape(name) || []).map((f, i) => f == null ? null : { string: 6 - i, fret: f, midi: OPEN[i] + f }).filter(Boolean);
   /* strum it: one note per string, as "string:fret" for GPatterns.melodyPlan */
@@ -90,7 +102,7 @@ const GTheory = (() => {
   /* singing the home note: the nearest key name for a sung frequency */
   const keyFromMidi = (midi, minor) => M.keyName({ root: M.mod(Math.round(midi)), minor });
 
-  const api = { OPEN, SHAPES, shape, shapeNotes, shapeTab, parseTab, tabNotes, STEPS, scaleBox, CAGED, QUIZ, KEYS, keyFromMidi, shuffle };
+  const api = { OPEN, SHAPES, shape, mergeShape, shapeNotes, shapeTab, parseTab, tabNotes, STEPS, scaleBox, CAGED, QUIZ, KEYS, keyFromMidi, shuffle };
   if (typeof module !== "undefined") module.exports = api;
   return api;
 })();

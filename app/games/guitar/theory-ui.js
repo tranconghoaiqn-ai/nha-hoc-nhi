@@ -2,8 +2,9 @@
 /* Chord diagrams (and their sound), the song's tab with grading, the quizzes of "Tai", colour chords, singing the key. */
 const Diagram = (() => {
   /* a small SVG of one shape: 6 strings, 5 frets from the lowest fretted one */
-  function svg(name) {
-    const sh = GTheory.shape(name); if (!sh) return null;
+  function svg(name, own) {
+    /* own: the shape a tab plays; it wins where it differs from the book shape on a string it plays */
+    const sh = GTheory.mergeShape(GTheory.shape(name), own); if (!sh) return null;
     const fr = sh.filter(f => f), lo = fr.length && Math.max(...fr) > 4 ? Math.min(...fr) : 1;
     const NS = "http://www.w3.org/2000/svg", s = document.createElementNS(NS, "svg"), W = 96, H = 112, x = i => 14 + i * 14, y = f => 22 + (f - lo + 0.5) * 18;
     s.setAttribute("viewBox", "0 0 " + W + " " + H); s.setAttribute("class", "diagram");

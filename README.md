@@ -11,6 +11,11 @@ https://<tài-khoản>.github.io/vuong-quoc-co-nhi/    Cờ Nhí (từ 1.4.2)
 https://<tài-khoản>.github.io/kana-nhi/             Kana Nhí (từ 0.2.1)
 ```
 
+## Bản 0.44.3: Guitar AI Tutor 0.25.2, khung hợp âm đúng thế tab đang bấm
+
+- Khung hợp âm của trình phát tab vẽ đúng thế tab dùng: F nhỏ, Bm không chặn, Bb thấp, thay vì luôn vẽ thế chặn trong sách.
+- Tên nốt dùng Mi♭ và Si♭ thay cho Rê# và La#.
+
 ## Bản 0.44.2: Guitar AI Tutor 0.25.1, hai bài trong kế hoạch hôm nay
 
 - Kế hoạch hôm nay có bước tiếp theo của tối đa hai bài đang tập, không chỉ một.

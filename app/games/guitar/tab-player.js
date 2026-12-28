@@ -141,7 +141,7 @@ const TabPlayer = (() => {
     $("tpChord").hidden = !sc.chords.length;
     if (sc.chords.length) {
       const name = ch.cur ? ch.cur.name : "–";
-      if (name !== lastChord) { lastChord = name; $("tpChordName").textContent = name; const box = $("tpChordShape"); box.textContent = ""; const s = ch.cur && Diagram.svg(ch.cur.name); if (s) box.append(s); }
+      if (name !== lastChord) { lastChord = name; $("tpChordName").textContent = name; const box = $("tpChordShape"); box.textContent = ""; const s = ch.cur && Diagram.svg(ch.cur.name, GTabScore.chordShape(sc, sc.chords.indexOf(ch.cur))); if (s) box.append(s); }
       $("tpNext").textContent = ch.next ? "Tiếp theo: " + ch.next.name : "";
       $("tpNextBar").style.width = ch.next && ch.span ? Math.round(100 * (1 - Math.max(0, ch.left) / ch.span)) + "%" : "0%";
     }

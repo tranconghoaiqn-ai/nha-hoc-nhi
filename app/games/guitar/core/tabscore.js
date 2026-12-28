@@ -15,7 +15,7 @@
    No DOM. */
 const GTabScore = (() => {
   const OPEN = { 1: 64, 2: 59, 3: 55, 4: 50, 5: 45, 6: 40 };
-  const SOLF = ["Đô", "Đô#", "Rê", "Rê#", "Mi", "Fa", "Fa#", "Sol", "Sol#", "La", "La#", "Si"];
+  const SOLF = ["Đô", "Đô#", "Rê", "Mi♭", "Mi", "Fa", "Fa#", "Sol", "Sol#", "La", "Si♭", "Si"];
   const isTabLine = l => /^\s*[eBGDAEbgdae]?\s*\|?[-0-9|hpbsx/\\~.()]+\s*$/.test(l) && /-/.test(l);
   const prefixLen = l => (l.match(/^\s*[a-zA-Z]?\s*\|?/) || [""])[0].length;
   const CHORD = /^[A-G][#b]?(m|maj|min|dim|aug|sus|add)?\d{0,2}(sus\d|add\d|maj\d)?(\/[A-G][#b]?)?$/;
@@ -166,6 +166,16 @@ const GTabScore = (() => {
     return { cur, next, left: next ? next.beat - beat : null, span: next ? next.beat - (cur ? cur.beat : 0) : null };
   }
 
+  /* the shape the tab really uses under chord k: per string, the fret played most (string 6 first, null = not played).
+     A tab with a small F or a low Bb then shows that shape, not the book one. */
+  function chordShape(sc, k) {
+    const c = sc.chords[k]; if (!c) return null;
+    const a = c.col, z = sc.chords[k + 1] ? sc.chords[k + 1].col : Infinity, cnt = {};
+    for (const n of sc.notes) if (n.col >= a && n.col < z && n.fret != null && !n.dead) (cnt[n.string] = cnt[n.string] || {})[n.fret] = (cnt[n.string][n.fret] || 0) + 1;
+    const out = [6, 5, 4, 3, 2, 1].map(st => { const m = cnt[st]; if (!m) return null; return +Object.keys(m).sort((x, y) => m[y] - m[x] || x - y)[0]; });
+    return out.some(f => f != null) ? out : null;
+  }
+
   /* the take to grade: one expected onset per column with a picked note (legato notes sound without a pluck); the
      pitch checked is the highest string of the column. countIn = one bar. Times in seconds. */
   function plan(sc, bpm, { from = 0, to = null } = {}) {
@@ -243,7 +253,7 @@ const GTabScore = (() => {
       { name: "Câu 3", note: "Luyến 0→2 dây Sol, láy 3→1 dây Si, về Am", col: 16 }, { name: "Câu 4", note: "Kết Am, rung nốt cuối", col: 24 }],
     chords: [{ name: "Am", col: 0 }, { name: "Em", col: 12 }, { name: "Am", col: 20 }] });
 
-  const api = { OPEN, SOLF, name, readTuning, tuningLine, parse, plan, sectionAt, chordAt, toText, fromCols, SAMPLE };
+  const api = { OPEN, SOLF, name, readTuning, tuningLine, parse, plan, sectionAt, chordAt, chordShape, toText, fromCols, SAMPLE };
   if (typeof module !== "undefined") module.exports = api;
   return api;
 })();
