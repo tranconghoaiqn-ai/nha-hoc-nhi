@@ -72,6 +72,9 @@ const Songs = (() => {
       if (x.styles && x.styles.length) i.styles = [...new Set(i.styles.concat(x.styles))];
       if (x.notes && !i.notes.includes(x.notes)) i.notes = i.notes ? i.notes + "\n" + x.notes : x.notes;
     }
+    /* a song opened from a file is one the learner means to practise: it joins today's plan */
+    if (i.status === "known") i.status = "can";
+    i.plan = Object.assign({}, i.plan, { at: Date.now() });
     save(); open(i.id);
     toast((fresh ? "Đã mở bài \"" : "Đã cập nhật bài \"") + i.title + "\" từ tệp" + (x.tab ? ", có tab để tập" : "") + (!i.sheet ? ". Bài chưa có lời: bấm 📋 Dán cả trang nếu muốn xem lời." : "."));
     if (x.tab) SongPane.show("tab");

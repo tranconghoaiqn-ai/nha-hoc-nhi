@@ -74,6 +74,12 @@ test("a song gets a step-by-step plan", () => {
   assert.equal(guess.steps[0].guess, "Bolero");
   const today = C.todayPlan(prog, [song]);
   assert.equal(today[0].type, "placement"); assert.ok(today.some(x => x.type === "song" && x.itemId === song.id));
+
+  /* 0.25.1: two songs started (one opened from a file) both get their next step; a third waits */
+  const b = S.item({ title: "Bài hai", sheet: "[Em]a [Am]b [B7]c [Em]d" }), c = S.item({ title: "Bài ba", sheet: "[C]a [G]b" });
+  b.plan = { at: 2e12 }; song.plan = Object.assign({}, song.plan, { at: 1e12 });
+  const two = C.todayPlan(prog, [song, b, c]).filter(x => x.type === "song").map(x => x.itemId);
+  assert.deepEqual(two.sort(), [b.id, song.id].sort());
 });
 
 test("comments name the problem", () => {

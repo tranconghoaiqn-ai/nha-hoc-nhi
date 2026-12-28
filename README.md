@@ -11,6 +11,11 @@ https://<tài-khoản>.github.io/vuong-quoc-co-nhi/    Cờ Nhí (từ 1.4.2)
 https://<tài-khoản>.github.io/kana-nhi/             Kana Nhí (từ 0.2.1)
 ```
 
+## Bản 0.44.2: Guitar AI Tutor 0.25.1, hai bài trong kế hoạch hôm nay
+
+- Kế hoạch hôm nay có bước tiếp theo của tối đa hai bài đang tập, không chỉ một.
+- Bài mở từ tệp (🎵 Mở tệp bài) được tính là bài đang tập, nên vào kế hoạch ngay.
+
 ## Bản 0.44.1: Guitar AI Tutor 0.25.0, tập theo bài dễ hơn
 
 Rút ra từ việc soạn trọn một bài ballad giọng Rê thứ bằng tay rồi đưa vào app.

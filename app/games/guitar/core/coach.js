@@ -318,8 +318,12 @@ const GCoach = (() => {
     /* one song in progress: its next step */
     const songs = items.filter(i => i.kind === "song" && i.status !== "known");
     const rank = i => (i.plan && i.plan.at ? -1 - i.plan.at / 1e13 : 0) + ({ can: 0, want: 1, ok: 2 }[i.status] ?? 3) + (i.links.length ? 0 : 0.5);
-    const song = songs.sort((a, b) => rank(a) - rank(b) || (b.links.length - a.links.length))[0];
-    if (song) { const sp = songPlan(song, prog, items); if (sp.next) out.push({ type: "song", itemId: song.id, step: sp.next.id, title: song.title + ": " + sp.next.title, why: "Bước " + (sp.done + 1) + "/" + sp.total + " của lộ trình bài." }); }
+    /* the song in progress first; a second one already started (or opened from a file) takes turns with it */
+    const ranked = songs.sort((a, b) => rank(a) - rank(b) || (b.links.length - a.links.length));
+    ranked.filter((s, k) => k === 0 || s.plan && s.plan.at).slice(0, 2).forEach(song => {
+      const sp = songPlan(song, prog, items);
+      if (sp.next) out.push({ type: "song", itemId: song.id, step: sp.next.id, title: song.title + ": " + sp.next.title, why: "Bước " + (sp.done + 1) + "/" + sp.total + " của lộ trình bài." });
+    });
     return out;
   }
 
