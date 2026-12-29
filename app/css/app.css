@@ -230,3 +230,24 @@ input:focus, select:focus { outline: none; border-color: var(--blue); box-shadow
 
 /* a phone on its side: the PIN pad fits without scrolling */
 @media (max-height: 460px) { .pin-card { padding-block: var(--s2); } .pin-card .keys { gap: var(--s1); margin: var(--s1) 0; } .pin-card .key { height: 42px; } }
+
+/* 0.48.3 every dialog can be scrolled to its last button, however small the screen or long the list (auto margins centre it
+   when it fits and keep its top in reach when it does not) */
+.overlay { overflow-y: auto; overscroll-behavior: contain; grid-template-columns: minmax(0, 1fr); }
+.overlay.on > .card { margin: auto; }
+/* the parent menu: small child cards, and its own buttons always in sight */
+#unlock .who-list { gap: var(--s3); }
+#unlock .who-card { width: 124px; padding: var(--s3) var(--s2); border-radius: var(--r-lg); }
+#unlock .who-card .av { width: 60px; height: 60px; font-size: 36px; margin-bottom: 0; }
+#unlock .who-card .nm { font-size: var(--fs-md); }
+#unlock .row.center, #grownPick .row.center { position: sticky; bottom: calc(-1 * var(--s4)); margin-top: var(--s3); padding: var(--s2) 0; background: var(--card); z-index: 1; }
+.grown-list { min-width: 0; }
+/* long names stay inside their box */
+.who-card .nm { max-width: 100%; overflow-wrap: anywhere; line-height: 1.2; }
+.top h2, .ov-who, .krow b { min-width: 0; overflow-wrap: anywhere; }
+.ov-kid, .ov-kid > * { min-width: 0; }
+.ov-head .btn { flex: none; }
+/* text buttons are as easy to hit as the others; double tap does not zoom, two fingers still can */
+button.link { min-height: 40px; padding: var(--s1) var(--s2); margin-inline: calc(-1 * var(--s2)); }
+button, a, summary, label { touch-action: manipulation; }
+#acctAuth { margin-bottom: var(--s3); }

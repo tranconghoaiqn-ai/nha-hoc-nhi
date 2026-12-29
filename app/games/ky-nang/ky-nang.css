@@ -267,3 +267,5 @@ h3.group small { font-weight: 700; opacity: .85; font-size: .8em; margin-left: 4
   .prog .ico { width: 78px; height: 78px; font-size: 44px; margin-top: 34px; } .prog .ico .cu-pic { width: 62px !important; height: 62px !important; }
   .cam { flex-basis: 100%; } .figure, .small-fig { max-width: 190px; } .viewbtn { min-height: 40px; font-size: 14px; padding: 2px 12px; }
 }
+
+summary { padding-block: 9px; }

@@ -8,6 +8,10 @@ const Account = (() => {
   const emit = () => listeners.forEach(f => { try { f(user); } catch (e) {} });
   /* opened from a link in a mail (sign-in or password reset): the client reads the tokens from the address and clears it */
   const fromMail = /access_token=|[?&]code=/.test(location.hash + location.search) ? (/type=recovery/.test(location.hash) ? "recovery" : "login") : "";
+  /* a link that no longer works comes back with the reason in the address: say so instead of just showing the first screen */
+  const linkError = /[#&?]error(_code|_description)?=/.test(location.hash + location.search)
+    ? (/expired|otp|invalid/i.test(location.hash + location.search) ? "Link trong thư đã hết hạn hoặc đã được dùng rồi." : "Link trong thư không đăng nhập được.") + " Ba mẹ gửi lại thư mới, rồi bấm link trong thư mới nhất nhé." : "";
+  if (linkError) history.replaceState(history.state, "", location.pathname);
   if (can) {
     try {
       sb = window.supabase.createClient(CLOUD.url, CLOUD.key, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: CLOUD.authKey } });
@@ -110,7 +114,7 @@ const Account = (() => {
   const keyInfo = () => call({ action: "key-info" });
   const setKey = (provider, key) => call({ action: "key-set", provider, key });
   const clearKey = () => call({ action: "key-clear" });
-  return { can, fromMail, client: () => sb, signIn, signOut, sendCode, verifyCode, resetPassword, setPassword,
+  return { can, fromMail, linkError, client: () => sb, signIn, signOut, sendCode, verifyCode, resetPassword, setPassword,
     get recovering() { return recovering; }, onRecover: f => { recoverHooks.push(f); if (recovering) setTimeout(f, 0); }, ask, song, sheet, keyInfo, setKey, clearKey, get user() { return user; }, onChange: f => listeners.push(f) };
 })();
 /* Grown-up pages opened inside the hub (Guitar AI Tutor) call Cú through this: a top-level const/let (Account, FAM,

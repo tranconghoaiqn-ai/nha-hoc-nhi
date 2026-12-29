@@ -12,12 +12,15 @@ const Play = (() => {
     const left = Family.remaining(FAM, child.id);
     Link.send(frame.contentWindow, game, "hello", { child: { id: child.id, name: child.name, av: child.av, age: child.age }, minutesLeft: left === Infinity ? null : Math.ceil(left / 60) });
   }
+  /* load a page in the frame. Taken out of the page and put back, so it adds nothing to the browser's history: Back must
+     reach the hub (nav.js), not step through the games opened before. The frame's window is a new one each time. */
+  const goTo = u => { const at = frame.nextSibling, box = frame.parentNode; frame.remove(); frame.src = u; box.insertBefore(frame, at); };
   function open(g, c) {
     game = g; child = c; paused = false; holds = g.id;
     $("timeUp").classList.remove("on");
+    goTo(CATALOG.url(g, location.href, { child: c.id }));
     Link.attach(frame.contentWindow, g, { onReady: hello, onSummary: () => { if (!game && on("kid")) Screens.openKid(); }, onEvent: (type) => { if (type === "exit") leave(); },
       onAsk: (m, win) => SenseiUI.forGame(g, win, m) });
-    frame.src = CATALOG.url(g, location.href, { child: c.id });
     show("play"); clock();
     clearTimeout(helloT);
     if (Family.remaining(FAM, c.id) <= 0) timeUp();
@@ -26,19 +29,19 @@ const Play = (() => {
   function openParent(path = CATALOG.GROWN[0].path) {
     game = null; child = null; paused = false; grownUp = true; holds = "*";
     $("timeUp").classList.remove("on"); $("playClock").hidden = true;
-    frame.src = new URL(path, location.href).href;
+    goTo(new URL(path, location.href).href);
     show("play");
   }
   frame.addEventListener("load", () => {
     let blank = false; try { blank = frame.contentWindow.location.href === "about:blank"; } catch (e) {}
     if (blank && holds && !game && !grownUp) { holds = null; Sync.soon(300); }   /* the game is gone: what was learnt can travel */
   });
-  frame.addEventListener("load", () => { if (game && frame.src !== "about:blank") helloT = setTimeout(hello, 300); });
+  frame.addEventListener("load", () => { if (game) helloT = setTimeout(hello, 300); });
   function leave() {
-    if (grownUp) { grownUp = false; frame.src = "about:blank"; Screens.openWho(); return; }
+    if (grownUp) { grownUp = false; goTo("about:blank"); Screens.openWho(); return; }
     if (game) Link.send(frame.contentWindow, game, "summary", {});
     const g = game; game = null;
-    setTimeout(() => { if (!game && !grownUp) { Link.detach(frame.contentWindow); frame.src = "about:blank"; } }, 400);
+    setTimeout(() => { if (!game && !grownUp) { Link.detach(frame.contentWindow); goTo("about:blank"); } }, 400);
     $("timeUp").classList.remove("on");
     if (g) Screens.openKid();
   }

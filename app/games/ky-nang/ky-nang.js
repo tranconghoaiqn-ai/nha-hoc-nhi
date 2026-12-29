@@ -610,7 +610,7 @@
     report();
   }
   function report() { $("testReport").value = JSON.stringify(Object.assign({ app: "ky-nang 0.6.0", ua: navigator.userAgent, screen: window.screen.width + "x" + window.screen.height }, testInfo), null, 1); }
-  $("testCopy").onclick = () => { const t = $("testReport"); t.select(); try { navigator.clipboard.writeText(t.value); toast("Đã chép"); } catch (e) { document.execCommand("copy"); } };
+  $("testCopy").onclick = () => { const t = $("testReport"); t.select(); const old = () => toast(document.execCommand("copy") ? "Đã chép" : "Chưa chép được: giữ vào ô chữ rồi chọn Sao chép."); try { navigator.clipboard.writeText(t.value).then(() => toast("Đã chép"), old); } catch (e) { old(); } };
 
   const RENDER = { home, simonHome, simon, danceHome, dance, kitchen, recipe, pretend, cook, words, camtest };
   $("simonStop").onclick = () => go("simonHome"); $("danceStop").onclick = () => go("danceHome");

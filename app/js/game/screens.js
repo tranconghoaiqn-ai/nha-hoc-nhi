@@ -70,7 +70,7 @@ const Screens = (() => {
   }
   $("wcNew").onclick = () => openWelcome("pin");
   $("wcJoin").onclick = () => openWelcome("join");
-  $("pinBack").onclick = $("joinBack").onclick = $("kidStepBack").onclick = () => openWelcome("choose");
+  $("pinBack").onclick = $("joinBack").onclick = $("kidStepBack").onclick = () => { $("joinFail").hidden = $("joinEmpty").hidden = true; openWelcome("choose"); };
   $("joinFresh").onclick = () => openWelcome("pin");
   /* a new device of a family that already syncs: sign in (a code by email, or the password), then bring the children,
      PIN and settings here. Already signed in (Cờ Nhí on this browser shares the sign-in): one button. */
@@ -82,12 +82,17 @@ const Screens = (() => {
     if (!u && !joinMounted) { joinMounted = true; AuthUI.mount($("joinAuth"), "join", { done: fetchFamily }); }
   }
   async function fetchFamily() {
-    const er = $("joinErr"), b = $("joinFetch"); er.hidden = true; $("joinEmpty").hidden = true; b.disabled = true;
+    const er = $("joinFail"), b = $("joinFetch"); er.hidden = true; $("joinEmpty").hidden = true; b.disabled = true;
     try {
       if (await Sync.join()) { toast("Đã lấy hồ sơ " + FAM.children.length + " bé về máy này."); openWho(); }
       else { drawJoin(); $("joinEmpty").hidden = false; }
     } catch (x) { drawJoin(); er.hidden = false; er.textContent = x.message === "auth" ? "Chưa đăng nhập được, thử lại nhé." : x.message; }
     b.disabled = false;
+  }
+  /* back from a mail link that no longer works: a device with no family goes straight to where a new mail is sent */
+  function linkFailed(text) {
+    if (FAM.children.length) { toast(text, 7000); return; }
+    openWelcome("join"); $("joinFail").hidden = false; $("joinFail").textContent = text;
   }
   $("joinFetch").onclick = fetchFamily;
   $("joinRetry").onclick = fetchFamily;
@@ -181,5 +186,5 @@ const Screens = (() => {
     $("kidNone").hidden = list.length > 0;
   }
   $("kidBack").onclick = () => { FAM.cur = null; save(); openWho(); };
-  return { openWelcome, openWho, openKid, childForm, openUnlock, closeUnlock };
+  return { linkFailed, get step() { return wStep; }, openWelcome, openWho, openKid, childForm, openUnlock, closeUnlock };
 })();

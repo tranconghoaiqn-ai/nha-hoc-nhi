@@ -6,7 +6,7 @@
 const PinReset = (() => {
   const ASKED = "nhaHocNhi.pinReset", HOUR = 36e5;
   let owner = "", cleared = false;
-  const err = t => { const e = $("prErr"); e.hidden = !t; e.textContent = t || ""; };
+  const err = t => { const e = $("prPinErr"); e.hidden = !t; e.textContent = t || ""; };
   const wanted = () => { try { return JSON.parse(localStorage.getItem(ASKED)); } catch (e) { return null; } };
   const forget = () => { try { localStorage.removeItem(ASKED); } catch (e) {} };
   function open() {

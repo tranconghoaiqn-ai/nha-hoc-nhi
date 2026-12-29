@@ -394,3 +394,11 @@ details.more-card > .card { box-shadow: none; border: 0; padding: 6px 0; margin:
 @media (max-width: 760px) {
   #pSlots.pv-row { display: grid; grid-template-columns: repeat(var(--cols, 8), minmax(0, 1fr)); gap: 2px; } #pSlots .slot.pv { min-width: 0; padding-inline: 0; } #pSlots .pv-staff { width: 100%; }
 }
+
+/* 0.48.3 Nhịp on a phone: the card keeps to the screen's width */
+@media (max-width: 760px) {
+  .metro-grid { grid-template-columns: minmax(0, 1fr); } .metro-grid > .card { min-width: 0; }
+  .bpm-row { gap: 4px; } .bpm-row .bpm { min-width: 0; flex: 1; } .bpm-row .btn { flex: none; width: 46px; min-width: 0; padding: 0; }
+  .metro-grid .row { min-width: 0; } .metro-grid .row.center .btn.big { min-width: 0; flex: 1 1 130px; } .metro-grid .field { min-width: 0; max-width: 100%; } .metro-grid input[type=range] { min-width: 0; }
+}
+summary { padding-block: 8px; }

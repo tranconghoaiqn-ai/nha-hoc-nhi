@@ -11,6 +11,16 @@ https://<tài-khoản>.github.io/vuong-quoc-co-nhi/    Cờ Nhí (từ 1.4.2)
 https://<tài-khoản>.github.io/kana-nhi/             Kana Nhí (từ 0.2.1)
 ```
 
+## Bản 0.48.3: rà soát toàn app theo bộ quy tắc mới (BO-KIEM-TRA.md)
+
+- Menu ba mẹ và mọi hộp thoại cuộn được tới nút cuối. Trước đây nhà có từ 5 bé, hoặc điện thoại để ngang, thì nút Góc phụ huynh, Ba mẹ chơi, Đóng nằm ngoài màn hình.
+- Sudoku 9×9: hàng chưa có số nào không còn bị bóp dẹt.
+- Nút Back của trình duyệt, Android và phím Esc lùi từng bước trong app, không đóng luôn app. Trong trò chơi phải bấm Back hai lần.
+- Link trong thư đã hết hạn: app nói rõ và đưa tới chỗ gửi lại thư. Đăng nhập bằng link xong thì có báo.
+- Đã đăng nhập mà chưa đồng ý chính sách: ô đồng ý nằm ngay ở thẻ Tài khoản.
+- Guitar: trang Nhịp vừa màn hình điện thoại; các câu nhắc chỉ đúng thẻ Tài khoản. Cho phép phóng to trang bằng hai ngón.
+- Kiểm thử mới: `tests/ux-rules.test.mjs`, `tests/e2e/ux.e2e.test.mjs`.
+
 ## Bản 0.48.2: đồng ý chính sách ngay tại chỗ đăng nhập
 
 - Thẻ Tài khoản: chưa đồng ý chính sách quyền riêng tư thì ô đồng ý hiện ngay trên nút gửi link, không phải sang thẻ Cài đặt tìm.

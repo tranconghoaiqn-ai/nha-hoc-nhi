@@ -14,7 +14,7 @@ const StartUi = (() => {
   const supported = u => { try { return SITES.test(new URL(u).hostname); } catch (e) { return false; } };
   const ERR = {
     "no-hub": "Mở Guitar từ Nhà Học Nhí (Ba mẹ chơi) thì Cú mới đọc trang hợp âm giúp được.",
-    "signed-out": "Cần đăng nhập tài khoản gia đình trong Nhà Học Nhí → Cài đặt để Cú đọc trang hợp âm.",
+    "signed-out": "Cần đăng nhập tài khoản gia đình (Góc phụ huynh → thẻ Tài khoản) để Cú đọc trang hợp âm.",
     "no-cloud": "Bản này chưa nối máy chủ Cú.",
     "old-hub": "Nhà Học Nhí cần cập nhật (tải lại trang) để đọc trang hợp âm.",
     "bad-input": "Máy chủ Cú chưa có tính năng đọc trang hợp âm: cần deploy lại hàm cu-sensei.",

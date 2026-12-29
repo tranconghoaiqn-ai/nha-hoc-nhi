@@ -24,7 +24,7 @@ const Pin = (() => {
   function close(ok) { $("pinPad").classList.remove("on"); const d = done; done = null; typed = ""; dots(); if (d) d(ok); }
   $("padCancel").onclick = () => close(false);
   $("padForgot").onclick = () => { close(false); PinReset.open(); };
-  document.addEventListener("keydown", e => { if (!$("pinPad").classList.contains("on")) return; if (/^\d$/.test(e.key)) press(e.key); else if (e.key === "Backspace") press("⌫"); else if (e.key === "Escape") close(false); });
+  document.addEventListener("keydown", e => { if (!$("pinPad").classList.contains("on")) return; if (/^\d$/.test(e.key)) press(e.key); else if (e.key === "Backspace") press("⌫"); });
   /* check: optional async (code) => boolean, for a child's own code; default is the parent PIN */
   function ask(title = "Nhập mã PIN của bố mẹ", chk = null) {
     if (!FAM.pin && !chk) return Promise.resolve(true);

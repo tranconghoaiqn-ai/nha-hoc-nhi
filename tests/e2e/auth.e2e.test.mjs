@@ -140,7 +140,7 @@ test("forgotten PIN: the family account proves it is a parent, another account d
   await page.eval("__auth.user = { id: 'u-other' }; PinReset.proved().then(() => { window.__r = 'in'; }, e => { window.__r = e.message; }); 1");
   await until("!!window.__r"); assert.match(await page.eval("__r"), /không phải tài khoản/); assert.equal(await page.eval("$('prForm').hidden"), true);
   await page.eval("__signIn(); PinReset.proved(); 1"); await until("!$('prForm').hidden");
-  await type("prPin1", "8642"); await type("prPin2", "8640"); await page.eval("$('prForm').requestSubmit(); 1"); await until("!$('prErr').hidden");
+  await type("prPin1", "8642"); await type("prPin2", "8640"); await page.eval("$('prForm').requestSubmit(); 1"); await until("!$('prPinErr').hidden");
   await type("prPin2", "8642"); await page.eval("$('prForm').requestSubmit(); 1"); await until("!$('pinReset').classList.contains('on')");
   assert.equal(await page.eval("Family.checkPin(FAM, '8642')"), true);
   await page.eval("Sync.now()"); assert.equal(await page.eval("JSON.stringify(__cloud.row.data.pin) === JSON.stringify(FAM.pin)"), true);

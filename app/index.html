@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#ffe9c7">
 <meta name="description" content="Nhà Học Nhí: một chỗ cho mọi trò chơi học tập của bé, với góc phụ huynh theo dõi tiến độ và giờ chơi.">
 <title>Nhà Học Nhí</title>
@@ -52,7 +52,7 @@
         <p>Trên máy đang có các bé (ví dụ điện thoại): mở Nhà Học Nhí, vào Góc phụ huynh → thẻ Tài khoản và đăng nhập cùng email này. Hồ sơ tự gửi lên trong vài giây, rồi bấm Thử lại ở đây.</p>
         <div class="row"><button id="joinRetry" class="btn small" type="button">🔄 Thử lại</button><button id="joinFresh" class="link small" type="button">Bắt đầu mới trên máy này</button></div>
       </div>
-      <p id="joinErr" class="err small" hidden></p>
+      <p id="joinFail" class="err small" hidden></p>
       <button id="joinBack" class="link small mt" type="button">← Quay lại</button>
     </div>
     <div id="welcomeKid" class="card" hidden>
@@ -187,6 +187,7 @@
       <p class="small muted">Một tài khoản dùng chung cho Nhà Học Nhí và Cờ Nhí. Đăng nhập để đồng bộ hồ sơ các bé giữa các máy (xem tiến độ từ điện thoại của ba mẹ) và để Cú Sensei trả lời bằng AI (Claude). Cú chỉ nhận tuổi và tóm tắt tiến độ, không nhận tên, ảnh hay khuôn mặt của bé. Không có mạng thì Cú dùng gợi ý có sẵn.</p>
       <div id="acctAuth" class="stack"></div>
       <div id="acctOut" class="row" hidden><span id="acctWho"></span><button id="acctPassBtn" class="btn small" type="button">Đổi mật khẩu</button><button id="acctOutBtn" class="btn small" type="button">Đăng xuất</button></div>
+      <label id="syncTermsBox" class="check small" hidden><input id="syncTerms" type="checkbox"><span>Tôi là bố/mẹ hoặc người giám hộ của các bé, đã đọc <a href="chinh-sach.html" target="_blank">Chính sách quyền riêng tư</a> và đồng ý thay cho các bé. Đồng ý rồi mới bật được đồng bộ và Cú AI.</span></label>
       <div id="syncBox" class="stack" hidden>
         <label class="check"><input id="syncOn" type="checkbox"><span>Đồng bộ hồ sơ các bé giữa các máy (tên, tuổi, trò được chơi, giờ chơi, bài và sao đã đạt trong từng trò). Khuôn mặt không bao giờ rời khỏi máy.</span></label>
         <div class="row"><span id="syncNote" class="small muted"></span><button id="syncNow" class="btn small" type="button">🔄 Đồng bộ ngay</button></div>
@@ -278,7 +279,7 @@
       <input id="prPin2" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="Nhập lại mã PIN mới" autocomplete="off" required>
       <button class="btn primary" type="submit">Lưu mã PIN mới</button>
     </form>
-    <p id="prErr" class="err small" hidden></p>
+    <p id="prPinErr" class="err small" hidden></p>
     <button id="prClose" class="btn small" type="button">Đóng</button>
   </div>
 </div>
@@ -343,6 +344,7 @@
 <script src="js/game/play.js"></script>
 <script src="js/game/screens.js"></script>
 <script src="js/game/parent.js"></script>
+<script src="js/game/nav.js"></script>
 <script src="js/game/pwa.js"></script>
 <script src="js/game/start.js"></script>
 </body>

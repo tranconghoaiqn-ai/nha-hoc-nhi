@@ -29,7 +29,7 @@ const Parent = (() => {
   function drawOverview() {
     const box = $("ovKids"); box.textContent = ""; $("ovNote").hidden = true;
     const rows = Family.overview(FAM, CATALOG.GAMES);
-    if (!rows.length) { box.append(el("p", "muted", "Chưa có bé nào. Thêm bé ở thẻ Các bé.")); return; }
+    if (!rows.length) { const add = el("button", "btn", "➕ Thêm bé"); add.onclick = () => { setTab("kids"); $("addKidBtn").click(); }; box.append(el("p", "muted", "Chưa có bé nào."), add); return; }
     for (const r of rows) {
       const card = el("div", "card ov-kid"); card.dataset.child = r.child.id;
       const head = el("div", "ov-head");
@@ -107,7 +107,8 @@ const Parent = (() => {
     const n = FAM.children.filter(c => c.faceAt).length;
     $("faceState").textContent = !FaceCam.supported() ? "Máy này không hỗ trợ camera cho trang web." :
       (FAM.faceConsent ? "Bố mẹ đã đồng ý ngày " + new Date(FAM.faceConsent.at).toLocaleDateString("vi-VN") + ". " : "Chưa có sự đồng ý của bố mẹ. ") +
-      n + "/" + FAM.children.length + " bé đã có khuôn mặt." + (FAM.login === "face" && !n ? " Chưa bé nào có khuôn mặt: các bé cần ba mẹ mở cho mỗi lần vào. Vào thẻ Các bé để dạy Cú." : "");
+      n + "/" + FAM.children.length + " bé đã có khuôn mặt." + (FAM.login === "face" && !n ? " Chưa bé nào có khuôn mặt: các bé cần ba mẹ mở cho mỗi lần vào. " : "");
+    if (FaceCam.supported() && FAM.children.length && !n) { const go = el("button", "link", "📷 Dạy Cú nhận mặt các bé"); go.onclick = () => setTab("kids"); $("faceState").append(go); }
     $("faceWipe").hidden = !n && !FAM.faceConsent && !FAM.parents.some(p => p.faceAt);
     drawParentFaces();
     const log = $("loginLog"); log.textContent = "";
@@ -154,6 +155,7 @@ const Parent = (() => {
   }
   function agreeTerms() { Family.agree(FAM); save(); drawTerms(); drawAccount(); toast("Đã ghi nhận sự đồng ý."); }
   $("termsAgain").onchange = () => { if ($("termsAgain").checked) agreeTerms(); };
+  $("syncTerms").onchange = () => { if ($("syncTerms").checked) { agreeTerms(); Sync.now(); } };
   let acctForm = null;
   /* signed in from the parent corner: this device starts syncing by itself, so another device can fetch the family */
   async function signedIn() {
@@ -170,7 +172,7 @@ const Parent = (() => {
     $("aiOn").checked = FAM.ai !== false;
     $("keyBox").hidden = !u;
     if (u) drawKey();
-    $("acctNote").textContent = !Account.can ? "Bản này chưa nối tài khoản." : u ? (!Family.agreed(FAM) ? "Cú chưa dùng AI: bố mẹ đồng ý chính sách quyền riêng tư ở thẻ Cài đặt trước." : FAM.ai === false ? "AI đang tắt: Cú dùng gợi ý có sẵn." : "Cú Sensei trả lời bằng AI khi có mạng.") : "Chưa đăng nhập: Cú dùng gợi ý có sẵn trên máy.";
+    $("acctNote").textContent = !Account.can ? "Bản này chưa nối tài khoản." : u ? (!Family.agreed(FAM) ? "Cú chưa dùng AI: bố mẹ đánh dấu ô đồng ý chính sách ở trên trước." : FAM.ai === false ? "AI đang tắt: Cú dùng gợi ý có sẵn." : "Cú Sensei trả lời bằng AI khi có mạng.") : "Chưa đăng nhập: Cú dùng gợi ý có sẵn trên máy.";
   }
   const KEYERR = { "bad-key": "Khoá không đúng hoặc đã bị thu hồi.", "provider-off": "Nhà cung cấp này đang tắt.", "no-secret": "Máy chủ chưa đặt AI_KEYS_SECRET (xem hướng dẫn).",
     "check-failed": "Chưa kiểm tra được khoá, thử lại sau.", offline: "Không có mạng.", auth: "Cần đăng nhập lại." };
@@ -192,11 +194,15 @@ const Parent = (() => {
   };
   $("keyClear").onclick = async () => { try { await Account.clearKey(); toast("Đã xoá khoá của gia đình."); } catch (e) {} drawKey(); };
   Account.onChange(() => { if (on("parent") && (tab === "settings" || tab === "account")) drawAccount(); });
+  /* came back through the link in the mail on a device that has its family: say that it worked */
+  let greeted = false;
+  Account.onChange(u => { if (!u || greeted || Account.fromMail !== "login" || !FAM.children.length || on("welcome")) return; greeted = true; toast("Đã đăng nhập: " + (u.email || "tài khoản gia đình") + ".", 5000); });
   $("acctPassBtn").onclick = () => AuthUI.askNewPassword("Đổi mật khẩu tài khoản gia đình");
   $("acctOutBtn").onclick = async () => { await Account.signOut(); drawAccount(); };
   /* sync between devices: a switch on this device, its state, and a button */
   function drawSync() {
-    $("syncBox").hidden = !Account.user;
+    const u = !!Account.user, ok = Family.agreed(FAM);
+    $("syncTermsBox").hidden = !u || ok; $("syncTerms").checked = false; $("syncBox").hidden = !u || (!ok && !Sync.enabled());   /* already syncing: the switch and the delete button stay */
     $("syncOn").checked = Sync.enabled(); $("syncNow").hidden = !Sync.enabled(); $("syncWipe").hidden = !Sync.enabled();
     $("syncNote").textContent = Sync.status();
   }
