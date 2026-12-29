@@ -281,7 +281,7 @@ const Practice = (() => {
     drawRead(null);
     $("pShape").hidden = area !== "chord"; if (area === "chord") Diagram.draw($("pShape"), ex.chord);
     $("pPattern").value = ex.melodic ? "" : ex.text;
-    $("pHow").textContent = area === "doc" ? ex.about + " Gảy (hoặc gõ) đúng mỗi nốt, dấu lặng thì im. Số dưới nốt là cách đếm." : area === "chord" ? "Bấm thế, gảy từng dây từ dây trầm nhất lên, mỗi click một dây. App nghe dây nào rè hoặc tắt." : ex.melodic ? (ex.about ? ex.about + " " : "") + (ex.sub > 1 ? ex.sub + " nốt mỗi click" : "Mỗi click một nốt") + ", dây:ngăn (6·5 = dây 6 ngăn 5). Chấm cả đúng lúc và đúng nốt." :
+    $("pHow").textContent = area === "doc" ? ex.about + " Gảy (hoặc gõ) đúng mỗi nốt, dấu lặng thì im. Số dưới nốt là cách đếm." : area === "chord" ? "Bấm thế, gảy từng dây từ dây trầm nhất lên, mỗi click một dây. App nghe dây nào rè hoặc tắt." : ex.melodic ? (ex.about ? ex.about + " " : "") + (ex.sub > 1 ? ex.sub + " nốt mỗi click" : "Mỗi click một nốt") + ", dây:ngăn (6·5 = dây 6 ngăn 5). Chấm cả đúng lúc và đúng nốt." + (area === "run" ? " Luyến, vuốt, nhấn dây và câu solo mẫu trên nền đệm có trong Sổ bài: \"Kỹ thuật solo\" và \"Câu solo mẫu La thứ\"." : "") :
       PatView.LEGEND + " " + ex.meter + " phách, mỗi phách " + ex.sub + " ô." + (P.style(area) ? " 🔊 Nghe mẫu đàn trên vòng " + Demo.loopOf(area).join(" – ") + "." : "");
     $("pResult").textContent = ""; $("pComment").textContent = ""; $("pDetail").textContent = "";
     drawSlots($("pSlots"), ex, null); drawBpm();

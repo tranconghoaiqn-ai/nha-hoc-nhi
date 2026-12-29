@@ -65,3 +65,27 @@ test("0.26: the song's loop comes from the song's chords as held; levels open in
   C.record(prog, "scale", 2, { score: 95, pass: true, bpm: 70, rows: [], lean: 0, extra: 0 });
   assert.ok(C.todayPlan(prog, []).some(x => x.area === "run"), "today's plan has a run");
 });
+
+test("0.27: the solo lessons are real tabs: techniques and phrases parse, every bar full, licks land on chord tones", () => {
+  const T = globalThis.GTabScore || require("../app/games/guitar/core/tabscore.js");
+  const tabs = R.tabs();
+  assert.equal(tabs.length, 2);
+  const [tech, licks] = tabs.map(t => ({ t, sc: T.parse(t.tab, { sub: 2 }) }));
+  assert.equal(tech.sc.sections.length, 4); assert.equal(licks.sc.sections.length, 4);
+  assert.equal(tech.sc.beats, 32); assert.equal(licks.sc.beats, 32);
+  const kinds = new Set(tech.sc.notes.filter(n => n.tech).map(n => n.tech));
+  for (const k of ["h", "p", "su", "sd"]) assert.ok(kinds.has(k), k);
+  assert.ok(tech.sc.notes.some(n => n.bend === 2) && tech.sc.notes.some(n => n.vib));
+  /* a bend is graded on time only; legato notes are not plucks */
+  const p = T.plan(tech.sc, 70);
+  assert.ok(p.expected.some(e => e.midi == null));
+  assert.ok(p.expected.length < tech.sc.notes.length);
+  /* every note on beat 1 of a bar is a tone of that bar's chord (E7 gets G#) */
+  const pcs = { Am: [9, 0, 4], Dm: [2, 5, 9], E7: [4, 8, 11, 2] };
+  for (const n of licks.sc.notes) if (Math.abs(n.beat % 4) < 1e-9) {
+    const ch = T.chordAt(licks.sc, n.beat).cur.name;
+    assert.ok(pcs[ch].includes((n.midi + (n.bend || 0)) % 12), ch + " " + n.string + ":" + n.fret);
+  }
+  /* each câu has its chord written at its start */
+  for (const s of licks.sc.sections) assert.ok(T.chordAt(licks.sc, s.beat).cur, s.name);
+});

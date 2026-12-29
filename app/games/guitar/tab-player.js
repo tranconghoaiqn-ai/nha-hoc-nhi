@@ -250,7 +250,7 @@ const TabPlayer = (() => {
     if (w.same < 3 || !w.armed) return null;
     w.armed = false; w.low = level; w.acc = midi;
     const st = w.steps[w.k];
-    const ok = st.notes.some(n => n.midi === midi || Math.abs(n.midi - midi) === 12);
+    const ok = st.notes.some(n => n.midi === midi || Math.abs(n.midi - midi) === 12 || (n.bend && midi === n.midi + n.bend)) /* a bend: its fret or the pitch it reaches */;
     if (ok) {
       st.notes.forEach(n => { results[n.i] = st.wrong ? 1 : 2; });
       if (!st.wrong) w.first++;

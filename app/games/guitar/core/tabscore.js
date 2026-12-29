@@ -188,7 +188,7 @@ const GTabScore = (() => {
       if (!n.pick || n.beat < from - 1e-9 || n.beat >= end - 1e-9) continue;
       const c = cols.get(n.col); if (!c || n.string < c.string) cols.set(n.col, n);
     }
-    [...cols.values()].sort((a, b) => a.col - b.col).forEach((n, i) => expected.push({ t: (cin + n.beat - from) * beat, tok: n.dead ? "x" : n.string + ":" + n.fret, midi: n.midi, i, slot: i, note: n.i }));
+    [...cols.values()].sort((a, b) => a.col - b.col).forEach((n, i) => expected.push({ t: (cin + n.beat - from) * beat, tok: n.dead ? "x" : n.string + ":" + n.fret, midi: n.bend ? null : n.midi /* a bend is heard on its way up: its time is graded, not its pitch */, i, slot: i, note: n.i }));
     return { slot: beat / sc.sub, bar: beat * sc.meter, clicks, expected, end: (cin + span) * beat, countIn: cin, from, beat };
   }
 

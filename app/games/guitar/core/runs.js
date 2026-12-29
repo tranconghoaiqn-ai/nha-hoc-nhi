@@ -102,7 +102,57 @@ const GRuns = (() => {
     }
     return { id: L.id, name, notes, bpm: L.bpm, sub: L.sub, about: L.about, chords };
   }
-  const api = { LEVELS, level, arp, loop, box, groups, songLoop, tones };
+  /* ---------- 0.27: left-hand techniques and model solo phrases, as tabs for the tab player ----------
+     They go to the song book as lessons, so "Cú dạy từng câu" teaches them câu by câu (listen, note by note, 60-80-100%)
+     with the backing band on the chords written over the tab. A slot: "3:5" picked, "3:h7" hammer-on, "3:p5" pull-off,
+     "3:/7" "3:\\5" slide, "3:7b9" bend to the pitch of fret 9, a trailing "~" vibrato, "" a rest. Phrases written for the app
+     on the A minor pentatonic and the chords' notes. */
+  function tabOf({ meter = 4, sub = 2, parts }) {
+    const TS = typeof GTabScore !== "undefined" ? GTabScore : require("./tabscore.js");
+    const cols = [], sections = [], chords = [];
+    for (const p of parts) {
+      sections.push({ name: p.name, note: p.note, col: cols.length });
+      p.bars.forEach(([ch, slots]) => {
+        if (slots.length !== meter * sub) throw new Error(p.name + ": " + slots.length);
+        if (!chords.length || chords[chords.length - 1].name !== ch || chords[chords.length - 1].col < sections[sections.length - 1].col) chords.push({ name: ch, col: cols.length });
+        for (const x of slots) cols.push(x.split(" ").filter(Boolean).map(t => {
+          const m = t.match(/^(\d):([hp\/\\]?)(\d+)(?:b(\d+))?(~?)$/); if (!m) throw new Error(t);
+          const o = { string: +m[1], fret: +m[3] };
+          if (m[2]) o.tech = { h: "h", p: "p", "/": "su", "\\": "sd" }[m[2]];
+          if (m[4]) o.bend = +m[4] - o.fret; if (m[5]) o.vib = true;
+          return o;
+        }));
+      });
+    }
+    return TS.toText(cols, { meter, sub, sections, chords });
+  }
+  const r8 = s => s.split("|").map(x => x.trim());
+  const TABS = [
+    { id: "tech", title: "Kỹ thuật solo: luyến, vuốt, nhấn", bpm: 70, notes: "Bốn câu kỹ thuật tay trái trên pentatonic La thứ thế 1 (ngăn 5-8): luyến lên (h), luyến xuống (p), vuốt (/ \\), nhấn dây (b) và rung (~). Chỉ gảy nốt đầu, nốt sau do ngón tay trái tạo ra.",
+      parts: [
+        { name: "Luyến lên (h)", note: "Gảy nốt ngăn 5, đập ngón 3 hoặc 4 xuống ngăn 7-8 cho nốt thứ hai tự kêu", bars: [
+          ["Am", r8("6:5|6:h8|5:5|5:h7|4:5|4:h7|3:5|3:h7")], ["Am", r8("2:5|2:h8|1:5|1:h8|1:5~|||")]] },
+        { name: "Luyến xuống (p)", note: "Đặt sẵn ngón 1 ở ngăn 5, gảy ngăn 7-8 rồi kéo ngón xuống như gảy dây bằng tay trái", bars: [
+          ["Am", r8("1:8|1:p5|2:8|2:p5|3:7|3:p5|4:7|4:p5")], ["Am", r8("5:7|5:p5|6:8|6:p5|6:5~|||")]] },
+        { name: "Vuốt (/ \\)", note: "Giữ lực đè dây khi trượt ngón, chỉ gảy nốt đầu", bars: [
+          ["Am", r8("4:5|4:/7|4:7|4:\\5|3:5|3:/7|3:7|3:\\5")], ["Am", r8("2:5|2:/8|2:10|2:\\8|1:5~|||")]] },
+        { name: "Nhấn dây (b) và rung (~)", note: "Nhấn dây 3 ngăn 7 lên một cung cho bằng tiếng ngăn 9, ba ngón cùng đẩy. Rung: lắc nhẹ ngón trên phím", bars: [
+          ["Am", r8("3:7b9||3:7|3:5|2:8b10||2:8|2:5")], ["Am", r8("1:5|1:8|2:8b10||1:5~|||")]] }
+      ] },
+    { id: "licks", title: "Câu solo mẫu La thứ (Am – Dm – E7 – Am)", bpm: 72, notes: "Bốn câu solo mẫu, mỗi câu 2 ô nhịp, đánh trên nền đệm. Nốt rơi vào phách 1 luôn là nốt của hợp âm lúc đó; trên E7 là Sol# để kéo về La. Bật ban nhạc đệm ở trình phát tab.",
+      parts: [
+        { name: "Câu 1: hỏi", note: "Am – Dm. Mi – Sol – La trên Am, dừng ở Rê trên Dm", bars: [
+          ["Am", r8("2:5|2:h8|1:5||2:8|2:5|3:7|")], ["Dm", r8("3:7~||3:5|4:7||3:5|3:h7|")]] },
+        { name: "Câu 2: đáp", note: "E7 – Am. Sol# trên E7 kéo về La, ngân và rung", bars: [
+          ["E7", r8("2:5||3:7||4:6||4:7|4:6")], ["Am", r8("4:7~|||||5:7|4:5|4:7")]] },
+        { name: "Câu 3: nhấn dây", note: "Am – Dm. Nhấn Rê lên Mi trên Am, rồi xuống Fa – Rê trên Dm", bars: [
+          ["Am", r8("3:7b9||2:5|1:5|2:8|2:5|3:7|3:5")], ["Dm", r8("2:6||2:5||3:7~|||")]] },
+        { name: "Câu 4: kết", note: "E7 – Am. Đi xuống Rê – Đô – Si – Sol#, về La rung tiếng", bars: [
+          ["E7", r8("3:7|3:5|4:9|4:7|4:6|||4:7")], ["Am", r8("4:7~|||||||")]] }
+      ] }
+  ];
+  const tabs = () => TABS.map(t => ({ id: t.id, title: t.title, bpm: t.bpm, notes: t.notes, tab: tabOf(t) }));
+  const api = { LEVELS, level, arp, loop, box, groups, songLoop, tones, TABS, tabs, tabOf, SOLO_V: "0.27" };
   if (typeof module !== "undefined") module.exports = api;
   return api;
 })();

@@ -205,6 +205,9 @@ test("0.3.0: clean chords, a song's tab graded, quizzes, chord shapes and colour
   await page.eval(G("Runner.inject = plan => ({ hits: plan.expected.map(e => e.t), readings: plan.expected.flatMap(e => [{ t: e.t + 0.08, midi: e.midi }, { t: e.t + 0.12, midi: e.midi }]) }); document.getElementById('pGo').click(); 1"));
   await until(G("DB.prog.levels['run:1'] && DB.prog.levels['run:1'].best >= 85"));
   await page.eval(G("Runner.inject = null; 1"));
+  /* 0.27: the solo lessons are in the song book, with their tab and câu */
+  assert.equal(await page.eval(G("DB.items.filter(i => i.from === 'app' && /^(Kỹ thuật solo|Câu solo mẫu)/.test(i.title) && GTabScore.parse(i.tab, { sub: 2 }).sections.length === 4).length")), 2);
+  assert.match(await page.eval(G("document.getElementById('pHow').textContent")), /Câu solo mẫu La thứ/);
   /* a song's tab */
   const id = await page.eval(G("DB.items.find(i => i.title === 'Nỗi đau muộn màng').id"));
   const TAB = "e|-----0-----|\nB|---1---1---|\nG|-0-------0-|\nD|-----------|\nA|3----------|\nE|-----------|";

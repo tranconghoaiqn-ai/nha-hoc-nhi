@@ -11,6 +11,14 @@ https://<tài-khoản>.github.io/vuong-quoc-co-nhi/    Cờ Nhí (từ 1.4.2)
 https://<tài-khoản>.github.io/kana-nhi/             Kana Nhí (từ 0.2.1)
 ```
 
+## Bản 0.48.0: Guitar AI Tutor 0.28.0, kỹ thuật solo và câu solo mẫu
+
+- Sổ bài có sẵn hai bài của app, học từng câu với Cú dạy (nghe mẫu, từng nốt, 60-80-100%):
+  - "Kỹ thuật solo: luyến, vuốt, nhấn": 4 câu luyến lên (h), luyến xuống (p), vuốt (/ \), nhấn dây (b) và rung (~) trên pentatonic La thứ thế 1.
+  - "Câu solo mẫu La thứ (Am – Dm – E7 – Am)": 4 câu hỏi đáp, nốt phách 1 luôn là nốt của hợp âm, Sol# trên E7. Bật ban nhạc đệm để đánh trên nền.
+- Nốt nhấn dây được chấm theo nhịp; ở chế độ chờ từng nốt, app nhận cả tiếng ngăn bấm lẫn tiếng sau khi nhấn.
+- "Nạp lại sổ mẫu" cũng thêm lại hai bài này nếu đã xóa.
+
 ## Bản 0.47.0: Guitar AI Tutor 0.27.0, mục Chạy ngón để tập solo
 
 - Luyện có mục mới "Chạy ngón", 18 cấp, chấm cả nhịp lẫn nốt: arpeggio Am, C, G, E7, Dm, F trong thế bấm quen (mở sẵn), rồi chạy theo vòng hợp âm (Am – Dm – E7 – Am, C – Am – F – G, Am – G – F – E), mỗi ô bắt đầu ở nốt gần nốt vừa dừng.

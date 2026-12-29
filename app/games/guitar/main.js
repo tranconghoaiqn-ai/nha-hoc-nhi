@@ -1,7 +1,7 @@
 "use strict";
 /* Shared bits of the page: storage, tabs, toast. Inside Nhà Học Nhí (an iframe) the page leaves room for the hub's
    house button at the bottom left. */
-const VERSION = "0.27.0";
+const VERSION = "0.28.0";
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
 const KEY_BASE = "guitarAiTutor.v1";
@@ -25,6 +25,7 @@ function loadDb(raw) {
   d.stats = Object.assign(d.stats, raw.stats || {});
   d.prog = Object.assign(GCoach.newProg(), raw.prog || {});
   d.seeded = raw.seeded || "";
+  d.seededSolo = raw.seededSolo || "";
   return d;
 }
 try { DB = loadDb(JSON.parse(localStorage.getItem(KEY))); } catch (e) {}
@@ -36,7 +37,15 @@ function seedBook(force) {
   try { localStorage.setItem(KEY, JSON.stringify(DB)); } catch (e) {}
   return r.added;
 }
-if (!CHILD) seedBook();
+/* 0.27: the app's own solo lessons (Chạy ngón, runs.js): left-hand techniques and model phrases, taught câu by câu */
+function seedSolo() {
+  if (typeof GRuns === "undefined" || DB.seededSolo === GRuns.SOLO_V) return 0;
+  const r = GSongbook.merge(DB.items, GRuns.tabs().map(t => GSongbook.item({ kind: "song", title: t.title, styles: [], status: "want", notes: t.notes, tab: t.tab, tabSub: 2, tabBpm: t.bpm, bpm: t.bpm, from: "app" })));
+  DB.items = r.items; DB.seededSolo = GRuns.SOLO_V;
+  try { localStorage.setItem(KEY, JSON.stringify(DB)); } catch (e) {}
+  return r.added;
+}
+if (!CHILD) { seedBook(); seedSolo(); }
 DB.prog.kid = !!CHILD;
 if (CHILD) document.documentElement.classList.add("kid");
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(DB)); } catch (e) { toast("Máy hết chỗ lưu."); } };
