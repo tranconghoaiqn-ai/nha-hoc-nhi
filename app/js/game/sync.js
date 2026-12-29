@@ -13,9 +13,12 @@ const Sync = (() => {
   const listeners = [];
   const emit = what => listeners.forEach(f => { try { f(what); } catch (e) {} });
   const signedIn = () => !!(Account.user && Account.client());
+  const stored = () => { try { return localStorage.getItem(ON); } catch (e) { return null; } };
+  /* children leave this device only after a parent agreed to the current policy; a device with no child yet has nothing
+     to send, so it may fetch the family first (the agreement comes with it) */
   const enabled = () => {
-    let v = null; try { v = localStorage.getItem(ON); } catch (e) {}
-    return v === "1" || (v === null && signedIn() && !!FAM.pin && Family.agreed(FAM));
+    const v = stored();
+    return v === "1" ? Family.agreed(FAM) || !FAM.children.length : v === null && signedIn() && !!FAM.pin && Family.agreed(FAM);
   };
   const ready = () => enabled() && signedIn() && navigator.onLine;
 
@@ -61,6 +64,8 @@ const Sync = (() => {
     const sb = Account.client(), uid = Account.user.id;
     for (let i = 0; i < 4; i++) {
       const st = readBase(uid), row = await readRow(sb, st);
+      /* nothing here and nothing there: do not put an empty family in the cloud, its PIN and settings would win over the real one */
+      if (!row && !FAM.children.length) return;
       /* the base only counts if the cloud row is the one it came from or a later one */
       const base = row && st.rev && st.rev <= row.rev ? st.data : null, held = (base && st.held) || {};
       const { fam, remap } = Family.merge(FAM, row ? row.data : null, base);
@@ -135,12 +140,21 @@ const Sync = (() => {
     try { localStorage.setItem(ON, "0"); localStorage.removeItem(BASE); } catch (e) {}
     lastAt = 0; lastErr = ""; emit("status");
   }
+  /* what keeps this device's children from reaching the account, for the reminder in the parent corner; "" = nothing.
+     Switched off by a parent on purpose is not a gap. */
+  function gap() {
+    if (!Account.can || !FAM.children.length) return "";
+    if (!signedIn()) return "signed-out";
+    if (!enabled()) return stored() === "0" ? "" : "terms";
+    return lastErr && navigator.onLine ? "error" : "";
+  }
   function status() {
     if (!Account.can) return "Bản này chưa nối tài khoản.";
     if (!signedIn()) return "Đăng nhập tài khoản gia đình để đồng bộ giữa các máy.";
     if (!enabled()) return "Đang tắt: hồ sơ các bé chỉ ở trên máy này.";
     if (running) return "Đang đồng bộ…";
     if (lastErr) return lastErr;
+    if (lastAt && !FAM.children.length) return "Tài khoản này chưa có hồ sơ bé nào trên máy chủ.";
     return lastAt ? "Đã đồng bộ lúc " + new Date(lastAt).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" }) + "." : "Đang chờ đồng bộ…";
   }
 
@@ -148,7 +162,7 @@ const Sync = (() => {
   addEventListener("online", () => now());
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") now(); });
   setInterval(() => { if (document.visibilityState === "visible") now(); }, 120000);
-  return { enabled, setEnabled, now, soon, join, wipeCloud, status, ready, onChange: f => listeners.push(f), get lastAt() { return lastAt; }, get lastErr() { return lastErr; },
+  return { enabled, wanted: () => stored() === "1", setEnabled, now, soon, join, wipeCloud, status, gap, ready, onChange: f => listeners.push(f), get lastAt() { return lastAt; }, get lastErr() { return lastErr; },
     /* the account this device's family belongs to (set by the first sync), or "" */
     owner() { try { return (JSON.parse(localStorage.getItem(BASE)) || {}).uid || ""; } catch (e) { return ""; } } };
 })();

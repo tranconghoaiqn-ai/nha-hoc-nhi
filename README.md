@@ -11,6 +11,13 @@ https://<tài-khoản>.github.io/vuong-quoc-co-nhi/    Cờ Nhí (từ 1.4.2)
 https://<tài-khoản>.github.io/kana-nhi/             Kana Nhí (từ 0.2.1)
 ```
 
+## Bản 0.48.4: nối máy thứ hai không cần mở thư
+
+- Thẻ Tài khoản có nút "Nối thêm máy": hiện mã dùng một lần; máy mới gõ email và mã đó ở "Mã từ máy khác". Cần deploy hàm `supabase/functions/noi-may` một lần (xem HUONG-DAN-DONG-BO.md).
+- Tổng quan nhắc khi hồ sơ các bé chưa được gửi lên tài khoản (chưa đăng nhập, chưa đồng ý chính sách, hoặc lỗi).
+- Máy mới đăng nhập mà tài khoản chưa có hồ sơ: chỉ rõ việc cần làm trên máy cũ, và tự lấy về ngay khi máy cũ gửi lên.
+- Máy chưa có bé nào không còn gửi hồ sơ rỗng lên máy chủ; mã PIN và cài đặt của máy đang có các bé được giữ.
+
 ## Bản 0.48.3: rà soát toàn app theo bộ quy tắc mới (BO-KIEM-TRA.md)
 
 - Menu ba mẹ và mọi hộp thoại cuộn được tới nút cuối. Trước đây nhà có từ 5 bé, hoặc điện thoại để ngang, thì nút Góc phụ huynh, Ba mẹ chơi, Đóng nằm ngoài màn hình.

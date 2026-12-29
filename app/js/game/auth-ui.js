@@ -14,9 +14,9 @@ const AuthUI = (() => {
      button, and signing in without it says so there (nobody is sent to another tab) */
   function mount(box, p, opts = {}) {
     box.textContent = "";
-    const tabs = el("div", "tabs auth-tabs"), tCode = el("button", "on", "✉️ Nhận link qua email"), tPass = el("button", null, "🔑 Dùng mật khẩu");
-    tCode.type = tPass.type = "button"; tCode.id = p + "TabCode"; tPass.id = p + "TabPass";
-    tabs.append(tCode, tPass);
+    const tabs = el("div", "tabs auth-tabs"), tCode = el("button", "on", "✉️ Nhận link qua email"), tPass = el("button", null, "🔑 Dùng mật khẩu"), tPair = el("button", null, "🔢 Mã từ máy khác");
+    tCode.type = tPass.type = tPair.type = "button"; tCode.id = p + "TabCode"; tPass.id = p + "TabPass"; tPair.id = p + "TabPair";
+    tabs.append(tCode, tPair, tPass);
 
     const email = el("input"); email.type = "email"; email.id = p + "Email"; email.placeholder = "Email của tài khoản gia đình"; email.autocomplete = "username"; email.value = opts.email || remembered();
     const err = el("p", "err small"); err.id = p + "Err"; err.hidden = true;
@@ -48,7 +48,13 @@ const AuthUI = (() => {
     const drawTerms = () => { terms.hidden = !opts.terms || opts.terms.agreed(); if (!terms.hidden) tick.checked = false; };
     drawTerms();
 
-    box.append(tabs, email, terms, codeBox, passBox, info, err);
+    /* the other device's code: shown there in the parent corner, Account tab */
+    const pairBox = el("div", "stack"); pairBox.hidden = true; pairBox.id = p + "PairBox";
+    const pCode = el("input", "code-input"); pCode.id = p + "PairCode"; pCode.inputMode = "numeric"; pCode.autocomplete = "off"; pCode.maxLength = 10; pCode.placeholder = "Mã hiện trên máy kia";
+    const pGo = el("button", "btn primary", "Đăng nhập bằng mã"); pGo.type = "button"; pGo.id = p + "PairGo";
+    pairBox.append(el("p", "small muted", "Trên máy đang có các bé: Góc phụ huynh → Tài khoản → Nối thêm máy. Gõ mã hiện ở đó vào đây."), pCode, pGo);
+
+    box.append(tabs, email, terms, codeBox, pairBox, passBox, info, err);
 
     const say = (text, bad) => { err.hidden = !bad; info.hidden = !!bad; (bad ? err : info).textContent = text; (bad ? info : err).textContent = ""; };
     const quiet = () => { err.hidden = info.hidden = true; };
@@ -68,12 +74,19 @@ const AuthUI = (() => {
       btn.disabled = false;
     }
     function mode(m) {
-      tCode.classList.toggle("on", m === "code"); tPass.classList.toggle("on", m === "pass");
-      codeBox.hidden = m !== "code"; passBox.hidden = m !== "pass"; quiet();
+      tCode.classList.toggle("on", m === "code"); tPass.classList.toggle("on", m === "pass"); tPair.classList.toggle("on", m === "pair");
+      codeBox.hidden = m !== "code"; passBox.hidden = m !== "pass"; pairBox.hidden = m !== "pair"; if (m !== "code") email.readOnly = false; else email.readOnly = !step2.hidden; quiet();
     }
     tick.onchange = () => { if (!tick.checked) return; quiet(); opts.terms.agree(); };
     tCode.onclick = () => mode("code");
     tPass.onclick = () => mode("pass");
+    tPair.onclick = () => mode("pair");
+    pGo.onclick = () => busy(pGo, async () => {
+      try { await Account.verifyCode(email.value, pCode.value); }
+      catch (x) { throw new Error(/Mã không đúng/.test(x.message) ? "Mã không đúng hoặc đã hết hạn. Kiểm tra email, rồi bấm Nối thêm máy trên máy kia để lấy mã mới." : x.message.replace(" trong thư", "")); }
+      pCode.value = ""; await finish();
+    });
+    pCode.onkeydown = e => { if (e.key === "Enter") pGo.click(); };
     async function sendCode() {
       await Account.sendCode(email.value); remember(email.value);
       step2.hidden = false; send.hidden = true; email.readOnly = true;
@@ -88,7 +101,7 @@ const AuthUI = (() => {
     go.onclick = () => busy(go, async () => { await Account.verifyCode(email.value, code.value); code.value = ""; await finish(); });
     code.onkeydown = e => { if (e.key === "Enter") go.click(); };
     code.oninput = () => { if (code.value.replace(/\D/g, "").length === 6 && !go.disabled) go.click(); };
-    email.onkeydown = e => { if (e.key !== "Enter") return; e.preventDefault(); if (passBox.hidden) { if (!send.hidden) send.click(); } else pass.focus(); };
+    email.onkeydown = e => { if (e.key !== "Enter") return; e.preventDefault(); if (!pairBox.hidden) pCode.focus(); else if (passBox.hidden) { if (!send.hidden) send.click(); } else pass.focus(); };
     inBtn.onclick = () => busy(inBtn, async () => { if (!email.value.trim()) throw new Error("Gõ email trước nhé."); await Account.signIn(email.value, pass.value); pass.value = ""; await finish(); });
     pass.onkeydown = e => { if (e.key === "Enter") inBtn.click(); };
     forgot.onclick = () => busy(forgot, async () => {

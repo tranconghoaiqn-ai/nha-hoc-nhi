@@ -26,7 +26,16 @@ const Parent = (() => {
     row.append(name, body);
     return row;
   }
+  /* the children of this device are not in the account: another device cannot get them, so say it where parents look first */
+  const GAP = { "signed-out": "Hồ sơ các bé chỉ đang nằm trên máy này. Đăng nhập tài khoản gia đình để máy khác cũng có và không mất khi hỏng máy.",
+    terms: "Đã đăng nhập nhưng hồ sơ các bé chưa được gửi lên, vì ba mẹ chưa đồng ý chính sách quyền riêng tư." };
+  function drawGap() {
+    const g = Sync.gap(); $("ovGap").hidden = !g;
+    if (g) $("ovGapText").textContent = GAP[g] || "Hồ sơ các bé chưa gửi lên được: " + Sync.lastErr;
+  }
+  $("ovGapGo").onclick = () => setTab("account");
   function drawOverview() {
+    drawGap();
     const box = $("ovKids"); box.textContent = ""; $("ovNote").hidden = true;
     const rows = Family.overview(FAM, CATALOG.GAMES);
     if (!rows.length) { const add = el("button", "btn", "➕ Thêm bé"); add.onclick = () => { setTab("kids"); $("addKidBtn").click(); }; box.append(el("p", "muted", "Chưa có bé nào."), add); return; }
@@ -202,11 +211,24 @@ const Parent = (() => {
   /* sync between devices: a switch on this device, its state, and a button */
   function drawSync() {
     const u = !!Account.user, ok = Family.agreed(FAM);
-    $("syncTermsBox").hidden = !u || ok; $("syncTerms").checked = false; $("syncBox").hidden = !u || (!ok && !Sync.enabled());   /* already syncing: the switch and the delete button stay */
-    $("syncOn").checked = Sync.enabled(); $("syncNow").hidden = !Sync.enabled(); $("syncWipe").hidden = !Sync.enabled();
+    $("syncTermsBox").hidden = !u || ok; $("syncTerms").checked = false; if (!u || !ok) closePair(); $("syncBox").hidden = !u || (!ok && !Sync.wanted());   /* already syncing: the switch and the delete button stay */
+    $("syncOn").checked = Sync.enabled(); $("syncNow").hidden = !Sync.enabled(); $("syncWipe").hidden = !Sync.enabled() && !Sync.wanted();
     $("syncNote").textContent = Sync.status();
   }
-  $("syncOn").onchange = async () => { const v = $("syncOn").checked; const p = Sync.setEnabled(v); drawSync(); if (v && await p) toast("Đã đồng bộ hồ sơ các bé."); drawSync(); };
+  /* a code for another device: only worth giving once this device's children are on the server */
+  function closePair() { $("pairBox").hidden = $("pairErr").hidden = true; $("pairCode").textContent = ""; }
+  $("pairBtn").onclick = async () => {
+    const b = $("pairBtn"), er = $("pairErr"); closePair(); b.disabled = true;
+    try {
+      if (!FAM.children.length) throw new Error("Máy này chưa có hồ sơ bé nào. Lấy mã trên máy đang có các bé nhé.");
+      if (!(await Sync.setEnabled(true))) throw new Error(navigator.onLine ? Sync.lastErr || "Chưa gửi được hồ sơ các bé, thử lại nhé." : "Không có mạng.");
+      const r = await Account.pairCode();
+      $("pairMail").textContent = r.email; $("pairCode").textContent = r.code; $("pairBox").hidden = false; $("pairBox").scrollIntoView({ block: "nearest" });
+    } catch (x) { er.textContent = x.message; er.hidden = false; }
+    b.disabled = false; $("syncOn").checked = Sync.enabled(); $("syncNote").textContent = Sync.status();
+  };
+  $("pairClose").onclick = closePair;
+  $("syncOn").onchange = async () => { const v = $("syncOn").checked; if (v && !Family.agreed(FAM)) { drawSync(); toast("Ba mẹ đánh dấu ô đồng ý chính sách ở trên trước nhé."); return; } const p = Sync.setEnabled(v); drawSync(); if (v && await p) toast("Đã đồng bộ hồ sơ các bé."); drawSync(); };
   $("syncWipe").onclick = async () => {
     const b = $("syncWipe");
     if (!b.dataset.sure) { b.dataset.sure = "1"; b.textContent = "Bấm lần nữa để xoá trên máy chủ"; return; }
@@ -218,7 +240,7 @@ const Parent = (() => {
   /* news from another device: redraw what is on screen, but never under a form the parent is filling in */
   Sync.onChange(what => {
     if (on("parent")) {
-      if (what === "data" && !(tab === "kids" && !$("kidFormBox").hidden)) setTab(tab); else if (tab === "account") drawSync();
+      if (what === "data" && !(tab === "kids" && !$("kidFormBox").hidden)) setTab(tab); else if (tab === "account") drawSync(); else if (tab === "overview") drawGap();
     } else if (what === "data" && on("welcome") && FAM.pin && FAM.children.length) Screens.openWho();
     else if (what === "data" && on("who") && FAM.login === "tap") Screens.openWho();
   });

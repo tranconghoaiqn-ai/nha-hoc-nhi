@@ -48,8 +48,13 @@
         <button id="joinOther" class="link small" type="button">Dùng email khác</button>
       </div>
       <div id="joinEmpty" class="note-box small" hidden>
-        <p><b>Tài khoản này chưa có hồ sơ các bé trên máy chủ.</b></p>
-        <p>Trên máy đang có các bé (ví dụ điện thoại): mở Nhà Học Nhí, vào Góc phụ huynh → thẻ Tài khoản và đăng nhập cùng email này. Hồ sơ tự gửi lên trong vài giây, rồi bấm Thử lại ở đây.</p>
+        <p><b>Đã đăng nhập <span id="joinEmptyWho"></span>, nhưng máy cũ chưa gửi hồ sơ các bé lên tài khoản này.</b></p>
+        <p>Trên máy đang có các bé (ví dụ máy tính bảng):</p>
+        <ol>
+          <li>Mở Nhà Học Nhí, vào Góc phụ huynh → thẻ <b>Tài khoản</b>.</li>
+          <li>Đăng nhập cùng email này, đánh dấu ô đồng ý chính sách nếu app hỏi.</li>
+          <li>Đợi dòng "Đã đồng bộ lúc…". Hồ sơ tự hiện ở máy này sau vài giây.</li>
+        </ol>
         <div class="row"><button id="joinRetry" class="btn small" type="button">🔄 Thử lại</button><button id="joinFresh" class="link small" type="button">Bắt đầu mới trên máy này</button></div>
       </div>
       <p id="joinFail" class="err small" hidden></p>
@@ -167,6 +172,7 @@
   </div>
   <div id="tab-overview" class="tab on">
     <div class="row"><button id="refreshBtn" class="btn small">⟳ Lấy tiến độ mới từ các game</button><span id="refreshNote" class="small muted"></span></div>
+    <div id="ovGap" class="note-box small" hidden><p id="ovGapText"></p><button id="ovGapGo" class="btn small" type="button">Mở thẻ Tài khoản</button></div>
     <div id="ovKids" class="ov-kids"></div>
     <div id="ovNote" class="card sensei-note" hidden></div>
     <p class="small muted">Phút chơi do Nhà Học Nhí đếm khi trò chơi đang mở trên màn hình. Tiến độ là bản tóm tắt mỗi game gửi về.</p>
@@ -191,6 +197,15 @@
       <div id="syncBox" class="stack" hidden>
         <label class="check"><input id="syncOn" type="checkbox"><span>Đồng bộ hồ sơ các bé giữa các máy (tên, tuổi, trò được chơi, giờ chơi, bài và sao đã đạt trong từng trò). Khuôn mặt không bao giờ rời khỏi máy.</span></label>
         <div class="row"><span id="syncNote" class="small muted"></span><button id="syncNow" class="btn small" type="button">🔄 Đồng bộ ngay</button></div>
+        <div class="row"><button id="pairBtn" class="btn small" type="button">📲 Nối thêm máy</button><span class="small muted">Lấy mã để đăng nhập máy khác, không cần mở thư.</span></div>
+        <div id="pairBox" class="note-box small" hidden>
+          <p>Trên máy mới: mở Nhà Học Nhí → <b>Nhà mình đã dùng ở máy khác</b> → <b>Mã từ máy khác</b>, rồi gõ:</p>
+          <p>Email: <b id="pairMail"></b></p>
+          <p id="pairCode" class="pair-code"></p>
+          <p class="muted">Mã dùng một lần, hết hạn sau khoảng một giờ. Chỉ gõ trên máy của nhà mình.</p>
+          <button id="pairClose" class="btn small" type="button">Xong</button>
+        </div>
+        <p id="pairErr" class="err small" hidden></p>
         <button id="syncWipe" class="btn small danger" type="button">Xoá bản đồng bộ trên máy chủ</button>
       </div>
       <label class="check"><input id="aiOn" type="checkbox"><span>Cho Cú Sensei dùng AI</span></label>

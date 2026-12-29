@@ -12,17 +12,27 @@ nhật ký ai vào app, mã PIN dạng băm) có thể đồng bộ giữa table
 
 Chạy lại lần nữa cũng không sao (đoạn SQL dùng `if not exists` và `create or replace`).
 
-## Bước 2: bật đồng bộ trên máy đang có hồ sơ (thường là tablet của bé)
+## Bước 2: trên máy đang có hồ sơ (thường là tablet của bé)
 
-Góc phụ huynh → **Cài đặt** → thẻ *Cú Sensei và tài khoản gia đình* → đăng nhập → đánh dấu
-**Đồng bộ hồ sơ các bé giữa các máy**. Dòng bên dưới báo "Đã đồng bộ lúc …".
+Góc phụ huynh → **Tài khoản** → đăng nhập, đánh dấu ô đồng ý chính sách nếu app hỏi. Dòng bên dưới báo "Đã đồng bộ lúc …".
 
-## Bước 3: máy thứ hai (điện thoại của ba mẹ)
+## Bước 3: máy thứ hai
 
-Mở Nhà Học Nhí lần đầu → khung **Đã dùng Nhà Học Nhí trên máy khác?** → đăng nhập → **Đăng nhập và lấy hồ sơ**.
+Mở Nhà Học Nhí → **Nhà mình đã dùng ở máy khác**, rồi chọn một cách:
+
+- **Mã từ máy khác** (nhanh nhất): trên máy ở bước 2 bấm **Nối thêm máy**, gõ email và mã hiện ở đó. Cần làm mục "Bật nối máy bằng mã" một lần.
+- **Nhận link qua email**: mở link trong thư bằng chính trình duyệt của máy thứ hai.
+- **Dùng mật khẩu**.
+
 Các bé, mã PIN và cài đặt về máy này. Muốn bé học trên máy này bằng khuôn mặt thì dạy Cú lại (Góc phụ huynh → Các bé).
 
-Máy đã có hồ sơ riêng từ trước: đăng nhập và bật đồng bộ trong Cài đặt như bước 2. Bé trùng tên được gộp làm một.
+## Bật nối máy bằng mã (làm một lần)
+
+1. Mở https://supabase.com/dashboard → dự án của Nhà Học Nhí → **Edge Functions** → **Deploy a new function** → **Via Editor**.
+2. Đặt tên đúng là `noi-may`, xoá mã mẫu, dán toàn bộ nội dung file `supabase/functions/noi-may/index.ts`.
+3. Bấm **Deploy function**. Không cần đặt khoá hay secret nào.
+
+Máy đã có hồ sơ riêng từ trước: đăng nhập và làm như bước 2. Bé trùng tên được gộp làm một.
 
 ## Khi nào đồng bộ
 

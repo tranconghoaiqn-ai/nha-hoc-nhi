@@ -60,6 +60,16 @@ const Account = (() => {
     const r = await sb.auth.verifyOtp({ email: mail(email), token, type: "email" });
     if (r.error) throw new Error(msg(r.error));
   }
+  /* a one-time code for another device of the family, made for the account signed in here (Edge Function noi-may) */
+  async function pairCode() {
+    if (!sb || !user) throw new Error("Cần đăng nhập trước.");
+    if (!navigator.onLine) throw new Error("Không có mạng.");
+    const { data, error } = await sb.functions.invoke("noi-may", { body: {} });
+    const st = error && error.context && error.context.status;
+    if (st === 401) throw new Error("Phiên đăng nhập hết hạn. Đăng xuất rồi đăng nhập lại nhé.");
+    if (error || !data || !data.code) throw new Error("Máy chủ chưa bật nối máy bằng mã. Trên máy mới, chọn \u201cNhận link qua email\u201d với email " + user.email + ".");
+    return data;
+  }
   async function resetPassword(email) {
     if (!sb) throw new Error("Bản này chưa nối tài khoản.");
     const r = await sb.auth.resetPasswordForEmail(mail(email), { redirectTo: here() });
@@ -114,7 +124,7 @@ const Account = (() => {
   const keyInfo = () => call({ action: "key-info" });
   const setKey = (provider, key) => call({ action: "key-set", provider, key });
   const clearKey = () => call({ action: "key-clear" });
-  return { can, fromMail, linkError, client: () => sb, signIn, signOut, sendCode, verifyCode, resetPassword, setPassword,
+  return { can, fromMail, linkError, client: () => sb, signIn, signOut, sendCode, verifyCode, pairCode, resetPassword, setPassword,
     get recovering() { return recovering; }, onRecover: f => { recoverHooks.push(f); if (recovering) setTimeout(f, 0); }, ask, song, sheet, keyInfo, setKey, clearKey, get user() { return user; }, onChange: f => listeners.push(f) };
 })();
 /* Grown-up pages opened inside the hub (Guitar AI Tutor) call Cú through this: a top-level const/let (Account, FAM,

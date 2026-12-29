@@ -230,6 +230,8 @@ const Family = (() => {
     local = repair(clone(local)); remote = remote ? repair(clone(remote)) : null;
     if (!remote) return { fam: local, remap: {} };
     base = base ? repair(clone(base)) : null;
+    /* a cloud record with no child in it (a device signed in before it had any) is not "the family already there" */
+    const blank = !base && !remote.children.length && local.children.length > 0;
     const remap = {};
     /* first time: a child made here with the same name as one in the cloud is that child */
     if (!base) for (const c of local.children) {
@@ -262,7 +264,7 @@ const Family = (() => {
     if (out.children.length > MAX_CHILDREN) out.children.length = MAX_CHILDREN;
     const keep = new Set(out.children.map(c => c.id));
     /* family settings and the PIN; the first time, the family already in the cloud wins */
-    for (const k of SHARED) out[k] = base ? pick3(local[k], remote[k], base[k]) : clone(remote[k] != null ? remote[k] : local[k]);
+    for (const k of SHARED) out[k] = base ? pick3(local[k], remote[k], base[k]) : clone(blank ? (local[k] != null ? local[k] : remote[k]) : remote[k] != null ? remote[k] : local[k]);
     /* grown-ups: names follow the same rule; faces stay here */
     const pids = local.parents.map(p => p.id); for (const p of remote.parents) if (!pids.includes(p.id)) pids.push(p.id);
     out.parents = [];

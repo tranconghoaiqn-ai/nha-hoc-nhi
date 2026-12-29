@@ -103,3 +103,10 @@ test("logs merge once each, newest 100; parents' names travel but their faces do
   assert.deepEqual(m.parents, [{ id: "parent:1", name: "Mẹ", faceAt: 0 }], "Mẹ's face was taught on the phone, not here");
   assert.equal(Family.merge(f, null, base).fam.children.length, 2, "no cloud copy: keep this device's");
 });
+
+test("the first sync against an empty record in the cloud keeps this device's PIN and settings", async () => {
+  const { f } = await synced(); f.login = "tap";
+  const other = Family.newFamily(); await Family.setPin(other, "9999");
+  const m = Family.merge(f, Family.forCloud(other), null).fam;
+  assert.equal(await Family.checkPin(m, "1357"), true); assert.equal(m.login, "tap"); assert.equal(m.children.length, 2);
+});

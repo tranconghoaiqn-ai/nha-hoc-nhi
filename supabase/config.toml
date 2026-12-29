@@ -1,3 +1,6 @@
 # Only the Edge Function settings this repo needs. The function checks the family sign-in itself as well.
 [functions.cu-sensei]
 verify_jwt = true
+
+[functions.noi-may]
+verify_jwt = true

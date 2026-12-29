@@ -74,18 +74,28 @@ const Screens = (() => {
   $("joinFresh").onclick = () => openWelcome("pin");
   /* a new device of a family that already syncs: sign in (a code by email, or the password), then bring the children,
      PIN and settings here. Already signed in (Cờ Nhí on this browser shares the sign-in): one button. */
-  let joinMounted = false, fetched = false;
+  let joinForm = null, fetched = false, waitT = 0;
+  /* the account has no children yet: keep looking while that is on screen, they show up here as soon as the other device sends them */
+  function waitForFamily() {
+    clearInterval(waitT);
+    waitT = setInterval(async () => {
+      if (!on("welcome") || $("welcomeJoin").hidden || $("joinEmpty").hidden || !Account.user) { clearInterval(waitT); return; }
+      if (document.visibilityState !== "visible" || $("joinFetch").disabled) return;
+      try { if (await Sync.join() && on("welcome")) { clearInterval(waitT); toast("Đã lấy hồ sơ " + FAM.children.length + " bé về máy này."); openWho(); } } catch (e) {}
+    }, 8000);
+  }
   function drawJoin() {
     const u = Account.user;
     $("joinSigned").hidden = !u; $("joinAuth").hidden = !!u;
     $("joinWho").textContent = u ? "Đang đăng nhập: " + (u.email || "tài khoản gia đình") + "." : "";
-    if (!u && !joinMounted) { joinMounted = true; AuthUI.mount($("joinAuth"), "join", { done: fetchFamily }); }
+    if (!u) $("joinEmpty").hidden = true;
+    if (!u && !joinForm) joinForm = AuthUI.mount($("joinAuth"), "join", { done: fetchFamily });
   }
   async function fetchFamily() {
     const er = $("joinFail"), b = $("joinFetch"); er.hidden = true; $("joinEmpty").hidden = true; b.disabled = true;
     try {
       if (await Sync.join()) { toast("Đã lấy hồ sơ " + FAM.children.length + " bé về máy này."); openWho(); }
-      else { drawJoin(); $("joinEmpty").hidden = false; }
+      else { drawJoin(); $("joinEmpty").hidden = false; $("joinEmptyWho").textContent = Account.user ? Account.user.email || "" : ""; waitForFamily(); }
     } catch (x) { drawJoin(); er.hidden = false; er.textContent = x.message === "auth" ? "Chưa đăng nhập được, thử lại nhé." : x.message; }
     b.disabled = false;
   }

@@ -154,4 +154,40 @@ test("a device with a PIN and no child still brings the family from the account"
   assert.equal(await page.eval("Family.checkPin(FAM, '8642')"), true, "the family's PIN, not the one left on this device");
 });
 
+test("a second device with the code from the first: signed in, told what is missing while the account is empty, then the children come by themselves", { skip }, async () => {
+  await page.eval(`window.__kept = __cloud.row; __cloud.row = null; __auth.user = null; localStorage.removeItem('nhaHocNhi.v1.base'); FAM = Family.newFamily(); FAM.pin = null; save(); Screens.openWelcome("join"); 1`);
+  await until("!$('joinAuth').hidden");
+  await page.eval("$('joinTabPair').click(); 1");
+  assert.equal(await page.eval("!$('joinPairBox').hidden && $('joinCodeBox').hidden && $('joinPassBox').hidden"), true);
+  await page.eval("window.__vc = Account.verifyCode; Account.verifyCode = async (e, c) => { if (c.replace(/\\D/g, '') !== '246810') throw new Error('Mã không đúng hoặc đã hết hạn. Bấm Gửi lại thư.'); __signIn(); }; 1");
+  await type("joinEmail", "giadinh@example.com"); await type("joinPairCode", "111111"); await page.eval("$('joinPairGo').click(); 1");
+  await until("!$('joinErr').hidden");
+  assert.match(await page.eval("$('joinErr').textContent"), /Nối thêm máy/);
+  await snap("a10-join-pair");
+  await type("joinPairCode", "246810"); await page.eval("$('joinPairGo').click(); 1");
+  await until("!$('joinEmpty').hidden"); await snap("a11-join-empty");
+  assert.match(await page.eval("$('joinEmpty').textContent"), /giadinh@example.com.*máy cũ chưa gửi/s);
+  await page.eval("Sync.setEnabled(true)");
+  assert.equal(await page.eval("__cloud.row"), null, "an empty family is not put in the cloud");
+  await page.eval("__cloud.row = __kept; 1"); await until("on('who') && FAM.children.length > 0", 15000);
+  await page.eval("Account.verifyCode = __vc; 1");
+});
+
+test("the first device: a reminder while its children are not in the account, and a code for another device once they are", { skip }, async () => {
+  await page.eval("__auth.user = null; localStorage.removeItem('nhaHocNhi.sync'); Parent.open(true); Parent.setTab('overview'); 1");
+  assert.equal(await page.eval("Sync.gap() === 'signed-out' && $('ovGap').getClientRects().length > 0"), true); await snap("a12-gap");
+  await page.eval("__auth.user = { id: 'u-family', email: 'giadinh@example.com' }; FAM.terms = null; Parent.setTab('overview'); 1");
+  assert.match(await page.eval("$('ovGapText').textContent"), /chính sách/);
+  await page.eval("$('ovGapGo').click(); 1");
+  assert.equal(await page.eval("$('syncTermsBox').getClientRects().length > 0 && $('syncBox').hidden"), true, "agreeing is right there, also after the sign-in form was used");
+  await page.eval("$('syncTerms').click(); 1"); await until("!$('syncBox').hidden && Sync.gap() === ''");
+  await page.eval("__auth.pairErr = true; Account.pairCode = async () => { if (__auth.pairErr) throw new Error('Máy chủ chưa bật nối máy bằng mã.'); return { code: '135790', email: 'giadinh@example.com' }; }; $('pairBtn').click(); 1");
+  await until("!$('pairErr').hidden"); assert.equal(await page.eval("$('pairBox').hidden"), true);
+  await page.eval("__auth.pairErr = false; $('pairBtn').click(); 1"); await until("!$('pairBox').hidden");
+  assert.equal(await page.eval("$('pairCode').textContent + $('pairMail').textContent"), "135790giadinh@example.com");
+  await snap("a13-pair-code");
+  await page.size(390, 844); await snap("a14-pair-phone"); await page.size(1280, 800);
+  await page.eval("$('pairClose').click(); 1"); assert.equal(await page.eval("$('pairBox').hidden && $('pairCode').textContent === ''"), true);
+});
+
 test("no page errors", { skip }, () => { assert.deepEqual(errors, []); });
