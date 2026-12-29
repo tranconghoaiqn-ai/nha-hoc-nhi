@@ -11,6 +11,19 @@ https://<tài-khoản>.github.io/vuong-quoc-co-nhi/    Cờ Nhí (từ 1.4.2)
 https://<tài-khoản>.github.io/kana-nhi/             Kana Nhí (từ 0.2.1)
 ```
 
+## Bản 0.49.0: Guitar AI Tutor 0.29.0, âm giai và arpeggio có dạy cách chơi
+
+Trước đây các bài âm giai và chạy ngón chỉ liệt kê nốt rồi chấm điểm. Giờ mỗi cấp dạy cách chơi theo lối các giáo trình guitar hay dùng (mỗi ngón một phím, thuộc hình và nốt gốc trước, gảy luân phiên cho âm giai, gảy tiết kiệm cho arpeggio, chậm trước rồi lên tốc độ, nốt hợp âm rơi vào phách mạnh, rồi đem vào bài):
+
+- Lộ trình 8 giai đoạn, cấp nào cũng ghi đang ở giai đoạn mấy: tay quen phím, thế pentatonic đầu, arpeggio hợp âm, arpeggio theo vòng, âm giai 7 nốt, nối các thế, chùm nốt và tốc độ, dùng trong bài.
+- Hình thế tay trên cần đàn, số ngón trong từng chấm, nốt gốc tô đậm. Arpeggio lấy ngón theo thế hợp âm (Am giữ 2-3-1), thế 5 ngăn đặt tay chỗ ít phải với nhất, hai nốt cùng dây không chung ngón.
+- Dưới mỗi nốt có số ngón và chiều gảy ↓↑ (âm giai luân phiên chặt chẽ, arpeggio gảy tiết kiệm).
+- Mục "Cách tập bài này": tập để làm gì, tay trái, tay phải, lỗi hay gặp. Tự thu gọn khi đã qua cấp.
+- Thang tốc độ: xem hình, nghe mẫu, 60%, 80%, đúng tốc độ, vượt tốc độ. Bước nào đạt 85% thì có dấu ✓.
+- Sau mỗi lần chơi, Cú chỉ chỗ lỗi dồn: đổi dây, ngón 4, cú gảy lên hay sai cao độ.
+- Âm giai và arpeggio gom thành nhóm "Solo: âm giai, arpeggio" trong danh sách kỹ năng.
+- Chưa thử trên đàn thật: cách app nghe từng nốt vẫn như cũ.
+
 ## Bản 0.48.4: nối máy thứ hai không cần mở thư
 
 - Thẻ Tài khoản có nút "Nối thêm máy": hiện mã dùng một lần; máy mới gõ email và mã đó ở "Mã từ máy khác". Cần deploy hàm `supabase/functions/noi-may` một lần (xem HUONG-DAN-DONG-BO.md).

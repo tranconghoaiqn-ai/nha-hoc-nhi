@@ -185,11 +185,14 @@ function drawSlots(box, ex, rows) {
   box.textContent = "";
   const toks = ex.melodic ? ex.notes : ex.slots, per = ex.melodic ? 4 * (ex.sub || 1) : ex.meter * ex.sub;
   const pic = !ex.melodic && !ex.read;
+  const mk = typeof TeachUi !== "undefined" ? TeachUi.marks(ex) : null;
   box.classList.toggle("pv-row", pic);
   const worst = {};
   if (rows) for (const r of rows) { const v = !r.hit ? 0 : r.ok ? 2 : 1; worst[r.slot] = Math.min(worst[r.slot] ?? 2, v); }
   toks.forEach((t, i) => {
     const s = el("span", "slot" + (t === "-" ? " rest" : "") + (i % per === 0 ? " bar" : "") + (!ex.melodic && i % ex.sub === 0 ? " beat" : ""), ex.melodic ? t.replace(":", "·") : t);
+    /* 0.29: under each note its left-hand finger and pick stroke */
+    if (mk && mk[i]) { s.classList.add("has-mark"); s.append(el("small", "mk", mk[i])); s.title = "ngón " + mk[i]; }
     if (pic) PatView.face(s, t, i % per, ex.sub);
     if (rows && worst[i] != null) s.classList.add(["miss", "off", "good"][worst[i]]);
     if (rows && rows.some(r => r.slot === i && r.wrongDir)) { s.classList.add("wrongdir"); s.title = (s.title ? s.title + " · " : "") + "nghe như quạt ngược chiều"; }
@@ -242,17 +245,17 @@ function lightSlot(box, ex, plan, t) {
 const Practice = (() => {
   let area = "ballad", level = 1, ex = null, bpm = 0, last = null;
   const ICON = { lock: "🔒", open: "○", pass: "✓", solid: "★" };
-  const areas = () => P.STYLES.map(s => ({ id: s.id, name: s.name })).concat({ id: "scale", name: "Âm giai" }, { id: "run", name: "Chạy ngón" }, { id: "tech", name: "Kỹ thuật" }, { id: "chord", name: "Hợp âm sạch" }, { id: "doc", name: "Đọc tiết tấu" }).concat(DB.prog.kid ? [{ id: "nhi", name: "Người mới" }] : []);
+  const areas = () => P.STYLES.map(s => ({ id: s.id, name: s.name })).concat({ id: "scale", name: "Âm giai và thế tay" }, { id: "run", name: "Arpeggio và chạy ngón" }, { id: "tech", name: "Kỹ thuật" }, { id: "chord", name: "Hợp âm sạch" }, { id: "doc", name: "Đọc tiết tấu" }).concat(DB.prog.kid ? [{ id: "nhi", name: "Người mới" }] : []);
   function drawAreas() {
     const box = $("pAreas"); box.textContent = "";
     const mk = t => { const c = el("div", "chips"); box.append(el("h4", null, t), c); return c; };
-    const styles = mk("Điệu đệm"), skills = mk("Kỹ năng tay");
+    const styles = mk("Điệu đệm"), solo = mk("Solo: âm giai, arpeggio"), skills = mk("Kỹ năng tay");
     $("pPickName").textContent = (areas().find(a => a.id === area) || {}).name || "";
     for (const a of areas()) {
       const L = C.levelsOf(a.id), n = L.filter(m => C.passed(prog(), a.id, m)).length;
       const b = el("button", "chip" + (a.id === area ? " on" : ""), a.name + (n ? " · " + n + "/" + L.length : ""));
       b.onclick = () => { area = a.id; level = firstOpen(a.id); drawAreas(); drawLevels(); pick(level); $("pPick").open = false; };
-      (P.style(a.id) ? styles : skills).append(b);
+      (P.style(a.id) ? styles : a.id === "scale" || a.id === "run" ? solo : skills).append(b);
     }
   }
   const firstOpen = a => C.levelsOf(a).find(m => C.state(prog(), a, m) === "open") || C.levelsOf(a).find(m => C.state(prog(), a, m) !== "lock") || 1;
@@ -284,12 +287,18 @@ const Practice = (() => {
     $("pHow").textContent = area === "doc" ? ex.about + " Gảy (hoặc gõ) đúng mỗi nốt, dấu lặng thì im. Số dưới nốt là cách đếm." : area === "chord" ? "Bấm thế, gảy từng dây từ dây trầm nhất lên, mỗi click một dây. App nghe dây nào rè hoặc tắt." : ex.melodic ? (ex.about ? ex.about + " " : "") + (ex.sub > 1 ? ex.sub + " nốt mỗi click" : "Mỗi click một nốt") + ", dây:ngăn (6·5 = dây 6 ngăn 5). Chấm cả đúng lúc và đúng nốt." + (area === "run" ? " Luyến, vuốt, nhấn dây và câu solo mẫu trên nền đệm có trong Sổ bài: \"Kỹ thuật solo\" và \"Câu solo mẫu La thứ\"." : "") :
       PatView.LEGEND + " " + ex.meter + " phách, mỗi phách " + ex.sub + " ô." + (P.style(area) ? " 🔊 Nghe mẫu đàn trên vòng " + Demo.loopOf(area).join(" – ") + "." : "");
     $("pResult").textContent = ""; $("pComment").textContent = ""; $("pDetail").textContent = "";
-    drawSlots($("pSlots"), ex, null); drawBpm();
+    drawSlots($("pSlots"), ex, null); drawBpm(); drawTeach();
     if (!ex.melodic) $("pSlots").style.setProperty("--cols", ex.meter * ex.sub > 8 ? ex.meter * ex.sub / 2 : ex.meter * ex.sub);
     if (typeof VaryUi !== "undefined") VaryUi.setStyle(P.style(area) ? area : null);
     $("pSeg").querySelector("[data-seg=vary]").hidden = !P.style(area);
     if (!P.style(area) && PSeg.cur === "vary") PSeg.show("level");
     drawDir();
+  }
+  function drawTeach() {
+    if (typeof TeachUi === "undefined") return;
+    TeachUi.draw($("pTeach"), ex, { prog: prog(), key: C.key(area, level), passed: C.passed(prog(), area, level),
+      setBpm: b => { bpm = Math.min(b, C.passed(prog(), area, level) ? Math.round(ex.bpm * 1.6) : ex.bpm); drawBpm(); $("pGo").scrollIntoView({ block: "center", behavior: "smooth" }); },
+      listen: () => $("pListen").click() });
   }
   function drawDir() {
     const on = !!ex && DirCheck.hasStrums(ex) && !DB.prog.kid;
@@ -402,6 +411,7 @@ const Practice = (() => {
     last = res; res.bpm = bpm;
     const counted = bpm >= ex.bpm;
     const r = C.record(prog(), area, level, res, { counted, seconds });
+    if (typeof TeachUi !== "undefined") TeachUi.record(prog(), C.key(area, level), ex, bpm, res);
     save();
     drawSlots($("pSlots"), ex, res.rows); drawRead(res.rows);
     const dirNote = DirCheck.after(ex, arguments[0]);
@@ -410,10 +420,11 @@ const Practice = (() => {
     $("pComment").textContent = "🦉 " + C.comment(res, ex) + (r.firstPass ? " Đã qua cấp! Hôm khác qua lần nữa là vững." : r.solidNow ? " Cấp này đã vững ★." : "") +
       (r.unlocked.length ? " Mở: " + r.unlocked.map(k => { const [a, m] = k.split(":"); return (areas().find(x => x.id === a) || { name: a }).name + " cấp " + m; }).join(", ") + "." : "");
     if (typeof Check !== "undefined") { const h = Check.hint(res); if (h) $("pComment").append(" ", h); }
+    if (typeof GTeach !== "undefined" && /^(scale|run)$/.test(area)) { const h = GTeach.after(ex, res); if (h) $("pComment").append(" ", h); }
     if (!Runner.tap) Drift.after(res);
     if (typeof VaryUi !== "undefined" && plan) VaryUi.detail($("pDetail"), plan, res, ex, P.style(area) ? b => VaryUi.focus(ex, b, bpm) : null);
     offer(res); if ($("pAuto").checked && !res.pass) autoAgain();
-    drawAreas(); drawLevels(); drawBpm(); Today.draw(); Hub.sendSummary(); if (typeof Cu !== "undefined") Cu.draw();
+    drawAreas(); drawLevels(); drawBpm(); drawTeach(); Today.draw(); Hub.sendSummary(); if (typeof Cu !== "undefined") Cu.draw();
   }
   $("pGo").onclick = go;
   $("pListen").onclick = () => { const plan = planCache(); Demo.play(ex, plan); };

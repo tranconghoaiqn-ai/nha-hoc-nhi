@@ -199,11 +199,21 @@ test("0.3.0: clean chords, a song's tab graded, quizzes, chord shapes and colour
   await snap("gt13-clean-chord");
   /* 0.26 Chạy ngón: the area is listed; the Am arpeggio in eighths (2 notes a click) played right passes */
   await page.eval(G("Runner.inject = null; Practice.openLevel('run', 1); 1"));
-  assert.ok(await page.eval(G("[...document.querySelectorAll('#pAreas button, #pAreas .chip, button')].some(b => /Chạy ngón/.test(b.textContent))")));
+  /* 0.29: the level teaches: stage, the shape with fingers, both hands, mistakes, a speed ladder; marks under notes */
+  assert.match(await page.eval(G("document.getElementById('pTeach').textContent")), /Giai đoạn 3\/8: Arpeggio hợp âm.*Tay trái.*gảy tiết kiệm.*Lỗi hay gặp.*Các bước tập/s);
+  assert.ok(await page.eval(G("!document.getElementById('pTeach').hidden && document.querySelectorAll('#pTeach .teach-neck circle.dot').length >= 3 && document.querySelectorAll('#pTeach .teach-neck circle.root').length >= 1")));
+  assert.equal(await page.eval(G("[...document.querySelectorAll('#pSlots .slot .mk')].slice(0, 3).map(x => x.textContent).join('|')")), "0 ↓|3 ↑|2 ↓");
+  await page.eval(G("[...document.querySelectorAll('#pTeach .teach-ladder button')].find(b => /60%/.test(b.textContent)).click(); 1"));
+  assert.equal(await page.eval(G("document.getElementById('pBpm').textContent")), "35");
+  await page.eval(G("document.getElementById('pCard').scrollIntoView(); 1")); await snap("gt60-teach");
+  await page.eval(G("[...document.querySelectorAll('#pTeach .teach-ladder button')].find(b => /Đúng tốc độ/.test(b.textContent)).click(); 1"));
+  assert.ok(await page.eval(G("[...document.querySelectorAll('#pAreas h4')].some(h => /Solo: âm giai, arpeggio/.test(h.textContent))")));
+  assert.ok(await page.eval(G("[...document.querySelectorAll('#pAreas button, #pAreas .chip, button')].some(b => /Arpeggio và chạy ngón/.test(b.textContent))")));
   assert.equal(await page.eval(G("Practice.ex.sub + ':' + Practice.ex.notes.length")), "2:11");
   assert.match(await page.eval(G("document.getElementById('pHow').textContent")), /2 nốt mỗi click/);
   await page.eval(G("Runner.inject = plan => ({ hits: plan.expected.map(e => e.t), readings: plan.expected.flatMap(e => [{ t: e.t + 0.08, midi: e.midi }, { t: e.t + 0.12, midi: e.midi }]) }); document.getElementById('pGo').click(); 1"));
   await until(G("DB.prog.levels['run:1'] && DB.prog.levels['run:1'].best >= 85"));
+  assert.ok(await page.eval(G("DB.prog.ladder['run:1'] >= 1 && /✓ Đúng tốc độ/.test(document.getElementById('pTeach').textContent)")));
   await page.eval(G("Runner.inject = null; 1"));
   /* 0.27: the solo lessons are in the song book, with their tab and câu */
   assert.equal(await page.eval(G("DB.items.filter(i => i.from === 'app' && /^(Kỹ thuật solo|Câu solo mẫu)/.test(i.title) && GTabScore.parse(i.tab, { sub: 2 }).sections.length === 4).length")), 2);

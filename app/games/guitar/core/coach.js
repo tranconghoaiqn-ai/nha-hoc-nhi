@@ -90,11 +90,11 @@ const GCoach = (() => {
     }
     if (area === "run") {
       const r = RU.level(n, prog.runSong); if (!r || !r.notes || !r.notes.length) return null;
-      return { area, n, melodic: true, name: r.name, notes: r.notes, bpm: r.bpm, meter: 4, sub: r.sub, kind: "scale", about: r.about, chords: r.chords };
+      return { area, n, id: r.id, melodic: true, name: r.name, notes: r.notes, bpm: r.bpm, meter: 4, sub: r.sub, kind: "scale", about: r.about, chords: r.chords };
     }
     if (area === "scale") {
       const s = P.SCALES[n - 1]; if (!s) return null;
-      return { area, n, melodic: true, name: s.name, notes: s.notes, bpm: s.bpm, meter: 4, sub: 1, kind: "scale" };
+      return { area, n, id: s.id, melodic: true, name: s.name, notes: s.notes, bpm: s.bpm, meter: 4, sub: 1, kind: "scale" };
     }
     const st = P.style(area), L = P.LEVELS[n - 1]; if (!st || !L) return null;
     const custom = (prog.custom || {})[area] || {};
