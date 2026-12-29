@@ -11,6 +11,26 @@ https://<tài-khoản>.github.io/vuong-quoc-co-nhi/    Cờ Nhí (từ 1.4.2)
 https://<tài-khoản>.github.io/kana-nhi/             Kana Nhí (từ 0.2.1)
 ```
 
+## Bản 0.51.0: Guitar AI Tutor 0.30.0, Cú soạn bớt lặp biến tấu
+
+Đo bằng thước đo của đợt soát theo vai (6 vòng hợp âm × 5 điệu, 1080 ô nhịp), trước và sau:
+
+| Chỉ số | 0.50.0 | 0.51.0 |
+|---|---|---|
+| Ô khác nhau theo tay phải | 45% | 60% |
+| Ô khác nhau tính cả cao độ | 66% | 85% |
+| Phiên khúc 2 khác phiên khúc 1 | 60% (khi trùng hợp âm thì bị bỏ) | 94% |
+| Soạn lại với 20 hạt giống | 1 bản | 20 bản |
+| Mức 1, 2, 3 của thân bài | giống hệt | khác nhau |
+| Luyến dưới barre, thế giãn 5 phím | 9 và 5 chỗ | 0 |
+
+- Lượt hát lại (phiên khúc 2, điệp khúc 2 trùng hợp âm) không còn bị bỏ: được soạn bằng mẫu khác dày hơn trong thư viện của điệu, câu thứ hai phát triển bằng một mẫu nữa. Trang chỉ ghi vài hợp âm đầu cho lượt 2 thì lấy đủ hợp âm của lượt 1. Tên đoạn lặp là "Phiên khúc lần 2".
+- Mẫu 2 ô của điệu không còn bị cắt còn một ô. Mức 1 giữ mẫu gọn, mức 3 (và kiểu Nâng cao) đổi mẫu ở câu phát triển.
+- Nút "🎲 Bản khác" cạnh "Cú soạn bài tập": hạt giống mới đổi cả mẫu, phép biến tấu và thứ tự của chúng; cùng hạt giống thì ra lại đúng bản cũ.
+- Nhãn câu không còn lệch một ô khi đoạn có số ô lẻ (câu bắt đầu giữa dòng thì xuống dòng). Slap (S) thành tiếng chặn, không còn là nốt bass. Không luyến từ dây buông dưới barre, nốt cao không bắt tay giãn quá 4 phím.
+- Câu đơn dẫn: đoạn kết trên hợp âm át (E7 ở La thứ) mà đoạn sau bắt đầu lại thì ô cuối thành câu nốt đơn trên âm giai thứ hòa âm (có G#) dẫn về Am. Điệu bolero chạy trên dây trầm như người đàn bolero hay làm, điệu khác chạy dây giữa. Hạt giống chọn câu. Đoạn sau có chữ lấy đà trước hợp âm đầu (như "1. la la la [Am]") thì câu dẫn dừng sớm, chừa cuối ô cho các chữ đó.
+- Chưa làm: kế hoạch câu 4 ô và kiểu fingerstyle có giai điệu cho thân bài (mục 5, 6 của đợt soát). Chưa nghe trên đàn thật.
+
 ## Bản 0.50.0: soát theo vai ba mẹ và bé
 
 Quyền của ba mẹ:

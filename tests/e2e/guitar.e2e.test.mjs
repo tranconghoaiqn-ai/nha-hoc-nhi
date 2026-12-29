@@ -557,6 +557,10 @@ test("0.14: Cú soạn bài tập: a song with only its title gets its chords fr
   await page.eval(G("[...document.querySelectorAll('#arrKinds .chip')][2].click(); document.getElementById('arrMake').click(); 1"));
   await until(G("/Quạt/.test(document.getElementById('arrInfo').textContent)"));
   assert.equal(await page.eval(G("Songs.cur.tabPrev || ''")), "");
+  /* 0.30: "Bản khác" gives another arrangement of the same song */
+  assert.equal(await page.eval(G("document.getElementById('arrOther').hidden")), false);
+  await page.eval(G("window.__t0 = Songs.cur.tab; document.getElementById('arrOther').click(); 1"));
+  await until(G("Songs.cur.tab !== window.__t0 && Songs.cur.introVar === 1"));
   await page.eval(G("TabPlayer.cursorAt = 18; 1"));
   await snap("gt28-cu-soan-bai");
   /* one câu graded */

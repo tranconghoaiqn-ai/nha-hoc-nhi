@@ -9,12 +9,12 @@ globalThis.GIntro = require(d + "intro.js"); globalThis.GTabScore = require(d + 
 const SH = require(d + "sheet.js"), A = require(d + "arrange.js"), T = globalThis.GTabScore, P = globalThis.GPatterns;
 const PAGE = "Phiên khúc:\n[Am]Hôm nay em [Em]đi qua phố [F]cũ, nắng [G]vàng\n[Am]Gió heo [Dm]may về [E7]trên lối [Am]xưa\nĐiệp khúc:\n[C]Ngày đó [G]ta đã [Am]có nhau [Em]mãi\n[F]Bên nhau [C]trọn [Dm]đời [E]thôi\nPhiên khúc:\n[Am]Lời hai [Em]...\n";
 
-test("0.14: a chord page becomes intro + each section once in câu of 4 bars + ending, one chord a bar", () => {
+test("0.14: a chord page becomes intro + each section in câu of 4 bars + ending, one chord a bar (0.30: a verse sung again is kept)", () => {
   const an = SH.analyse(PAGE);
   const r = A.make(an, { style: P.style("ballad"), kind: "pick", seed: 3 });
   const sc = T.parse(r.text, { sub: r.sub });
-  assert.deepEqual(sc.sections.map(s => s.name), ["Intro", "Phiên khúc 1", "Phiên khúc 2", "Điệp khúc 1", "Điệp khúc 2", "Kết 1", "Kết 2"]);
-  assert.equal(r.bars, 4 + 16 + 3 + 4);
+  assert.deepEqual(sc.sections.map(s => s.name), ["Intro", "Phiên khúc 1", "Phiên khúc 2", "Điệp khúc 1", "Điệp khúc 2", "Phiên khúc lần 2.1", "Phiên khúc lần 2.2", "Kết 1", "Kết 2"]);
+  assert.equal(r.bars, 4 + 16 + 8 + 3 + 4);
   assert.equal(sc.meter, 4);
   /* the body follows the chords: bar 5 is Am (bass on A string), bar 6 Em */
   const barOf = n => Math.floor(n.beat / 4);
@@ -150,4 +150,58 @@ test("0.26: Cú's arrangement changes something in nearly every bar, and no two 
   const plain = A.make(an, { style: P.style("ballad"), kind: "song", len: "lyric", seed: 5, colour: false });
   assert.equal(plain.varied, 0);
   assert.ok(!/biến tấu/.test(plain.text));
+});
+
+test("0.30: Cú's arrangement measured: a part sung again is kept and played otherwise, seeds give other versions, levels differ, câu labels sit on their bar", () => {
+  const line = cs => cs.map(c => "[" + c + "]la la").join(" ");
+  const loop = ["Am", "F", "C", "G"], v = loop.concat(loop), c = ["C", "G", "Am", "F", "C", "G", "Am", "F"];
+  const page = "Phiên khúc 1:\n" + line(v) + "\nĐiệp khúc 1:\n" + line(c) + "\nPhiên khúc 2:\n" + line(v) + "\nĐiệp khúc 2:\n" + line(c) + "\n";
+  const an = SH.analyse(page), mk = o => A.make(an, Object.assign({ style: P.style("ballad"), kind: "song", seed: 5 }, o));
+  const barsOf = r => { const sc = T.parse(r.text, { sub: r.sub }), per = sc.meter * sc.sub, out = {};
+    for (const s of sc.sections) { const end = (sc.sections[sc.sections.indexOf(s) + 1] || { col: Infinity }).col; out[s.name] = [];
+      for (let b = s.col; b < end && b < s.col + 64; b += per) out[s.name].push(sc.notes.filter(n => n.col >= b && n.col < b + per).map(n => (n.col - b) + ":" + n.string + ":" + (n.dead ? "x" : n.fret)).sort().join(" ")); }
+    return out; };
+  const r = mk({}), B = barsOf(r);
+  /* the second verse and chorus are there (they used to be left out) and differ from the first in most bars */
+  for (const [a, b] of [["Phiên khúc 1.1", "Phiên khúc 2.1"], ["Điệp khúc 1.1", "Điệp khúc 2.1"]]) {
+    assert.ok(B[a] && B[b], a + " / " + b);
+    const n = Math.min(B[a].length, B[b].length), d = B[a].slice(0, n).filter((x, i) => x !== B[b][i]).length;
+    assert.ok(d / n >= 0.6, b + " differs in " + d + "/" + n);
+  }
+  /* the same seed gives the same arrangement; 20 seeds give at least 15 */
+  assert.equal(mk({}).text, r.text);
+  const seen = new Set(); for (let s = 1; s <= 20; s++) seen.add(mk({ seed: s }).text.split("[Phiên khúc 1.1]")[1]);
+  assert.ok(seen.size >= 15, "versions: " + seen.size);
+  /* level 1 keeps the hand's pattern plain, level 3 develops it */
+  assert.notEqual(mk({ level: 1 }).text.split("[Phiên khúc 1.1]")[1], mk({ level: 3 }).text.split("[Phiên khúc 1.1]")[1]);
+  /* a verse of 5 bars: the chorus label stands on bar 10 (4 intro + 5) */
+  const odd = A.make(SH.analyse("Phiên khúc:\n[Am]la [F]la [C]la [G]la [Am]la\nĐiệp khúc:\n[F]la [G]la [C]la [Am]la\n"), { style: P.style("ballad"), kind: "song", seed: 5 });
+  const so = T.parse(odd.text, { sub: odd.sub });
+  assert.equal(so.sections.find(s => s.name === "Điệp khúc").beat / so.meter + 1, 10);
+  /* a slap is a muted hit, not a bass note */
+  assert.ok(A.bar(P.parse("S - - - - - - -"), "Am")[0].every(n => n.dead));
+});
+
+test("0.30: a verse ending on E7 in A minor before the next part: the last bar is a single-note run (G#) back into Am", () => {
+  const an = SH.analyse("Phiên khúc 1:\n[Am]la [Dm]la [G]la [C]la [F]la [Dm]la [E7]la [E7]la\nPhiên khúc 2:\n[Am]la [Dm]la [G]la [C]la [F]la [Dm]la [E7]la [Am]la\n");
+  for (const seed of [1, 2, 3, 4]) {
+    const r = A.make(an, { style: P.style("bolero"), kind: "song", seed }), sc = T.parse(r.text, { sub: r.sub });
+    const v2 = sc.sections.find(s => s.name === "Phiên khúc 2.1"), b = v2.beat / sc.meter - 1;
+    const bar = sc.notes.filter(n => n.beat >= b * sc.meter + 1 && n.beat < (b + 1) * sc.meter);
+    const cols = [...new Set(bar.map(n => n.beat))];
+    assert.ok(cols.length >= 5 && cols.every(c => bar.filter(n => n.beat === c).length === 1), "single notes, seed " + seed);
+    assert.ok(bar.some(n => n.midi % 12 === 8), "G# of harmonic minor, seed " + seed);
+    assert.equal(T.chordAt(sc, v2.beat).cur.name, "Am");
+  }
+});
+
+test("0.30: words sung before the next verse's first chord (lấy đà) get the end of the lead-in bar", () => {
+  const t = SH.clean("1. la la la [Am] la la [G] la la\nla [F] la la [E7] la\n\n2. la la la [Am] la la [G] la la\nla [F] la la [E7] la [Am] la\n").text;
+  const an = SH.analyse(t);
+  assert.equal(an.sections[1].pick, 3);
+  const r = A.make(an, { style: P.style("bolero"), kind: "song", seed: 2 }), sc = T.parse(r.text, { sub: r.sub });
+  const v2 = sc.sections.find(s => /^Phiên khúc 2/.test(s.name)), b = v2.beat / sc.meter - 1;
+  assert.match(sc.sections.find(s => s.beat <= b * sc.meter && s.beat > (b - 4) * sc.meter).note, /đơn dẫn.*3 chữ lấy đà/);
+  /* the last beat and a half are left for the three words */
+  assert.equal(sc.notes.filter(n => n.beat >= (b + 1) * sc.meter - 1.5 && n.beat < (b + 1) * sc.meter).length, 0);
 });

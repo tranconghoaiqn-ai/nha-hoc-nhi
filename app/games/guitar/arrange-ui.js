@@ -9,6 +9,7 @@ const ArrangeUi = (() => {
   const cur = () => Songs.cur;
   function draw() {
     const i = cur(), kb = $("arrKinds"); kb.textContent = "";
+    $("arrOther").hidden = !(i && i.tabArr);
     if (i) $("arrLen").value = i.chordLen || "lyric";
     GArrange.KINDS.forEach(k => { const b = el("button", "chip" + (k.id === kind ? " on" : ""), k.name); b.onclick = () => { kind = k.id; DB.set.arrKind = kind; save(); draw(); }; kb.append(b); });
     $("arrInfo").textContent = i && i.tabArr && (i.tab || "").length === i.tabArr.n ? "Tab đang là bài tập Cú soạn: " + i.tabArr.style + ", " + (GArrange.KINDS.find(k => k.id === i.tabArr.kind) || {}).name + ", " + i.tabArr.bars + " ô nhịp, " + i.tabArr.sections + " câu." : "";
@@ -62,6 +63,9 @@ const ArrangeUi = (() => {
     return res;
   }
   $("arrMake").onclick = make;
+  /* 0.30: another arrangement of the same song (another seed: other patterns, other changes, another intro); the
+     same seed always gives back the same one */
+  $("arrOther").onclick = async () => { const i = cur(); if (!i) return; i.introVar = (i.introVar || 0) + 1; save(); const r = await make(); if (r) toast("Bản số " + (i.introVar + 1) + " của bài. Bấm tiếp để nghe bản khác."); };
   $("arrLen").onchange = e => { const i = cur(); if (!i) return; i.chordLen = e.target.value; save(); };
   /* the learner edits the tab by hand: it is no longer Cú's */
   $("sTab").addEventListener("input", () => { const i = cur(); if (i && i.tabArr) { delete i.tabArr; save(); draw(); } });

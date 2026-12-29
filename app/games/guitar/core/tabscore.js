@@ -202,9 +202,14 @@ const GTabScore = (() => {
     out.push("");
     const lineCols = per * 2; /* two bars per line */
     const rests = cols.some(c => !c.length), mark = k => k % sub === 0 ? String(k / sub + 1) : k % sub === sub / 2 ? "&" : ".";
-    for (let start = 0; start < cols.length; start += lineCols) {
-      const part = cols.slice(start, start + lineCols);
-      sections.filter(s => s.col >= start && s.col < start + lineCols).forEach(s => out.push("[" + s.name + "]" + (s.note ? " " + s.note : "")));
+    /* two bars per line, but a câu that starts in the middle of a line starts a new line, so its label sits on its
+       first bar (0.30: a part of an odd number of bars put the next label one bar early) */
+    for (let start = 0, end; start < cols.length; start = end) {
+      end = Math.min(cols.length, start + lineCols);
+      const cut = sections.map(s => s.col).filter(c => c > start && c < end).sort((a, b) => a - b)[0];
+      if (cut != null) end = cut;
+      const part = cols.slice(start, end);
+      sections.filter(s => s.col >= start && s.col < end).forEach(s => out.push("[" + s.name + "]" + (s.note ? " " + s.note : "")));
       const widths = part.map(c => Math.max(1, ...c.map(n => cell(n).length)) + 1);
       const rows = [1, 2, 3, 4, 5, 6].map(s => "eBGDAE"[s - 1] + "|");
       let chordLine = "  ", countLine = "  ";

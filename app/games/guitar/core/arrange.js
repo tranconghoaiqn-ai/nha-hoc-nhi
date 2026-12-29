@@ -58,12 +58,14 @@ const GArrange = (() => {
     const got = out.slice(-k).map(m => bassAt(m, v.low)); return got.every(Boolean) ? got : [];
   }
   /* a hammer-on from a scale step below one of the treble notes the hand already picks */
-  function hammer(b, key, r) {
-    const sc = key ? I.scale(key) : null, can = [];
+  const minFret = v => { const f = Object.values(v.frets).filter(x => x > 0); return f.length ? Math.min(...f) : 0; };
+  function hammer(b, key, r, v) {
+    const sc = key ? I.scale(key) : null, can = [], bar0 = v && Object.values(v.frets).every(f => f == null || f > 0) ? minFret(v) : 0;
     for (let j = 2; j < b.length; j++) {
       const x = b[j], y = b[j - 1];
       if (x.length !== 1 || y.length > 1 || x[0].dead || x[0].string > 4 || x[0].string < 2 || x[0].fret < 2) continue;
-      const f0 = [x[0].fret - 2, x[0].fret - 1].find(f => f >= 0 && (!sc || sc.includes(M.mod(OPEN[x[0].string] + f))));
+      /* under a barre the hammer starts on the barre, never below it (the first finger holds it) */
+      const f0 = [x[0].fret - 2, x[0].fret - 1].find(f => f >= bar0 && (!sc || sc.includes(M.mod(OPEN[x[0].string] + f))));
       if (f0 != null) can.push({ j, s: x[0].string, f0, f: x[0].fret });
     }
     if (!can.length) return false;
@@ -71,10 +73,47 @@ const GArrange = (() => {
     b[c.j - 1] = [{ string: c.s, fret: c.f0 }]; b[c.j] = [{ string: c.s, fret: c.f, tech: "h" }];
     return true;
   }
+  /* ---------- 0.30: the "đơn dẫn", a single-note run on the dominant that leads back into the home chord ----------
+     A part that ends on the dominant (E7 in A minor) before the next part starts again: the last bar of it keeps the
+     chord on beat 1 and runs single notes on the scale (harmonic minor in a minor key: G#) to the leading tone or the
+     2nd, so the next part's first chord lands on its root. Lines in scale steps, 1 = the key's root, low register for
+     bolero (the bass strings, as bolero players do), else the middle strings. The seed picks the line. */
+  const LEADS = [
+    [5, 4, 3, 2, 1, 7, 1, 7], [3, 2, 1, 7, 6, 5, 6, 7], [5, 6, 7, 1, 2, 1, 7, 2], [1, 7, 6, 5, 4, 3, 2, 7],
+    [5, 3, 4, 2, 3, 1, 2, 7], [2, 3, 4, 5, 4, 3, 2, 7]
+  ];
+  function leadIn(v, key, per, sub, lowReg, r, pick = 0) {
+    if (!key) return null;
+    const steps = key.minor ? [0, 2, 3, 5, 7, 8, 11] : [0, 2, 4, 5, 7, 9, 11];
+    const line = LEADS[Math.floor(r() * LEADS.length)];
+    /* the notes fill the bar after beat 1 (beat 1 = bass and chord), one per step of a half beat */
+    /* words sung before the next part's first chord (lấy đà) get the end of the bar: the run stops before them */
+    const step = Math.max(1, sub / 2), room = Math.min(Math.floor(per / 2 / step), pick), slots = Math.floor((per - sub) / step) - room;
+    if (slots < 2) return null;
+    const use = line.slice(line.length - slots);
+    const base = (lowReg ? 40 : 52) + ((key.root - (lowReg ? 40 : 52)) % 12 + 12) % 12; /* the key's root in the register */
+    const midis = use.map(d => base + steps[(d - 1 + 7) % 7] + (d <= 0 ? -12 : 0));
+    /* keep the line in one octave around the start: the leading tone sits under the root */
+    for (let i = 0; i < midis.length; i++) if (use[i] === 7) midis[i] -= 12;
+    const lift = Math.min(...midis) < (lowReg ? 40 : 50) ? 12 : 0;
+    const strings = lowReg ? [6, 5, 4, 3] : [4, 3, 2, 1], out = [];
+    for (const m of midis.map(x => x + lift)) {
+      let best = null;
+      for (const st of strings) { const f = m - OPEN[st]; if (f >= 0 && f <= 4 && (!best || f < best.fret)) best = { string: st, fret: f }; }
+      if (!best) return null;
+      out.push(best);
+    }
+    const b = Array.from({ length: per }, () => []);
+    b[0] = [{ string: v.low, fret: v.frets[v.low] }].concat([3, 2, 1].filter(st => v.frets[st] != null).map(st => ({ string: st, fret: v.frets[st] })));
+    out.forEach((n, i) => { b[sub + i * step] = [n]; });
+    return b;
+  }
   /* a chord tone on string 1 or 2 above the bass on beat 1, the nearest to the one before (a line that moves) */
   function topNote(b, v, prev) {
     const pcs = v.t.pcs, can = [];
-    for (const s of [1, 2]) for (let f = 0; f <= 5; f++) if (pcs.includes(M.mod(OPEN[s] + f))) can.push({ string: s, fret: f, m: OPEN[s] + f });
+    const lo = minFret(v), hiF = Math.max(0, ...Object.values(v.frets).filter(x => x != null));
+    /* a fretted top note stays within 4 frets of the shape the hand holds */
+    for (const s of [1, 2]) for (let f = 0; f <= 5; f++) if (pcs.includes(M.mod(OPEN[s] + f)) && (f === 0 || !lo || (Math.abs(f - lo) <= 3 && Math.abs(hiF - f) <= 3))) can.push({ string: s, fret: f, m: OPEN[s] + f });
     if (!can.length) return prev;
     can.sort((a, c) => Math.abs(a.m - (prev || 67)) - Math.abs(c.m - (prev || 67)) || c.m - a.m);
     const t = can.find(c => c.m !== prev) || can[0];
@@ -90,7 +129,9 @@ const GArrange = (() => {
     return slots.map(t => {
       const u = t.toUpperCase();
       if (u === "-") return [];
-      if (u === "B" || u === "P" || u === "S") return [note(v.low)];
+      /* P = palm-muted bass; S = slap, the treble strings hit dead */
+      if (u === "B" || u === "P") return [note(v.low)];
+      if (u === "S") return strings.filter(s => s <= 4).map(s => ({ string: s, fret: 0, dead: true }));
       if (u === "X") return strings.map(note);
       if (u === "L") return strings.filter(s => s <= 3).map(note);
       if (u === "Đ" || u === "D") return strings.filter(s => s <= 4).map(s => ({ string: s, fret: 0, dead: true }));
@@ -148,24 +189,45 @@ const GArrange = (() => {
     const introCols = cols.length, introChords = chords.length;
     const played = [], bars0 = [];
     let choruses = 0;
-    for (const s of an.sections) {
+    /* 0.30: the hand's patterns. Each kind of part has the style's own pattern (all its bars, a 2-bar pattern is no
+       longer cut to one) and, from the style's library, others of the same hand (picked or strummed). A part sung
+       again takes a fuller one, and at level 3 the second câu of a part develops with another; the seed picks which. */
+    const rp = rnd(seed * 104729 + 7);
+    const bodyLevel = kind === "adv" ? Math.max(3, level) : level;
+    const barsOfPat = t => { const a = P.parse(t), out = []; for (let i = 0; i < Math.max(1, Math.ceil(a.length / per)); i++) { const b = a.slice(i * per, (i + 1) * per); while (b.length < per) b.push("-"); out.push(b); } return out; };
+    const strummy = a => a.some(t => /^[XLĐD]/i.test(t));
+    const base0 = { pick: barsOfPat(verse || st.pick), strum: barsOfPat(chorus || st.strum), adv: barsOfPat(st.adv || st.strum) };
+    const fill0 = a => a.flat().filter(t => t !== "-").length / a.length;
+    const Vy = typeof GVary !== "undefined" ? GVary : (typeof require !== "undefined" ? (() => { try { return require("./vary.js"); } catch (e) { return null; } })() : null);
+    const family = mode => (Vy ? Vy.lib(st.id) : []).map(v => barsOfPat(v.text)).filter(b => strummy(b.flat()) === strummy(base0[mode].flat()) && !Object.values(base0).some(x => x.flat().join(" ") === b.flat().join(" ")));
+    const choose = (list, pred) => { const c = list.filter(pred); const from = c.length ? c : list; return from.length ? from[Math.floor(rp() * from.length)] : null; };
+    for (const s0 of an.sections) {
+      let s = s0;
       const base = s.name.replace(/\s*\d+$/, "");
-      /* a verse written again with only its first chords (as pages do) is the same verse */
-      if (base !== "Bài" && played.some(p => p.base === base && (p.chords + " ").startsWith(s.chords.join(" ") + " "))) continue;
       if (base === "Intro" && sections.length) continue; /* the page's intro was played as Cú's intro above */
+      /* a part sung again is kept (0.30) and played fuller; written again with only its first chords (as pages do), it
+         takes the chords of its first time */
+      const first = base !== "Bài" ? played.find(p => p.base === base && (p.chords + " ").startsWith(s.chords.join(" ") + " ")) : null;
+      if (first && first.s.chords.length > s.chords.length) s = Object.assign({}, first.s, { name: s.name });
       const rep = played.filter(p => p.base === base).length;
-      played.push({ base, chords: s.chords.join(" ") });
+      /* the same name sung again is told apart: "Phiên khúc lần 2" */
+      if (rep && played.some(p => p.s.name === s.name)) s = Object.assign({}, s, { name: s.name + " lần " + (rep + 1) });
+      played.push({ base, chords: s.chords.join(" "), s });
       const lens = len === "lyric" ? S.barsOf(s) : s.chords.map(() => +len || 1);
       const list = s.chords.slice(0, 32).flatMap((c, i) => Array(lens[i]).fill(sh(c))).slice(0, 48);
       const mode = kind !== "song" ? kind : CHORUS.test(base) ? (choruses++ && st.adv ? "adv" : "strum") : "pick";
+      const fam = bodyLevel >= 2 ? family(mode) : [];
+      const hasHit = b => b.flat().some(t => /^[ĐD]/i.test(t));
+      const own = rep > 0 && fam.length ? choose(fam, b => fill0(b) > fill0(base0[mode]) && (mode !== "adv" || hasHit(b))) : base0[mode];
+      const grow = (bodyLevel >= 3 || rep > 0) && fam.length ? choose(fam, b => b !== own) : own;
+      let bi = 0;
       for (let q = 0; q < list.length; q += 4) {
-        const part = list.slice(q, q + 4);
+        const part = list.slice(q, q + 4), patq = (q / 4) % 2 ? grow : own;
         const name = base === "Bài" ? "Câu " + (sections.length + 1) : s.name + (list.length > 4 ? (/\d$/.test(s.name) ? "." : " ") + (q / 4 + 1) : "");
-        part.forEach((c, k) => bars0.push({ c, mode, pos: k, end: k === part.length - 1, rep, sec: k ? null : { name, note: part.filter((x, i) => !i || x !== part[i - 1]).join(" – ") } }));
+        part.forEach((c, k) => bars0.push({ c, mode, pos: k, end: k === part.length - 1, rep, slots: patq[bi++ % patq.length], pick: q === 0 && k === 0 ? s.pick || 0 : 0, sec: k ? null : { name, note: part.filter((x, i) => !i || x !== part[i - 1]).join(" – ") } }));
       }
     }
-    const pat = { pick: P.parse(verse || st.pick), strum: P.parse(chorus || st.strum), adv: P.parse(st.adv || st.strum) };
-    for (const k in pat) { pat[k] = pat[k].slice(0, per); while (pat[k].length < per) pat[k].push("-"); }
+    const pat = { pick: base0.pick[0], strum: base0.strum[0], adv: base0.adv[0] };
     let bars = 0, varied = 0, top = null;
     const r = rnd(seed * 7919 + 1);
     const secOf = col => { for (let i = sections.length - 1; i >= 0; i--) if (sections[i].col <= col) return sections[i].did ? sections[i] : null; return null; };
@@ -179,16 +241,19 @@ const GArrange = (() => {
       /* each change says whether it could be made; the first that can is made */
       const OPS = {
         alt: () => { const a = altBass(v); if (!a || !b[half]) return false; b[half] = [a].concat(b[half].filter(n => n.string <= 3)); return "bass đổi sang nốt 5"; },
-        ham: () => hammer(b, key, r) && "luyến (h)",
+        ham: () => hammer(b, key, r, v) && "luyến (h)",
         top: () => { top = topNote(b, v, top); return "nốt cao trên bass"; },
         bassFirst: () => { if (!strum(b[0]) || !b[1] || b[1].length) return false; b[1] = b[0].filter(n => n.string !== v.low); b[0] = [bassN()]; return "bass rồi quạt"; },
         mute: () => { const j = b.findIndex((c, i) => i >= half && c.length >= 2 && c.every(n => n.string <= 3 && !n.dead)); if (j < 0) return false; b[j] = [4, 3, 2, 1].map(s => ({ string: s, fret: 0, dead: true })); return "chặn"; },
         open: () => { const j = b.findIndex((c, i) => i >= half && c.length && c.every(n => n.dead)); if (j < 0) return false; b[j] = b.find(strum) ? b.find(strum).filter(n => n.string !== v.low).map(n => Object.assign({}, n)) : b[j]; return "phách chặn mở thành quạt"; },
         altHalf: () => { const a = altBass(v); if (!a || !b[half] || b[half].some(n => n.string > 3 && !n.dead)) return false; b[half] = [a].concat(b[half].filter(n => n.string <= 3 && !n.dead)); return "bass nốt 5 ở giữa ô"; }
       };
-      const tryOps = list => { for (const k of list) { const d = OPS[k](); if (d) { did.push(d); return true; } } return false; };
+      /* the seed reorders the changes a bar may take, so another seed gives another arrangement (0.30) */
+      const mix = list => { const a = list.slice(); for (let i = a.length - 1; i > 0; i--) if (r() < 0.5) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+      const tryOps = list => { for (const k of mix(list)) { const d = OPS[k](); if (d) { did.push(d); return true; } } return false; };
       const fill = () => { const w = walk(v, nv, key, step); if (!w.length) return false; w.forEach((n, i) => { b[per - w.length + i] = [n]; }); did.push("bass dẫn sang " + nx.c); return true; };
-      if (x.mode === "pick") {
+      if (bodyLevel <= 1) { if (x.end && nv) fill(); }
+      else if (x.mode === "pick") {
         if (x.rep > 0 && (x.pos === 0 || x.pos === 2)) tryOps(["top"]);
         const order = [null, ["alt", "ham", "top"], ["ham", "alt", "top"], ["alt", "ham", "top"]][x.pos] || (again ? ["ham", "alt"] : null);
         if (order) tryOps(order); else if (again) tryOps(["ham", "alt"]);
@@ -199,6 +264,11 @@ const GArrange = (() => {
         if (order) tryOps(order); else if (again) tryOps(["altHalf", "bassFirst", "mute", "open"]);
         if (x.end && nv && !fill() && x.pos === 3) { for (let j = per - step; j < per; j++) b[j] = []; did.push("ngắt cho ngân"); }
       }
+      /* still the same as the bar before on the same chord: any change that can be made, else a top note */
+      const key0 = a => JSON.stringify(a.map(c => c.map(n => [n.string, n.fret, n.tech || "", !!n.dead])));
+      if (again && bodyLevel > 1 && key0(b) === key0(cols.slice(col - per, col))) {
+        if (!tryOps(["altHalf", "alt", "bassFirst", "mute", "open", "ham"]) || key0(b) === key0(cols.slice(col - per, col))) { top = topNote(b, v, top); did.push("nốt cao trên bass"); }
+      }
       for (let j = 0; j < per; j++) cols[col + j] = b[j];
       return did;
     }
@@ -207,13 +277,19 @@ const GArrange = (() => {
       if (x.sec) sections.push(Object.assign({ col: cols.length, did: [] }, x.sec));
       const into = kind === "song" && nx && nx.sec && x.mode === "pick" && nx.mode !== "pick";
       const back = kind === "song" && nx && nx.sec && x.mode !== "pick" && nx.mode === "pick";
-      let slots = pat[x.mode] || slots0;
+      let slots = x.slots || pat[x.mode] || slots0;
       if (into) slots = pat.pick.slice(0, per / 2).concat(pat[nx.mode].slice(0, per / 2)); /* the strum starts on beat 3 */
       if (back) { slots = ["X"].concat(Array(per - 1).fill("-")); slots[per / 2] = "Đ"; }
       const col = cols.length;
       if (addBar(x.c, slots)) {
         bars++;
         if (colour && !into && !back) { const did = colourBar(col, x, nx, bars0[b - 1]); if (did.length) { varied++; if (secOf(col)) secOf(col).did.push("ô " + (x.pos + 1) + " " + did.join(", ")); } }
+        /* the part ends on the dominant and the next part starts: a "đơn dẫn" leads back home */
+        const dom = key && M.parse(x.c), v = dom && I.voicing(x.c);
+        if (colour && dom && v && v.low && nx && nx.sec && !into && !back && M.mod(dom.root - key.root) === 7 && !/m(?!aj)/.test(dom.q)) {
+          const L = leadIn(v, key, per, sub, st.id === "bolero", r, nx.pick || 0);
+          if (L) { for (let j = 0; j < per; j++) cols[col + j] = L[j]; const last = sections[sections.length - 1]; if (last) last.note += " · ô cuối: câu đơn dẫn trên " + x.c + " (âm giai " + (key.minor ? "thứ hòa âm" : "trưởng") + ")" + (nx.pick ? ", chừa chỗ cho " + nx.pick + " chữ lấy đà" : "") + " về " + nx.c; }
+        }
         /* the joining bar ends on a bass walk into the next chord */
         if (into || back) {
           const a = approach(nx.c, key), v = I.voicing(x.c);

@@ -125,6 +125,8 @@ const GSheet = (() => {
       for (const sg of segs) {
         if (sg.chord) { cur.chords.push(sg.chord); cur.syl.push(words(sg.text)); cur.ends.push(false); }
         else if (cur.syl.length) cur.syl[cur.syl.length - 1] += words(sg.text);
+        /* 0.30: words sung before the part's first chord (a pickup, "lấy đà"): the bar before leaves room for them */
+        else if (!cur.chords.length && words(sg.text.replace(/^\s*\d+[.)]\s*/, ""))) cur.pick = (cur.pick || 0) + words(sg.text.replace(/^\s*\d+[.)]\s*/, ""));
       }
       if (cur.ends.length && words(line.replace(/\[[^\]]*\]/g, ""))) cur.ends[cur.ends.length - 1] = true;
     }
@@ -190,7 +192,7 @@ const GSheet = (() => {
       x.n++; pairs.set(k, x);
     }
     const changes = [...pairs.values()].sort((x, y) => y.hard - x.hard || y.n - x.n).slice(0, 3);
-    const secs = sections(text).map(s => ({ name: s.name, chords: s.chords, syl: s.syl, ends: s.ends, lines: s.lines, loop: squeeze(s.chords).slice(0, 8) }));
+    const secs = sections(text).map(s => ({ name: s.name, chords: s.chords, syl: s.syl, ends: s.ends, lines: s.lines, pick: s.pick || 0, loop: squeeze(s.chords).slice(0, 8) }));
     const style = info.style ? { name: info.style, why: "trang bài ghi điệu " + info.style, from: "page", sure: true } : styleGuess(chords, key);
     const st = style && P.byName(style.name);
     /* a tempo only from the page, or the usual tempo of a style the page names: never from a hint */
