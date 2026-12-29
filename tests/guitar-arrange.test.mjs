@@ -126,3 +126,28 @@ test("0.25.2: the tab player's chord box shows the shape the tab plays (small F,
   assert.equal(s(G.mergeShape(G.shape("Bm"), [null, null, 4, 4, 3, 2])), "xx4432");
   assert.equal(s(G.mergeShape(G.shape("G"), null)), "320003");
 });
+
+/* 0.26: Hoai's ear on the arrangement: the same picking pattern in every bar is not an arrangement. Each câu now
+   changes bar by bar (fifth in the bass, a hammer-on, the bass walking into the next chord, bass then strum, a muted
+   hit) and says so in its note; the first bar of a part still plays the pattern as written */
+test("0.26: Cú's arrangement changes something in nearly every bar, and no two bars in a row on one chord are alike", () => {
+  const an = SH.analyse(SH.clean(VN).text);
+  for (const id of ["ballad", "slowrock", "bolero"]) {
+    const st = P.style(id), r = A.make(an, { style: st, kind: "song", len: "lyric", seed: 5 });
+    const sc = T.parse(r.text, { sub: r.sub }), per = sc.meter * sc.sub;
+    const body = sc.sections.filter(s => /^(Phiên|Điệp)/.test(s.name));
+    const from = body[0].col, to = sc.sections.find(s => /^Kết/.test(s.name)).col;
+    const barText = b => JSON.stringify(sc.notes.filter(n => n.col >= b * per && n.col < (b + 1) * per).map(n => [n.col - b * per, n.string, n.fret, n.tech || "", !!n.dead]));
+    const bars = (to - from) / per;
+    assert.ok(r.varied >= bars * 0.6, id + ": " + r.varied + " of " + bars + " bars changed");
+    let same = 0;
+    for (let b = from / per + 1; b < to / per; b++) if (T.chordAt(sc, b * sc.meter).cur.name === T.chordAt(sc, (b - 1) * sc.meter).cur.name && barText(b) === barText(b - 1)) same++;
+    assert.equal(same, 0, id);
+    assert.ok(body.some(s => /biến tấu: .*bass dẫn sang/.test(s.note)), id + " walks the bass into the next chord");
+    assert.ok(sc.notes.some(n => n.tech === "h" && n.col >= from && n.col < to), id + " has a hammer-on");
+  }
+  /* the old way is still there: colour: false gives the pattern unchanged */
+  const plain = A.make(an, { style: P.style("ballad"), kind: "song", len: "lyric", seed: 5, colour: false });
+  assert.equal(plain.varied, 0);
+  assert.ok(!/biến tấu/.test(plain.text));
+});

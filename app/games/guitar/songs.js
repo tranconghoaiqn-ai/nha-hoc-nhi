@@ -115,6 +115,7 @@ const Songs = (() => {
   /* ---------- one item ---------- */
   function open(id) {
     cur = find(id); if (!cur) return;
+    if (DB.set.lastSong !== cur.id) { DB.set.lastSong = cur.id; save(); }
     $("songList").hidden = true; $("songView").hidden = false; window.scrollTo(0, 0);
     $("sTitle").value = cur.title; $("sKind").value = cur.kind; $("sStatus").value = cur.status; $("sNotes").value = cur.notes; $("sSheet").value = cur.sheet; $("sBpm").value = cur.bpm || "";
     $("sSheet").hidden = !!cur.sheet; $("editSheet").textContent = cur.sheet ? "✎ Sửa" : "✓ Xong";

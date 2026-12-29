@@ -11,6 +11,12 @@ https://<tài-khoản>.github.io/vuong-quoc-co-nhi/    Cờ Nhí (từ 1.4.2)
 https://<tài-khoản>.github.io/kana-nhi/             Kana Nhí (từ 0.2.1)
 ```
 
+## Bản 0.46.0: Guitar AI Tutor 0.26.0, bài Cú soạn không còn lặp một kiểu
+
+- Cú soạn bài tập: trong mỗi câu 4 ô, gần như ô nào cũng đổi một chút mà tay vẫn giữ điệu: ô 2 đổi bass sang nốt 5, ô 3 có nốt luyến (h), ô cuối câu đi bass dẫn sang hợp âm sau. Phần quạt có bass rồi quạt, chặn, mở phách chặn, ngắt cho ngân. Đoạn lặp lại có thêm nốt cao trên bass. Ô đầu của mỗi đoạn vẫn đánh đúng điệu gốc để dễ bắt nhịp.
+- Ghi chú của từng đoạn nói rõ ô nào đổi gì.
+- Mở công cụ Hợp âm sau khi mở một bài trong Sổ bài: app tự chọn giọng của bài (thế bấm sau khi đổi tông và capo) và viền cam các hợp âm có trong bài. Tự chọn giọng khác vẫn được; nút "Về giọng của bài" đưa về lại.
+
 ## Bản 0.45.0: học tiếp trên máy nào cũng được
 
 - Tiến độ trong từng trò (bài, sao, từ, chữ, kỷ lục) đi theo bé sang máy khác cùng đồng bộ hồ sơ; có trong tệp sao lưu.

@@ -99,6 +99,7 @@ textarea { width: 100%; resize: vertical; }
 /* chords */
 .kchart, .kcapo { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
 .kc, .kk { border: 2px solid var(--line); border-radius: 12px; background: #fff; text-align: center; padding: 6px; display: flex; flex-direction: column; }
+.kc.in-song { border-color: #e8833a; background: #fff4ea; }
 .kc b, .kk b { font-size: 24px; } .kc small, .kk small { color: var(--muted); }
 .kk.easy { border-color: var(--green); }
 .kprog { display: flex; flex-direction: column; gap: 6px; } .kp { display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; } .kp b { font-size: 20px; } .kp small { min-width: 170px; }

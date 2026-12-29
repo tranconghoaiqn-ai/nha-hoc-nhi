@@ -216,6 +216,17 @@ test("0.3.0: clean chords, a song's tab graded, quizzes, chord shapes and colour
   await page.eval(G("Tabs.show('chords'); 1"));
   assert.ok(await page.eval(G("document.querySelectorAll('#kShapes svg.diagram').length")) >= 6);
   assert.match(await page.eval(G("document.getElementById('kColor').textContent")), /maj7/);
+  /* 0.26.0: the last song opened sets the key (a sheet sounding Am, capo 2: the chart shows the Gm shapes held) */
+  await page.eval(G(`const s = DB.items.find(i => i.id === ${JSON.stringify(id)}); s.sheet = "[Am]la [Dm]la [E7]la [Am]la"; s.capo = 2; save(); Tabs.show('songs'); Songs.open(s.id); Songs.back(); Tabs.show('chords'); 1`));
+  assert.equal(await page.eval(G("document.getElementById('kRoot').value + document.getElementById('kMode').value")), "71");
+  /* the last song opened sets the key, its chords are marked; another key by hand offers the way back */
+  assert.match(await page.eval(G("document.getElementById('kSong').textContent")), /Theo bài Nỗi đau muộn màng: giọng Am, capo 2 nên bấm thế Gm/);
+  assert.ok(await page.eval(G("document.querySelectorAll('#kChart .kc.in-song').length")) >= 2);
+  await page.eval(G("const r = document.getElementById('kRoot'); r.value = (+r.value + 2) % 12; r.dispatchEvent(new Event('change')); 1"));
+  assert.equal(await page.eval(G("document.querySelectorAll('#kChart .kc.in-song').length")), 0);
+  await page.eval(G("document.querySelector('#kSong button').click(); 1"));
+  assert.ok(await page.eval(G("document.querySelectorAll('#kChart .kc.in-song').length")) >= 2);
+  await page.eval(G(`const s = DB.items.find(i => i.id === ${JSON.stringify(id)}); s.sheet = ""; s.capo = 0; save(); 1`));
   await page.eval(G("ChordsPlus.sing(Array(20).fill(57)); 1"));
   assert.match(await page.eval(G("document.getElementById('singInfo').textContent")), /giọng A .*Am/);
   await snap("gt16-chords-plus");
