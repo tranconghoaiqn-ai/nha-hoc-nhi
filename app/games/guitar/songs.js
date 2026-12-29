@@ -116,6 +116,9 @@ const Songs = (() => {
   function open(id) {
     cur = find(id); if (!cur) return;
     if (DB.set.lastSong !== cur.id) { DB.set.lastSong = cur.id; save(); }
+    /* 0.26: the song's chords as held, for "Vòng của bài đang tập" in Chạy ngón */
+    { const sheet = GMusic.parseSheet(cur.sheet || cur.chart || ""), ch = GMusic.chordsOf(sheet), k = GMusic.keyOf(ch);
+      if (ch.length) { DB.prog.runSong = { title: cur.title, chords: ch.slice(0, 24).map(c => GMusic.shown(c, cur.shift || 0, cur.capo || 0, k)) }; save(); } }
     $("songList").hidden = true; $("songView").hidden = false; window.scrollTo(0, 0);
     $("sTitle").value = cur.title; $("sKind").value = cur.kind; $("sStatus").value = cur.status; $("sNotes").value = cur.notes; $("sSheet").value = cur.sheet; $("sBpm").value = cur.bpm || "";
     $("sSheet").hidden = !!cur.sheet; $("editSheet").textContent = cur.sheet ? "✎ Sửa" : "✓ Xong";

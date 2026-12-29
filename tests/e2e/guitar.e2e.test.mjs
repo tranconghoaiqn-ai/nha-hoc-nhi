@@ -197,6 +197,14 @@ test("0.3.0: clean chords, a song's tab graded, quizzes, chord shapes and colour
   await page.eval(G("Runner.inject = plan => ({ hits: plan.expected.map(e => e.t), readings: plan.expected.flatMap((e, i) => [{ t: e.t + 0.1, midi: i === 4 ? e.midi - 1 : e.midi }, { t: e.t + 0.15, midi: i === 4 ? e.midi - 1 : e.midi }]) }); document.getElementById('pGo').click(); 1"));
   await until(G("/Dây 2 chưa vang/.test(document.getElementById('pComment').textContent)"));
   await snap("gt13-clean-chord");
+  /* 0.26 Chạy ngón: the area is listed; the Am arpeggio in eighths (2 notes a click) played right passes */
+  await page.eval(G("Runner.inject = null; Practice.openLevel('run', 1); 1"));
+  assert.ok(await page.eval(G("[...document.querySelectorAll('#pAreas button, #pAreas .chip, button')].some(b => /Chạy ngón/.test(b.textContent))")));
+  assert.equal(await page.eval(G("Practice.ex.sub + ':' + Practice.ex.notes.length")), "2:11");
+  assert.match(await page.eval(G("document.getElementById('pHow').textContent")), /2 nốt mỗi click/);
+  await page.eval(G("Runner.inject = plan => ({ hits: plan.expected.map(e => e.t), readings: plan.expected.flatMap(e => [{ t: e.t + 0.08, midi: e.midi }, { t: e.t + 0.12, midi: e.midi }]) }); document.getElementById('pGo').click(); 1"));
+  await until(G("DB.prog.levels['run:1'] && DB.prog.levels['run:1'].best >= 85"));
+  await page.eval(G("Runner.inject = null; 1"));
   /* a song's tab */
   const id = await page.eval(G("DB.items.find(i => i.title === 'Nỗi đau muộn màng').id"));
   const TAB = "e|-----0-----|\nB|---1---1---|\nG|-0-------0-|\nD|-----------|\nA|3----------|\nE|-----------|";

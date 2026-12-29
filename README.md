@@ -11,6 +11,13 @@ https://<tài-khoản>.github.io/vuong-quoc-co-nhi/    Cờ Nhí (từ 1.4.2)
 https://<tài-khoản>.github.io/kana-nhi/             Kana Nhí (từ 0.2.1)
 ```
 
+## Bản 0.47.0: Guitar AI Tutor 0.27.0, mục Chạy ngón để tập solo
+
+- Luyện có mục mới "Chạy ngón", 18 cấp, chấm cả nhịp lẫn nốt: arpeggio Am, C, G, E7, Dm, F trong thế bấm quen (mở sẵn), rồi chạy theo vòng hợp âm (Am – Dm – E7 – Am, C – Am – F – G, Am – G – F – E), mỗi ô bắt đầu ở nốt gần nốt vừa dừng.
+- Tiếp theo là 5 thế pentatonic La thứ móc đơn, La thứ hòa âm (Sol#), chùm 3 nốt, chùm 4 nốt.
+- Cấp cuối "Vòng của bài đang tập" lấy 4 hợp âm đầu của bài vừa mở trong Sổ bài.
+- Bài tập nốt giờ chạy được 2 hoặc 3 nốt mỗi click. Người chọn hướng Solo sẽ thấy Chạy ngón trong kế hoạch hôm nay khi đã qua 2 bài âm giai đầu.
+
 ## Bản 0.46.0: Guitar AI Tutor 0.26.0, bài Cú soạn không còn lặp một kiểu
 
 - Cú soạn bài tập: trong mỗi câu 4 ô, gần như ô nào cũng đổi một chút mà tay vẫn giữ điệu: ô 2 đổi bass sang nốt 5, ô 3 có nốt luyến (h), ô cuối câu đi bass dẫn sang hợp âm sau. Phần quạt có bass rồi quạt, chặn, mở phách chặn, ngắt cho ngân. Đoạn lặp lại có thêm nốt cao trên bass. Ô đầu của mỗi đoạn vẫn đánh đúng điệu gốc để dễ bắt nhịp.
