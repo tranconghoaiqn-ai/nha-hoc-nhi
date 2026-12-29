@@ -13,7 +13,7 @@ const GArrange = (() => {
   const I = typeof GIntro !== "undefined" ? GIntro : require("./intro.js");
   const T = typeof GTabScore !== "undefined" ? GTabScore : require("./tabscore.js");
   const S = typeof GSheet !== "undefined" ? GSheet : require("./sheet.js");
-  const KINDS = [{ id: "song", name: "Rải + quạt" }, { id: "pick", name: "Rải" }, { id: "strum", name: "Quạt" }, { id: "adv", name: "Nâng cao" }];
+  const KINDS = [{ id: "song", name: "Rải + quạt" }, { id: "pick", name: "Rải" }, { id: "strum", name: "Quạt" }, { id: "adv", name: "Nâng cao" }, { id: "mel", name: "Fingerstyle có giai điệu" }];
   const BAR_MAX = 160;
   const OPEN = { 6: 40, 5: 45, 4: 50, 3: 55, 2: 59, 1: 64 };
   const CHORUS = /^(Điệp khúc|Gian tấu)/;
@@ -215,19 +215,48 @@ const GArrange = (() => {
       played.push({ base, chords: s.chords.join(" "), s });
       const lens = len === "lyric" ? S.barsOf(s) : s.chords.map(() => +len || 1);
       const list = s.chords.slice(0, 32).flatMap((c, i) => Array(lens[i]).fill(sh(c))).slice(0, 48);
-      const mode = kind !== "song" ? kind : CHORUS.test(base) ? (choruses++ && st.adv ? "adv" : "strum") : "pick";
-      const fam = bodyLevel >= 2 ? family(mode) : [];
+      const mode = kind === "mel" ? "mel" : kind !== "song" ? kind : CHORUS.test(base) ? (choruses++ && st.adv ? "adv" : "strum") : "pick";
+      const fam = bodyLevel >= 2 && mode !== "mel" ? family(mode) : [];
       const hasHit = b => b.flat().some(t => /^[ĐD]/i.test(t));
       const own = rep > 0 && fam.length ? choose(fam, b => fill0(b) > fill0(base0[mode]) && (mode !== "adv" || hasHit(b))) : base0[mode];
       const grow = (bodyLevel >= 3 || rep > 0) && fam.length ? choose(fam, b => b !== own) : own;
+      /* 0.30: a câu of 4 bars is planned like a player would: the pattern, the pattern changed, another one that
+         develops it, and an ending bar (half the pattern, then the bass walks on); the next câu starts from another
+         of the patterns, so no three bars in a row are played the same way */
+      const pats = mode === "mel" ? [base0.pick] : [own, grow].concat(fam.filter(b => b !== own && b !== grow).slice(0, 1)).filter((b, i, a) => b && a.indexOf(b) === i);
+      /* with only one pattern, the developing bar picks the treble strings in another order (3 and 2 swapped, or 2 and 1) */
+      const swapOf = b => { const t = b.join(" "), [x, y] = /3/.test(t) && /2/.test(t) ? ["3", "2"] : ["2", "1"];
+        return b.map(tok => tok.replace(/[0-9]/g, d => d === x ? y : d === y ? x : d)); };
+      const cadOf = b => b.slice(0, Math.ceil(per / 2)).concat(Array(per - Math.ceil(per / 2)).fill("-"));
       let bi = 0;
       for (let q = 0; q < list.length; q += 4) {
-        const part = list.slice(q, q + 4), patq = (q / 4) % 2 ? grow : own;
+        const part = list.slice(q, q + 4), ci = q / 4, A = pats[ci % pats.length], B = pats[(ci + 1) % pats.length];
+        const planned = k => { const i = bi++; if (bodyLevel <= 1) return own[i % own.length]; const pk = (k === 2 ? B : A); let b = pk[i % pk.length]; if (k === 2 && B === A) b = swapOf(b); return k === 3 && part.length === 4 ? cadOf(b) : b; };
         const name = base === "Bài" ? "Câu " + (sections.length + 1) : s.name + (list.length > 4 ? (/\d$/.test(s.name) ? "." : " ") + (q / 4 + 1) : "");
-        part.forEach((c, k) => bars0.push({ c, mode, pos: k, end: k === part.length - 1, rep, slots: patq[bi++ % patq.length], pick: q === 0 && k === 0 ? s.pick || 0 : 0, sec: k ? null : { name, note: part.filter((x, i) => !i || x !== part[i - 1]).join(" – ") } }));
+        part.forEach((c, k) => bars0.push({ c, mode, pos: k, end: k === part.length - 1, rep, slots: planned(k), lastQ: q + 4 >= list.length, pick: q === 0 && k === 0 ? s.pick || 0 : 0, sec: k ? null : { name, note: part.filter((x, i) => !i || x !== part[i - 1]).join(" – ") } }));
       }
     }
-    const pat = { pick: base0.pick[0], strum: base0.strum[0], adv: base0.adv[0] };
+    const pat = { pick: base0.pick[0], strum: base0.strum[0], adv: base0.adv[0], mel: base0.pick[0] };
+    /* 0.30: "Fingerstyle có giai điệu": each câu gets a tune Cú makes up over its chords (the intro's motif melody,
+       thumb on the bass), not the song's own melody; a part's last câu comes home, the others stay open */
+    if (kind === "mel" && key) {
+      let g = 0;
+      for (let b = 0; b < bars0.length; g++) {
+        let e = b + 1; while (e < bars0.length && !bars0[e].sec) e++;
+        const grp = bars0.slice(b, e), lv = sub % 2 === 0 ? 2 : 1;
+        const m = I.make(grp.map(x => x.c), { kind: "melody", level: lv, meter, key, seed: seed * 31 + g * 7 + 1, end: grp[grp.length - 1].lastQ, hi: 67 }); /* up to G on string 1, fret 3: the hand stays in the first position */
+        const k = m ? sub / m.sub : 0;
+        if (m && Number.isInteger(k) && m.notes.length === grp.length * m.perBar) grp.forEach((x, i) => {
+          const bc = [];
+          m.notes.slice(i * m.perBar, (i + 1) * m.perBar).forEach(n => { bc.push(n.split("+").map(y => { const [s1, f1] = y.split(":").map(Number); return { string: s1, fret: f1 }; })); for (let z = 1; z < k; z++) bc.push([]); });
+          /* the thumb's bass on beat 1 of every bar, the last one too */
+          const v = I.voicing(x.c); if (v && v.low && bc[0] && !bc[0].some(n => n.string >= 4)) bc[0] = bc[0].filter(n => n.string !== v.low).concat({ string: v.low, fret: v.frets[v.low] });
+          x.mel = bc;
+        });
+        if (grp[0].sec) grp[0].sec.note += " · giai điệu Cú tự đặt trên hợp âm, không phải giai điệu bài hát";
+        b = e;
+      }
+    }
     let bars = 0, varied = 0, top = null;
     const r = rnd(seed * 7919 + 1);
     const secOf = col => { for (let i = sections.length - 1; i >= 0; i--) if (sections[i].col <= col) return sections[i].did ? sections[i] : null; return null; };
@@ -283,7 +312,8 @@ const GArrange = (() => {
       const col = cols.length;
       if (addBar(x.c, slots)) {
         bars++;
-        if (colour && !into && !back) { const did = colourBar(col, x, nx, bars0[b - 1]); if (did.length) { varied++; if (secOf(col)) secOf(col).did.push("ô " + (x.pos + 1) + " " + did.join(", ")); } }
+        if (x.mel) for (let j = 0; j < per; j++) cols[col + j] = x.mel[j].map(n => Object.assign({}, n));
+        else if (colour && !into && !back) { const did = colourBar(col, x, nx, bars0[b - 1]); if (did.length) { varied++; if (secOf(col)) secOf(col).did.push("ô " + (x.pos + 1) + " " + did.join(", ")); } }
         /* the part ends on the dominant and the next part starts: a "đơn dẫn" leads back home */
         const dom = key && M.parse(x.c), v = dom && I.voicing(x.c);
         if (colour && dom && v && v.low && nx && nx.sec && !into && !back && M.mod(dom.root - key.root) === 7 && !/m(?!aj)/.test(dom.q)) {

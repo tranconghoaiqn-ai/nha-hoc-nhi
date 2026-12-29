@@ -88,10 +88,10 @@ const GIntro = (() => {
      the next; bar 3 answers bar 1 (same rhythm and shape); the last bar is the home note, then the chord ringing
      down to its bass. */
   const MOTIFS = { 8: [[0, 3, 4, 6], [0, 2, 3, 4, 6], [0, 2, 4, 5, 6], [0, 3, 4, 7]], 6: [[0, 2, 4], [0, 3, 4], [0, 2, 3, 4]], 4: [[0, 2], [0, 2, 3]], 3: [[0, 2], [0]] };
-  function melody(chords, { meter, level, key, R }) {
+  function melody(chords, { meter, level, key, R, end = true, hi = 71 }) {
     const sc = scale(key), sub = level === 1 ? 1 : 2, per = meter * sub, out = [];
     const motifs = MOTIFS[per] || MOTIFS[8], motif = motifs[Math.floor(R() * motifs.length)];
-    const LO = 57, HI = 71; /* A3..B4: strings 3-1 in the first frets, where a beginner's hand already is */
+    const LO = 57, HI = hi; /* A3..B4: strings 3-1 in the first frets, where a beginner's hand already is */
     let last = 64; { const v0 = voicing(chords[0]); if (v0) { const c = []; for (let m = 60; m <= 68; m++) if (v0.t.pcs.includes(mod(m))) c.push(m); if (c.length) last = c[Math.floor(R() * c.length)]; } }
     let prev = null;
     const near = (pcs, from, range = 5) => {
@@ -108,7 +108,7 @@ const GIntro = (() => {
       const v = voicing(c); if (!v) return;
       const pcs = v.t.pcs, five = key.minor && mod(key.root + 7) === v.t.root && !v.t.minor;
       const scl = five ? sc.map(p => p === mod(key.root + 10) ? mod(key.root + 11) : p) : sc;
-      const lastBar = ci === chords.length - 1;
+      const lastBar = end && ci === chords.length - 1;
       /* the chord under the melody: bass, then the inner strings in turn */
       const inner = [4, 3].filter(x => v.frets[x] != null && x !== v.low);
       let fk = 0;
@@ -183,9 +183,9 @@ const GIntro = (() => {
   }
   /* a seed that stays the same for the same song and choice, so making the intro again gives the same intro */
   function seedOf(...parts) { let h = 2166136261; for (const ch of parts.join("|")) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
-  function make(chords, { kind = "arp", level = 2, meter = 4, key = null, seed = Date.now() } = {}) {
+  function make(chords, { kind = "arp", level = 2, meter = 4, key = null, seed = Date.now(), end = true, hi = 71 } = {}) {
     const k = key || (() => { const c = M.parse(chords[0]); return c ? { root: c.root, minor: M.isMinor(c) } : { root: 0, minor: false }; })();
-    const opts = { meter, level, key: k, R: rng(seed) };
+    const opts = { meter, level, key: k, R: rng(seed), end, hi };
     const r = kind === "melody" ? melody(chords, opts) : kind === "bass" ? bass(chords, opts) : arp(chords, opts);
     if (!r || !r.notes.length) return null;
     const perBar = meter * r.sub;

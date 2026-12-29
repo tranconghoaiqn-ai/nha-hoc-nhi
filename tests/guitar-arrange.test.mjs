@@ -205,3 +205,36 @@ test("0.30: words sung before the next verse's first chord (lấy đà) get the 
   /* the last beat and a half are left for the three words */
   assert.equal(sc.notes.filter(n => n.beat >= (b + 1) * sc.meter - 1.5 && n.beat < (b + 1) * sc.meter).length, 0);
 });
+
+test("0.30: a câu of 4 bars is planned (pattern, changed, developed, ending): no three bars in a row picked the same way", () => {
+  const line = cs => cs.map(c => "[" + c + "]la la").join(" "), v = ["Am", "F", "C", "G", "Am", "F", "C", "G"];
+  const an = SH.analyse("Phiên khúc 1:\n" + line(v) + "\nĐiệp khúc 1:\n" + line(["C", "G", "Am", "F", "C", "G", "Am", "E7"]) + "\nPhiên khúc 2:\n" + line(v.slice(0, 7).concat("E7")) + "\n");
+  for (const id of ["ballad", "slowrock", "bolero", "valse", "disco"]) {
+    const r = A.make(an, { style: P.style(id), kind: "song", seed: 5 }), sc = T.parse(r.text, { sub: r.sub }), per = sc.meter * sc.sub;
+    const from = sc.sections.find(s => /^Phiên/.test(s.name)).col / per, to = sc.sections.find(s => /^Kết/.test(s.name)).col / per;
+    const sig = b => [...new Set(sc.notes.filter(n => n.col >= b * per && n.col < (b + 1) * per).map(n => (n.col - b * per) + ":" + (n.dead ? "x" : n.string >= 4 ? "B" : n.string)))].sort().join(" ");
+    let run = 1, max = 1; for (let b = from + 1; b < to; b++) { run = sig(b) === sig(b - 1) ? run + 1 : 1; max = Math.max(max, run); }
+    assert.ok(max <= 2, id + ": " + max + " bars alike in a row");
+  }
+});
+
+test("0.30: Fingerstyle có giai điệu: each câu has a tune Cú makes up on the top strings over the bass, in first position, said to be Cú's own", () => {
+  const an = SH.analyse("Phiên khúc:\n[Am]la la [F]la la [C]la la [G]la la [Am]la [F]la [E7]la [Am]la\n");
+  assert.ok(A.KINDS.some(k => k.id === "mel"));
+  const r = A.make(an, { style: P.style("ballad"), kind: "mel", seed: 4 }), sc = T.parse(r.text, { sub: r.sub }), per = sc.meter * sc.sub;
+  const v1 = sc.sections.find(s => s.name === "Phiên khúc 1");
+  assert.match(v1.note, /giai điệu Cú tự đặt.*không phải giai điệu bài hát/);
+  const body = sc.notes.filter(n => n.col >= v1.col && n.col < sc.sections.find(s => /^Kết/.test(s.name)).col);
+  /* a tune: notes on strings 1-2 in most bars, no higher than fret 3; the bass on beat 1 of every bar */
+  const bars = r.bars - 4 - 7;
+  for (let b = 0; b < 8; b++) {
+    const ns = body.filter(n => n.col >= v1.col + b * per && n.col < v1.col + (b + 1) * per);
+    assert.ok(ns.some(n => n.col === v1.col + b * per && n.string >= 4), "bass on beat 1, bar " + (b + 1));
+  }
+  assert.ok(body.filter(n => n.string <= 2).length >= 12);
+  assert.ok(body.every(n => n.string > 2 || n.fret <= 3));
+  /* the last câu comes home: its last bar starts on A */
+  const last = body.filter(n => n.col === v1.col + 7 * per).map(n => n.midi % 12);
+  assert.ok(last.includes(9));
+  assert.ok(bars >= 0);
+});

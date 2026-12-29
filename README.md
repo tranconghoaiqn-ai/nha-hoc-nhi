@@ -11,6 +11,13 @@ https://<tài-khoản>.github.io/vuong-quoc-co-nhi/    Cờ Nhí (từ 1.4.2)
 https://<tài-khoản>.github.io/kana-nhi/             Kana Nhí (từ 0.2.1)
 ```
 
+## Bản 0.52.0: Guitar AI Tutor 0.31.0, câu 4 ô có kế hoạch và kiểu Fingerstyle có giai điệu
+
+- Mỗi câu 4 ô được soạn theo kế hoạch như người đàn: ô mẫu, ô mẫu có biến, ô phát triển bằng mẫu khác (hoặc đổi thứ tự dây khi điệu chỉ có một mẫu), ô kết nửa mẫu rồi bass dẫn. Câu sau bắt đầu từ mẫu khác.
+- Đo lại (6 vòng × 5 điệu): ô khác nhau theo tay phải 60% lên 67%, chuỗi ô giống nhau liền nhau dài nhất 5 xuống 2, câu 1 khác câu 2 trong cùng phiên khúc 44% lên 89%, nốt trầm đúng gốc vẫn 100%.
+- Kiểu mới "Fingerstyle có giai điệu": ngón cái giữ bass đầu mỗi ô, các ngón đánh giai điệu Cú tự đặt trên dây 1 đến 3 (mô típ của intro đưa vào thân bài), giữ ở thế bấm đầu cần (không quá phím 3 dây 1). Câu cuối mỗi đoạn về chủ âm, các câu khác để mở. Ghi rõ trong tab đây là giai điệu Cú tự đặt, không phải giai điệu bài hát. Đo 72 bài thử: 93% ô khác nhau, 0 thế giãn quá 4 phím.
+- Chưa làm: P và S giữa hai nốt cùng dây (mục 7 đợt soát), đưa thước đo vào npm test (mục 8). Chưa nghe trên đàn thật.
+
 ## Bản 0.51.0: Guitar AI Tutor 0.30.0, Cú soạn bớt lặp biến tấu
 
 Đo bằng thước đo của đợt soát theo vai (6 vòng hợp âm × 5 điệu, 1080 ô nhịp), trước và sau:
