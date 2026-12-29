@@ -11,6 +11,13 @@ https://<tài-khoản>.github.io/vuong-quoc-co-nhi/    Cờ Nhí (từ 1.4.2)
 https://<tài-khoản>.github.io/kana-nhi/             Kana Nhí (từ 0.2.1)
 ```
 
+## Bản 0.45.0: học tiếp trên máy nào cũng được
+
+- Tiến độ trong từng trò (bài, sao, từ, chữ, kỷ lục) đi theo bé sang máy khác cùng đồng bộ hồ sơ; có trong tệp sao lưu.
+- Ván Sudoku, Cờ tướng, Cờ vây chơi dở được giữ lại: hết giờ hay tắt máy rồi mở ra chơi tiếp.
+- "Quên PIN?": ba mẹ xác nhận bằng tài khoản gia đình rồi đặt mã mới.
+- Màn hình nhỏ: Sudoku xoay ngang, đàn gõ đủ 8 phím, bảng PIN không phải cuộn. Đồng bộ thưa hơn khi bé đang chơi.
+
 ## Bản 0.44.3: Guitar AI Tutor 0.25.2, khung hợp âm đúng thế tab đang bấm
 
 - Khung hợp âm của trình phát tab vẽ đúng thế tab dùng: F nhỏ, Bm không chặn, Bb thấp, thay vì luôn vẽ thế chặn trong sách.

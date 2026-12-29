@@ -102,6 +102,7 @@ function openHome() {
   if (K.grown) { $("coachText").textContent = "Ba mẹ chơi: mọi bài và mọi cấp máy đều mở sẵn."; $("coachGo").hidden = true; }
   else Kit.coach(K, C, rec, go);
   $("coachAi").hidden = true;
+  { const c = kept(k); Kit.resume(c ? "Con còn ván đang chơi dở với " + XQAI.LEVELS[c.lv - 1].name + " (" + c.moves.length + " nước)." : "", () => resumeGame(c)); }
   Kit.path(K, C, startLesson);
   Kit.levels(K, C, startGame);
   const ld = C.lessonsDone(k), top = C.topBeaten(k);
@@ -277,6 +278,18 @@ function startGame(lv) {
   Kit.show("play"); drawBoard(); turnText();
   Kit.bubble(lv ? "Ván mới với " + XQAI.LEVELS[lv - 1].name + ". " + XQAI.LEVELS[lv - 1].about + " Chúc con may mắn!" : "Ván hai người. Bạn Đỏ đi trước nhé!");
 }
+/* the game against the computer is kept with the child, so time up or a closed tablet does not lose it */
+function keep() { if (mode !== "cpu") return; const k = K.kid(); k.cur = over || moves.length < 2 ? { at: Date.now() } : { at: Date.now(), lv: level, moves: moves.slice() }; K.save(); }
+const kept = k => { const c = k.cur; return c && Array.isArray(c.moves) && c.moves.length >= 2 && XQAI.LEVELS[c.lv - 1] ? c : null; };
+function resumeGame(c) {
+  startGame(c.lv);
+  for (const m of c.moves) {
+    if (!XQ.isLegal(pos, m)) break;
+    const P = pos; pos = XQ.play(pos, m); last = m; moves.push(m); fens.push(XQ.toFen(pos)); hashes.push(XQAI.hashOf(pos)); addMoveText(P, m);
+  }
+  drawBoard(); turnText(); Kit.bubble("Mình chơi tiếp ván dở nhé! " + (pos.turn ? "Tới lượt máy." : "Tới lượt con, quân Đỏ."));
+  if (pos.turn === 1) cpuMove();
+}
 function turnText() { $("status").textContent = over ? "Hết ván" : pos.turn === 0 ? "🔴 Lượt Đỏ" : "⚫ Lượt Đen"; }
 function addMoveText(P, m) {
   const n = moves.length, t = XQ.moveName(P, m);
@@ -286,18 +299,18 @@ function addMoveText(P, m) {
 }
 function gameMove(m) {
   const P = pos; pos = XQ.play(pos, m); last = m; moves.push(m); fens.push(XQ.toFen(pos)); hashes.push(XQAI.hashOf(pos));
-  addMoveText(P, m); drawBoard(); turnText();
+  addMoveText(P, m); drawBoard(); turnText(); keep();
   if (endCheck()) return;
   if (mode === "cpu" && pos.turn === 1) cpuMove();
   else if (XQ.inCheck(pos, pos.turn)) Kit.bubble((pos.turn ? "Đen" : "Đỏ") + " đang bị chiếu!");
 }
 function cpuMove() {
   busy = true; $("status").textContent = "⚫ Máy đang nghĩ…";
-  const at = moves.length;
+  const at = moves.length, mine = fens;   /* fens is a new list for every game: an answer for an older game is dropped */
   think({ kind: "move", fen: XQ.toFen(pos), level, history: hashes.slice(0, -1) }).then(r => {
-    busy = false; if (mode !== "cpu" || over || moves.length !== at || !r.move) return;
+    busy = false; if (mode !== "cpu" || over || fens !== mine || moves.length !== at || !r.move) return;
     const P = pos; pos = XQ.play(pos, r.move); last = r.move; moves.push(r.move); fens.push(XQ.toFen(pos)); hashes.push(XQAI.hashOf(pos));
-    addMoveText(P, r.move); drawBoard(); turnText();
+    addMoveText(P, r.move); drawBoard(); turnText(); keep();
     if (endCheck()) return;
     Kit.bubble(XQ.inCheck(pos, 0) ? "Máy chiếu Tướng con! Cứu Tướng nhé." : "Máy đi " + XQ.moveWords(P, r.move) + ". Tới lượt con.");
   });
@@ -313,7 +326,7 @@ function endCheck() {
   return true;
 }
 function finish(result, why) {
-  over = true; busy = false; turnText();
+  over = true; busy = false; turnText(); keep();
   const k = K.kid();
   let text, sub = "";
   if (mode === "two") text = result === "draw" ? "Hoà!" : (result === "red" ? "Đỏ" : "Đen") + " thắng" + (why === "mate" ? " (chiếu hết)" : why === "stalemate" ? " (bên kia hết nước đi)" : why === "resign" ? " (bên kia xin thua)" : "") + "!";
@@ -372,7 +385,7 @@ $("undoBtn").onclick = () => {
   for (let i = 0; i < n && moves.length; i++) { moves.pop(); fens.pop(); hashes.pop(); }
   pos = XQ.fromFen(fens[fens.length - 1]); last = moves.length ? moves[moves.length - 1] : 0; undos++; sel = -1; arrows = [];
   $("moveList").textContent = ""; const save = moves.slice(); moves = []; save.forEach(m => { moves.push(m); addMoveText(XQ.fromFen(fens[moves.length - 1]), m); });
-  drawBoard(); turnText(); Kit.bubble("Đi lại nước vừa rồi.");
+  drawBoard(); turnText(); keep(); Kit.bubble("Đi lại nước vừa rồi.");
 };
 $("resignBtn").onclick = () => { if (over || busy || mode === "lesson") return; if (mode === "two") return finish(pos.turn === 0 ? "black" : "red", "resign"); if (moves.length < 4) { openHome(); return; } finish("black", "resign"); };
 $("back").onclick = () => { if (busy && mode === "cpu") busy = false; view = null; openHome(); };

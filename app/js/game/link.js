@@ -6,6 +6,7 @@
    label, next, weak }. The hub keeps the latest one per game and child for the parent corner.
    Messages are only taken from frames the hub made itself, and only when they sign with that game's name. */
 const Link = (() => {
+  let quiet = 0;                      // hidden frames open now (refreshOne)
   const frames = new Map();          // window -> { game, onReady, onReply }
   let seq = 0;
   function attach(win, game, handlers) { frames.set(win, Object.assign({ game }, handlers)); }
@@ -36,10 +37,10 @@ const Link = (() => {
     return new Promise(resolve => {
       const fr = el("iframe", "ghost"); fr.setAttribute("aria-hidden", "true"); fr.tabIndex = -1;
       let finished = false, asked = false;
-      const end = n => { if (finished) return; finished = true; detach(fr.contentWindow); fr.remove(); clearTimeout(t); resolve(n); };
+      const end = n => { if (finished) return; finished = true; detach(fr.contentWindow); fr.remove(); quiet--; clearTimeout(t); resolve(n); };
       const t = setTimeout(() => end(-1), ms);
       const ask = () => { if (!asked && fr.contentWindow) { asked = true; send(fr.contentWindow, game, "summary", { all: true }); } };
-      document.body.append(fr);
+      document.body.append(fr); quiet++;
       /* the frame's window object stays the same across navigation, so it can be registered before the game loads */
       attach(fr.contentWindow, game, { onReady: ask, onSummary: n => end(n) });
       fr.addEventListener("load", () => setTimeout(ask, 400));
@@ -50,5 +51,5 @@ const Link = (() => {
     const res = await Promise.all(CATALOG.GAMES.map(g => refreshOne(g)));
     return Object.fromEntries(CATALOG.GAMES.map((g, i) => [g.id, res[i]]));
   }
-  return { attach, detach, send, refreshOne, refreshAll, keep };
+  return { attach, detach, send, refreshOne, refreshAll, keep, get quiet() { return quiet; } };
 })();

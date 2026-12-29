@@ -186,7 +186,7 @@
       <div id="acctAuth" class="stack"></div>
       <div id="acctOut" class="row" hidden><span id="acctWho"></span><button id="acctPassBtn" class="btn small" type="button">Đổi mật khẩu</button><button id="acctOutBtn" class="btn small" type="button">Đăng xuất</button></div>
       <div id="syncBox" class="stack" hidden>
-        <label class="check"><input id="syncOn" type="checkbox"><span>Đồng bộ hồ sơ các bé giữa các máy (tên, tuổi, trò được chơi, giờ chơi, tiến độ). Khuôn mặt không bao giờ rời khỏi máy.</span></label>
+        <label class="check"><input id="syncOn" type="checkbox"><span>Đồng bộ hồ sơ các bé giữa các máy (tên, tuổi, trò được chơi, giờ chơi, bài và sao đã đạt trong từng trò). Khuôn mặt không bao giờ rời khỏi máy.</span></label>
         <div class="row"><span id="syncNote" class="small muted"></span><button id="syncNow" class="btn small" type="button">🔄 Đồng bộ ngay</button></div>
         <button id="syncWipe" class="btn small danger" type="button">Xoá bản đồng bộ trên máy chủ</button>
       </div>
@@ -235,7 +235,7 @@
     </details>
     <details class="card fold">
       <summary>💾 Sao lưu và khôi phục</summary>
-      <p class="small muted">Danh sách bé, giờ chơi và tóm tắt tiến độ. Tiến độ chi tiết vẫn nằm trong từng game.</p>
+      <p class="small muted">Danh sách bé, giờ chơi, và bài, sao đã đạt trong từng trò. Cờ Nhí sao lưu riêng trong góc cha mẹ của Cờ Nhí.</p>
       <div class="row"><button id="exportBtn" class="btn">Tải bản sao lưu</button><label class="btn">Khôi phục<input id="importFile" type="file" accept="application/json,.json" hidden></label></div>
     </details>
     <details class="card fold">
@@ -265,13 +265,28 @@
     </form>
   </div>
 </div>
+<!-- forgotten PIN: the family account proves it is a parent, then a new PIN -->
+<div id="pinReset" class="overlay" role="dialog" aria-modal="true" aria-labelledby="prTitle">
+  <div class="card stack">
+    <h3 id="prTitle">Đặt lại mã PIN</h3>
+    <p id="prSay" class="small muted"></p>
+    <div id="prAuth" class="stack"></div>
+    <form id="prForm" class="stack" hidden>
+      <input id="prPin1" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="Mã PIN mới (4 chữ số)" autocomplete="off" required>
+      <input id="prPin2" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="Nhập lại mã PIN mới" autocomplete="off" required>
+      <button class="btn primary" type="submit">Lưu mã PIN mới</button>
+    </form>
+    <p id="prErr" class="err small" hidden></p>
+    <button id="prClose" class="btn small" type="button">Đóng</button>
+  </div>
+</div>
 <div id="pinPad" class="overlay">
   <div class="card pin-card">
     <h3 id="padTitle">Nhập mã PIN của bố mẹ</h3>
     <div id="padDots" class="dots"><i></i><i></i><i></i><i></i></div>
     <p id="padErr" class="err small"></p>
     <div id="padKeys" class="keys"></div>
-    <button id="padCancel" class="btn small">Huỷ</button>
+    <div class="row center"><button id="padCancel" class="btn small">Huỷ</button><button id="padForgot" class="btn small" type="button" hidden>Quên PIN?</button></div>
   </div>
 </div>
 
@@ -308,6 +323,7 @@
 <script src="js/vendor/supabase.min.js"></script>
 <script src="js/core/catalog.js"></script>
 <script src="js/core/family.js"></script>
+<script src="js/core/play-data.js"></script>
 <script src="js/core/faces.js"></script>
 <script src="js/core/sensei.js"></script>
 <script src="js/game/helpers.js"></script>
@@ -317,6 +333,7 @@
 <script src="js/game/account.js"></script>
 <script src="js/game/sync.js"></script>
 <script src="js/game/auth-ui.js"></script>
+<script src="js/game/pin-reset.js"></script>
 <script src="js/game/face-store.js"></script>
 <script src="js/game/face-cam.js"></script>
 <script src="js/game/face-ui.js"></script>

@@ -98,7 +98,7 @@
 .wgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--s2); }
 .word { border: 2px solid var(--line); background: var(--card); border-radius: var(--r-md); padding: var(--s2) var(--s3); text-align: left; cursor: pointer; display: flex; gap: var(--s2); align-items: center; min-height: 60px; }
 .word .e { font-size: 30px; } .word b { color: var(--blue); display: block; } .word.learned { border-color: var(--green); }
-.word.new { opacity: .55; }
+.word.new .e { filter: grayscale(1); opacity: .5; } .word.new b { color: var(--muted); }
 
 #testReport { width: 100%; font-family: ui-monospace, monospace; font-size: 12px; border: 2px solid var(--line); border-radius: var(--r-sm); background: var(--paper2); }
 @media (max-width: 700px) { .cmd .en { font-size: 26px; } .stepcard .en { font-size: 26px; } .call { font-size: 30px; } }
@@ -208,6 +208,8 @@ h3.group small { font-weight: 700; opacity: .85; font-size: .8em; margin-left: 4
 .xylo { display: flex; gap: 8px; align-items: flex-end; justify-content: center; height: 240px; margin: var(--s3) auto; max-width: 860px; }
 .xylo .bar { flex: 1; min-width: 56px; border-radius: 14px; border: 3px solid #0002; cursor: pointer; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 10px; box-shadow: var(--edge); touch-action: none; }
 .xylo .bar span { font-weight: 800; color: #222; background: #fff9; border-radius: 99px; padding: 0 8px; font-size: 14px; }
+/* phone: all eight bars fit, their names stand up */
+@media (max-width: 600px) { .xylo { gap: 4px; } .xylo .bar { min-width: 0; border-radius: 10px; } .xylo .bar span { writing-mode: vertical-rl; padding: 6px 0; font-size: 13px; } }
 .xylo .bar.hit { transform: translateY(4px) scale(.97); filter: brightness(1.2); }
 
 /* 0.3.2: camera box follows the picture's shape; Cú's "where to stand" hint */

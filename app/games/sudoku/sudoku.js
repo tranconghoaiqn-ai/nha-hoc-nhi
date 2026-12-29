@@ -39,16 +39,29 @@ function openHome() {
   });
   const won = Object.values(k.wins).reduce((a, b) => a + b, 0);
   $("stats").textContent = won ? "Đã giải " + won + " câu đố · ⭐ " + k.stars + " · hôm nay " + S.minutes(k) + " phút" : "Bắt đầu từ cấp 1 nhé!";
-  $("goOn").onclick = () => start(S.LEVELS[u].id);
+  const c = kept(k);
+  $("goOn").textContent = c ? "▶ Giải tiếp câu đang dở (" + S.LEVELS.find(l => l.id === c.p.level).name + ")" : "▶ Chơi tiếp";
+  $("goOn").onclick = () => c ? resume(c) : start(S.LEVELS[u].id);
 }
 $("pics").onchange = () => { DB.pics[childId] = $("pics").checked; saveDb(); };
 
 /* ---------- play ---------- */
-let P = null, grid = [], sel = -1, mistakes = 0, hints = 0, t0 = 0, paused = false;
+let P = null, grid = [], sel = -1, mistakes = 0, hints = 0, secs = 0, paused = false;
 const sym = v => !v ? "" : (P.size <= 6 && DB.pics[childId] !== false) ? PICS[v - 1] : String(v);
 function start(levelId) {
   P = S.make(levelId, (Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0);
-  grid = P.puzzle.slice(); sel = -1; mistakes = 0; hints = 0; t0 = Date.now(); paused = false;
+  grid = P.puzzle.slice(); mistakes = 0; hints = 0; secs = 0;
+  enter(levelId);
+}
+/* the puzzle on the board is kept with the child: time up, or the tablet closed, and it is still there next time */
+function keep() {
+  const k = kid(); if (!k || !P) return;
+  k.cur = { at: Date.now(), p: P, grid: grid.map((v, i) => v === P.solution[i] ? v : 0), mistakes, hints, secs }; saveDb();
+}
+const kept = k => { const c = k.cur; return c && c.p && Array.isArray(c.grid) && c.grid.length === c.p.size * c.p.size && S.LEVELS.some(l => l.id === c.p.level) ? c : null; };
+function resume(c) { P = c.p; grid = c.grid.slice(); mistakes = c.mistakes || 0; hints = c.hints || 0; secs = c.secs || 0; enter(P.level); }
+function enter(levelId) {
+  sel = -1; paused = false; $("clock").textContent = clockText(secs);
   $("levelName").textContent = S.LEVELS.find(l => l.id === levelId).name;
   $("done").classList.remove("on");
   drawBoard(); drawPad(); show("play"); tally();
@@ -87,16 +100,16 @@ function put(v) {
     return;
   }
   grid[sel] = v; drawBoard(); drawPad();
-  if (S.complete(grid, P.solution)) finish();
+  if (S.complete(grid, P.solution)) finish(); else keep();
 }
-$("erase").onclick = () => { if (sel >= 0 && !P.puzzle[sel]) { grid[sel] = 0; drawBoard(); drawPad(); } };
+$("erase").onclick = () => { if (sel >= 0 && !P.puzzle[sel]) { grid[sel] = 0; drawBoard(); drawPad(); keep(); } };
 $("hint").onclick = () => {
   if (paused) return;
   let i = sel >= 0 && !P.puzzle[sel] && grid[sel] !== P.solution[sel] ? sel : grid.findIndex((v, j) => v !== P.solution[j]);
   if (i < 0) return;
   hints++; grid[i] = P.solution[i]; sel = i; drawBoard(); drawPad(); tally();
   $("board").children[i].classList.add("hinted");
-  if (S.complete(grid, P.solution)) finish();
+  if (S.complete(grid, P.solution)) finish(); else keep();
 };
 document.addEventListener("keydown", e => {
   if (!$("play").classList.contains("on") || !P) return;
@@ -106,7 +119,7 @@ document.addEventListener("keydown", e => {
   else if (e.key.startsWith("Arrow")) { if (sel < 0) sel = 0; else sel = { ArrowLeft: sel - 1, ArrowRight: sel + 1, ArrowUp: sel - n, ArrowDown: sel + n }[e.key]; sel = Math.max(0, Math.min(n * n - 1, sel)); drawBoard(); }
 });
 function finish() {
-  const k = kid(), sec = (Date.now() - t0) / 1000;
+  const k = kid(), sec = secs; k.cur = { at: Date.now() };
   const before = S.unlocked(k), stars = S.win(k, P.level, { mistakes, hints, sec });
   saveDb();
   $("doneStars").textContent = "⭐".repeat(stars) + "☆".repeat(3 - stars);
@@ -124,8 +137,8 @@ const clockText = s => Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).pad
 /* time while the board is on screen, counted for the child */
 setInterval(() => {
   if (!P || paused || !$("play").classList.contains("on") || document.visibilityState !== "visible" || $("done").classList.contains("on")) return;
-  $("clock").textContent = clockText((Date.now() - t0) / 1000);
-  const k = kid(); if (k) { S.addTime(k, 1); if (Math.floor(Date.now() / 1000) % 10 === 0) saveDb(); }
+  $("clock").textContent = clockText(++secs);
+  const k = kid(); if (k) { S.addTime(k, 1); if (Math.floor(Date.now() / 1000) % 10 === 0) { if (k.cur && k.cur.p) k.cur.secs = secs; saveDb(); } }
 }, 1000);
 
 /* ---------- bridge ---------- */

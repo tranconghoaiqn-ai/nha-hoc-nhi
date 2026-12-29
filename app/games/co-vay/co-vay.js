@@ -18,7 +18,7 @@ const pack = b => ({ n: b.n, komi: b.komi, black: b.points().filter(p => b.c[p] 
 
 /* ---------- state ---------- */
 let mode = null;            // "lesson" | "cpu" | "two"
-let bd = null, busy = false, over = false, hist = [];
+let bd = null, busy = false, over = false, hist = [], seq = [];   // seq = every move of this game, in order
 let L = null, exI = 0, ex = null, made = 0, mistakes = 0, hints = 0, found = new Set(), misses = new Set(), focus = -1, solved = false, wrong = [];
 let level = 1, target = 0, terr = null, dead = new Set(), hintPt = -1, inMatch = false, lastScore = null;
 
@@ -82,6 +82,7 @@ function openHome() {
   if (K.grown) { $("coachText").textContent = "Ba mẹ chơi: mọi bài và mọi cấp máy đều mở sẵn."; $("coachGo").hidden = true; }
   else Kit.coach(K, C, C.recommend(k), rec => rec.kind === "cpu" ? startGame(rec.level) : startLesson(rec.id));
   $("coachAi").hidden = true;
+  { const c = kept(k); Kit.resume(c ? "Con còn ván đang chơi dở với " + GOAI.LEVELS[c.lv - 1].name + ", bàn " + c.n + "×" + c.n + " (" + c.seq.length + " nước)." : "", () => resumeGame(c)); }
   Kit.path(K, C, startLesson);
   Kit.levels(K, C, startGame);
   const ld = C.lessonsDone(k), top = C.topBeaten(k);
@@ -220,10 +221,10 @@ $("askBtn").onclick = async () => {
 };
 
 /* ---------- games ---------- */
-function startGame(lv) {
+function startGame(lv, was = null) {
   mode = lv ? "cpu" : "two"; level = lv; inMatch = false; ex = null; over = false; terr = null; dead = new Set(); hintPt = -1; focus = -1; found = new Set(); misses = new Set(); solved = false;
-  const n = Number($("optSize").value) || 9; target = $("optKind").value === "cap" ? 5 : 0;
-  bd = new GO.Board(n, target ? 0.5 : null); hist = []; hints = 0;
+  const n = was ? was.n : Number($("optSize").value) || 9; target = was ? was.target : $("optKind").value === "cap" ? 5 : 0;
+  bd = new GO.Board(n, target ? 0.5 : null); hist = []; seq = []; hints = 0;
   $("title").textContent = (lv ? "🤖 Cấp " + lv + ": " + GOAI.LEVELS[lv - 1].name : "👫 Hai người") + " · " + n + "×" + n;
   buttons(["hintBtn", "askBtn", "passBtn", "undoBtn", "resignBtn"]); if (!lv) $("askBtn").hidden = true;
   $("passBtn").hidden = !!target;
@@ -232,10 +233,19 @@ function startGame(lv) {
   Kit.show("play"); drawBoard(); turnText();
   Kit.bubble(lv ? "Ván mới với " + GOAI.LEVELS[lv - 1].name + ". Con cầm quân Đen, đi trước nhé!" : "Ván hai người. Đen đi trước!");
 }
+/* the game against the computer is kept with the child, so time up or a closed tablet does not lose it */
+function keep() { if (mode !== "cpu") return; K.kid().cur = over || seq.length < 2 ? { at: Date.now() } : { at: Date.now(), lv: level, n: bd.n, target, seq: seq.slice() }; K.save(); }
+const kept = k => { const c = k.cur; return c && Array.isArray(c.seq) && c.seq.length >= 2 && [7, 9, 13].includes(c.n) && GOAI.LEVELS[c.lv - 1] ? c : null; };
+function resumeGame(c) {
+  startGame(c.lv, { n: c.n, target: c.target || 0 });
+  for (const p of c.seq) { if (p !== PASS && !bd.legal(p)) break; hist.push(bd.clone()); bd.play(p); seq.push(p); }
+  drawBoard(); turnText(); Kit.bubble("Mình chơi tiếp ván dở nhé! " + (bd.turn === BLACK ? "Tới lượt con, quân Đen." : "Tới lượt máy."));
+  if (!endCheck() && bd.turn === WHITE) cpuMove();
+}
 function turnText() { $("status").textContent = over ? "Hết ván" : busy && bd.turn === WHITE && mode !== "two" ? "⚪ Máy đang nghĩ…" : bd.turn === BLACK ? "⚫ Lượt Đen" : "⚪ Lượt Trắng"; }
 function play(p) {
   hist.push(bd.clone()); hintPt = -1;
-  const caps = bd.play(p); drawBoard();
+  const caps = bd.play(p); seq.push(p); drawBoard(); keep();
   if (caps > 0 && p !== PASS) Kit.bubble((bd.turn === WHITE ? "Đen" : "Trắng") + " ăn " + caps + " quân!");
   if (endCheck()) return;
   turnText();
@@ -243,11 +253,12 @@ function play(p) {
 }
 function cpuMove() {
   busy = true; turnText();
-  const at = bd.moves, lv = level;
+  const at = bd.moves, lv = level, mine = seq;   /* seq is a new list for every game: an answer for an older game is dropped */
   think({ kind: "move", board: pack(bd), level: lv, target }).then(r => {
+    if (seq !== mine) return;
     busy = false; if (over || bd.moves !== at || !(mode === "cpu" || inMatch)) return;
     hist.push(bd.clone());
-    const caps = bd.play(r.move); drawBoard();
+    const caps = bd.play(r.move); seq.push(r.move); drawBoard(); keep();
     if (r.move === PASS) Kit.bubble(bd.passes >= 2 ? "Máy cũng bỏ lượt." : "Máy bỏ lượt. Nếu con cũng thấy hết chỗ hay, bấm Bỏ lượt để đếm điểm.");
     else Kit.bubble(caps ? "Máy ăn " + caps + " quân của con! Xem nhóm nào còn ít khí nhé." : bd.c[r.move] && bd.libs(r.move, 2) === 1 ? "Quân trắng vừa đặt chỉ còn một khí đó!" : "Tới lượt con.");
     if (!endCheck()) turnText();
@@ -265,7 +276,7 @@ async function count() {
   finish(r.diff > 0 ? "black" : "white", "count");
 }
 function finish(winner, why) {
-  over = true; busy = false; turnText();
+  over = true; busy = false; turnText(); keep();
   const k = K.kid(), sc = lastScore && why === "count" ? lastScore : null;
   const detail = sc ? "Đen " + sc.black + " điểm, Trắng " + sc.white + " + " + bd.komi + " = " + (sc.white + bd.komi) + " điểm." : why === "capture" ? (winner === "black" ? "Đen" : "Trắng") + " ăn đủ " + target + " quân." : "";
   if (inMatch) {
@@ -308,8 +319,8 @@ $("passBtn").onclick = () => { if (busy || over || (mode === "cpu" && bd.turn !=
 $("undoBtn").onclick = () => {
   if (busy || over || !hist.length) return;
   const n = mode === "cpu" ? (bd.turn === BLACK ? 2 : 1) : 1;
-  for (let i = 0; i < n && hist.length; i++) bd = hist.pop();
-  hintPt = -1; drawBoard(); turnText(); Kit.bubble("Đi lại nước vừa rồi.");
+  for (let i = 0; i < n && hist.length; i++) { bd = hist.pop(); seq.pop(); }
+  hintPt = -1; drawBoard(); turnText(); keep(); Kit.bubble("Đi lại nước vừa rồi.");
 };
 $("resignBtn").onclick = () => { if (over || busy) return; if (mode === "two") return finish(bd.turn === BLACK ? "white" : "black", "resign"); if (bd.moves < 4) return openHome(); finish("white", "resign"); };
 $("back").onclick = () => { busy = false; openHome(); };

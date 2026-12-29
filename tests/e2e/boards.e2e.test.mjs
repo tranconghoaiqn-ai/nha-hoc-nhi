@@ -166,6 +166,27 @@ test("quiet refresh: both games answer for every child", { skip }, async () => {
   assert.equal(await page.eval("Link.refreshOne(CATALOG.get('co-vay'))"), 1);
 });
 
+test("a game left in the middle is still there: the same moves on the board, and it goes on", { skip, timeout: 60000 }, async () => {
+  const open = async g => { await page.eval("Screens.openKid(); 1"); await page.eval(`document.querySelector('#kidGames [data-game=${g}]').click(); 1`); await until(G("typeof K !== 'undefined' && K.childId === 'cBin' && document.getElementById('home').classList.contains('on')")); };
+  await open("co-tuong");
+  await page.eval(G("startGame(1); gameMove(XQ.legal(pos)[0]); 1"));
+  await until(G("moves.length === 2 && !busy"));
+  const fen = await page.eval(G("XQ.toFen(pos)"));
+  await open("co-tuong");
+  assert.match(await page.eval(G("document.getElementById('resume').textContent")), /chơi dở/);
+  await snap("x9-resume");
+  await page.eval(G("document.getElementById('resumeGo').click(); 1"));
+  assert.equal(await page.eval(G("XQ.toFen(pos)")), fen);
+  await page.eval(G("finish('loss'); 1")); 
+  assert.equal(await page.eval(G("kept(K.kid()) === null")), true, "a finished game is not offered again");
+  await open("co-vay");
+  await page.eval(G("document.getElementById('optKind').value = 'area'; startGame(1); play(bd.points()[10]); 1"));
+  await until(G("seq.length === 2 && !busy"));
+  const stones = await page.eval(G("JSON.stringify(pack(bd))"));
+  await open("co-vay"); await page.eval(G("document.getElementById('resumeGo').click(); 1"));
+  assert.equal(await page.eval(G("JSON.stringify(pack(bd))")), stones);
+});
+
 test("Ba mẹ chơi opens Cờ tướng with every level open and nothing counted on a child", { skip, timeout: 30000 }, async () => {
   await page.eval("Play.openParent('games/co-tuong/?grown=1'); 1");
   await until(G("typeof K !== 'undefined' && K.grown && document.getElementById('home').classList.contains('on')"));

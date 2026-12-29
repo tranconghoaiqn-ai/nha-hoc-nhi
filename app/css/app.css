@@ -227,3 +227,6 @@ input:focus, select:focus { outline: none; border-color: var(--blue); box-shadow
 .fold > summary::after { content: "▸"; color: var(--muted); transition: transform .15s; }
 .fold[open] > summary::after { transform: rotate(90deg); }
 .fold[open] > summary { margin-bottom: var(--s3); }
+
+/* a phone on its side: the PIN pad fits without scrolling */
+@media (max-height: 460px) { .pin-card { padding-block: var(--s2); } .pin-card .keys { gap: var(--s1); margin: var(--s1) 0; } .pin-card .key { height: 42px; } }

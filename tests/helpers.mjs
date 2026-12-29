@@ -5,6 +5,7 @@ const require = createRequire(import.meta.url);
 export const APP = fileURLToPath(new URL("../app/", import.meta.url));
 export const CATALOG = require(APP + "js/core/catalog.js");
 export const Family = require(APP + "js/core/family.js");
+export const PlayData = require(APP + "js/core/play-data.js");
 export const Faces = require(APP + "js/core/faces.js");
 globalThis.Family = Family;
 export const Sensei = require(APP + "js/core/sensei.js");

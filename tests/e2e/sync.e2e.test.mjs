@@ -109,6 +109,22 @@ test("a save that loses the race reads again and merges; a missing table says wh
   assert.equal(await page.eval("Sync.now()"), true);
 });
 
+test("what a child learnt in a game travels: the other device's stars come into Sudoku here, ours go up", { skip }, async () => {
+  const bin = await page.eval("FAM.children[0].id");
+  await page.eval(`(() => { localStorage.setItem("sudokuNhi.v1", JSON.stringify({ v: 1, kids: { "${bin}": { name: "Bin", stars: 4, levels: {}, best: {}, days: {} } } }));
+    __cloud.row.data.play = { "co-vay": { "${bin}": { stars: 7, lessons: { a: { stars: 3 } } } } }; __cloud.row.rev++; return 1; })()`);
+  assert.equal(await page.eval("Sync.now()"), true);
+  assert.equal(await cloud(`r.data.play.sudoku["${bin}"].stars`), 4);
+  assert.equal(await cloud(`r.data.play["co-vay"]["${bin}"].stars`), 7);
+  assert.equal(await page.eval(`JSON.parse(localStorage.getItem("coVayNhi.v1")).kids["${bin}"].stars`), 7);
+  assert.equal(await page.eval("FAM.play === undefined"), true, "the hub's own record stays small");
+  const saves = await page.eval("__cloud.saves");
+  await page.eval("Sync.now()"); assert.equal(await page.eval("__cloud.saves"), saves, "nothing new: nothing is written");
+  /* the backup file carries it too */
+  assert.equal(await page.eval(`(async () => { const t = JSON.stringify(Object.assign({}, FAM, { play: PlayData.backup(gameStore, ["${bin}"]) })); localStorage.removeItem("coVayNhi.v1");
+    await importBackup({ text: async () => t }); return JSON.parse(localStorage.getItem("coVayNhi.v1")).kids["${bin}"].stars === 7 && FAM.play === undefined; })()`), true);
+});
+
 test("settings: the switch, the status, and deleting the cloud copy keeps the children here", { skip }, async () => {
   await page.eval("Parent.open(); 1"); await pin("1357");
   await until("on('parent')"); await page.eval("Parent.setTab('account'); 1");

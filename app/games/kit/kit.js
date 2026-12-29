@@ -95,6 +95,12 @@ const Kit = (() => {
     const b = $("coachGo"); b.hidden = !rec;
     if (rec) { b.textContent = rec.kind === "cpu" ? "▶ Đấu máy cấp " + rec.level : rec.kind === "review" ? "▶ Ôn bài " + rec.title : "▶ Học bài " + rec.title; b.onclick = () => go(rec); }
   }
+  /* home screen: a game against the computer that was left in the middle (time up, tablet closed). label "" = none */
+  function resume(label, go) {
+    const old = $("resume"); if (old) old.remove(); if (!label) return;
+    const d = el("div", "resume"), b = el("button", "btn primary", "▶ Chơi tiếp ván này"); d.id = "resume"; b.id = "resumeGo"; b.onclick = go;
+    d.append(el("span", null, label), b); $("coach").after(d);
+  }
   /* home screen: the learning path, stage by stage. Short by default: every lesson already open, then the next two
      locked ones; the rest folds into one "Còn N bài nữa" button, so a child does not face a wall of padlocks */
   let fullPath = false;
@@ -143,5 +149,5 @@ const Kit = (() => {
     });
   }
   const stars = n => "⭐".repeat(n) + "☆".repeat(3 - n);
-  return { $, el, init, show, toast, speak, bubble, coach, path, levels, tabs, stars, params, set mute(v) { mute = v; if (v) try { speechSynthesis.cancel(); } catch (e) {} } };
+  return { $, el, init, show, toast, speak, bubble, coach, resume, path, levels, tabs, stars, params, set mute(v) { mute = v; if (v) try { speechSynthesis.cancel(); } catch (e) {} } };
 })();

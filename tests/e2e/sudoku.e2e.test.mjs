@@ -81,6 +81,17 @@ test("9×9 renders with box lines, and time-up pauses the board", { skip }, asyn
   await page.eval("Play.leave(); 1"); await until("on('kid')");
 });
 
+test("a puzzle left in the middle is offered again with its cells and its time", { skip }, async () => {
+  await page.eval("Screens.openKid(); document.querySelector('#kidGames [data-game=sudoku]').click(); 1");
+  await until(G("typeof P !== 'undefined' && childId === 'cBin' && document.getElementById('home').classList.contains('on')"));
+  await page.eval(G("start(S.LEVELS[0].id); sel = grid.indexOf(0); secs = 42; put(P.solution[sel]); 1"));
+  const g = await page.eval(G("JSON.stringify(grid)"));
+  await page.eval("Screens.openKid(); document.querySelector('#kidGames [data-game=sudoku]').click(); 1");
+  await until(G("typeof kept === 'function' && childId === 'cBin' && /đang dở/.test(document.getElementById('goOn').textContent)"));
+  await page.eval(G("document.getElementById('goOn').click(); 1"));
+  assert.equal(await page.eval(G("JSON.stringify(grid)")), g); assert.ok(await page.eval(G("secs >= 42")));
+});
+
 test("quiet refresh asks Sudoku Nhí for every child's summary too", { skip }, async () => {
   const res = await page.eval("Link.refreshOne(CATALOG.get('sudoku'))");
   assert.equal(res, 1);

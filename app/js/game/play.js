@@ -4,6 +4,8 @@
 const Play = (() => {
   const frame = $("gameFrame");
   let game = null, child = null, paused = false, helloT = 0, grownUp = false;
+  /* the game whose page is loaded: it keeps its records in memory, so sync must not write under it ("*" = any of them) */
+  let holds = null;
   const TICK = 5;
   function hello() {
     if (!game || !child) return;
@@ -11,9 +13,9 @@ const Play = (() => {
     Link.send(frame.contentWindow, game, "hello", { child: { id: child.id, name: child.name, av: child.av, age: child.age }, minutesLeft: left === Infinity ? null : Math.ceil(left / 60) });
   }
   function open(g, c) {
-    game = g; child = c; paused = false;
+    game = g; child = c; paused = false; holds = g.id;
     $("timeUp").classList.remove("on");
-    Link.attach(frame.contentWindow, g, { onReady: hello, onSummary: () => {}, onEvent: (type) => { if (type === "exit") leave(); },
+    Link.attach(frame.contentWindow, g, { onReady: hello, onSummary: () => { if (!game && on("kid")) Screens.openKid(); }, onEvent: (type) => { if (type === "exit") leave(); },
       onAsk: (m, win) => SenseiUI.forGame(g, win, m) });
     frame.src = CATALOG.url(g, location.href, { child: c.id });
     show("play"); clock();
@@ -22,11 +24,15 @@ const Play = (() => {
   }
   /* Ba mẹ chơi: behind the parent PIN, grown-up games with no clock, nothing counted on a child */
   function openParent(path = CATALOG.GROWN[0].path) {
-    game = null; child = null; paused = false; grownUp = true;
+    game = null; child = null; paused = false; grownUp = true; holds = "*";
     $("timeUp").classList.remove("on"); $("playClock").hidden = true;
     frame.src = new URL(path, location.href).href;
     show("play");
   }
+  frame.addEventListener("load", () => {
+    let blank = false; try { blank = frame.contentWindow.location.href === "about:blank"; } catch (e) {}
+    if (blank && holds && !game && !grownUp) { holds = null; Sync.soon(300); }   /* the game is gone: what was learnt can travel */
+  });
   frame.addEventListener("load", () => { if (game && frame.src !== "about:blank") helloT = setTimeout(hello, 300); });
   function leave() {
     if (grownUp) { grownUp = false; frame.src = "about:blank"; Screens.openWho(); return; }
@@ -49,7 +55,7 @@ const Play = (() => {
   }
   setInterval(() => {
     if (!game || !child || paused || !on("play") || document.visibilityState !== "visible") return;
-    Family.addUsage(FAM, child.id, TICK); save(); clock();
+    Family.addUsage(FAM, child.id, TICK); saveTick(); clock();
     if (Family.remaining(FAM, child.id) <= 0) timeUp();
   }, TICK * 1000);
 
@@ -66,5 +72,5 @@ const Play = (() => {
     Family.grant(FAM, child.id, 15); save();
     paused = false; $("timeUp").classList.remove("on"); clock(); hello();
   };
-  return { open, openParent, leave, get grownUp() { return grownUp; }, timeUp, get game() { return game; }, get child() { return child; }, get paused() { return paused; } };
+  return { open, openParent, leave, get grownUp() { return grownUp; }, timeUp, get game() { return game; }, get child() { return child; }, get paused() { return paused; }, get holds() { return holds; } };
 })();

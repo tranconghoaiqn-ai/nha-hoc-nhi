@@ -16,7 +16,7 @@ const AuthUI = (() => {
     tCode.type = tPass.type = "button"; tCode.id = p + "TabCode"; tPass.id = p + "TabPass";
     tabs.append(tCode, tPass);
 
-    const email = el("input"); email.type = "email"; email.id = p + "Email"; email.placeholder = "Email của tài khoản gia đình"; email.autocomplete = "username"; email.value = remembered();
+    const email = el("input"); email.type = "email"; email.id = p + "Email"; email.placeholder = "Email của tài khoản gia đình"; email.autocomplete = "username"; email.value = opts.email || remembered();
     const err = el("p", "err small"); err.id = p + "Err"; err.hidden = true;
     const info = el("p", "small auth-info"); info.id = p + "Info"; info.hidden = true;
 
@@ -66,6 +66,7 @@ const AuthUI = (() => {
       step2.hidden = false; send.hidden = true; email.readOnly = true;
       say("Đã gửi thư \u201cYour sign-in link\u201d tới " + email.value.trim() + ". Mở hộp thư ngay trên máy này và bấm link \u201cLog In\u201d trong thư: Nhà Học Nhí tự mở và lấy hồ sơ các bé. Bấm link trên điện thoại thì điện thoại được đăng nhập chứ không phải máy này. Không thấy thư thì xem cả mục Spam.");
       cooldown(60);
+      if (opts.sent) opts.sent();
     }
     send.onclick = () => busy(send, sendCode);
     again.onclick = () => busy(again, sendCode);

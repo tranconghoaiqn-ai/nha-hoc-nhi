@@ -35,7 +35,15 @@ cùng sửa một thứ thì máy đồng bộ sau thắng; giờ chơi của ha
 Bỏ đánh dấu để ngừng đồng bộ trên máy đó. **Xoá bản đồng bộ trên máy chủ** xoá dòng của gia đình trên Supabase
 (hồ sơ trên các máy vẫn còn).
 
-## Chưa có trong bản này
+## Tiến độ trong từng trò (từ bản 0.45.0)
 
-Dữ liệu chi tiết bên trong từng trò (ví dụ bàn Sudoku đang chơi dở) vẫn ở trên từng máy; ba mẹ xem được tóm tắt
-tiến độ mà trò gửi về. Cờ Nhí có đồng bộ riêng của nó.
+Bài đã học, sao, kỷ lục, từ và chữ đã thuộc, ván đang chơi dở của Sudoku, Cờ tướng, Cờ vây, Sân Kỹ Năng và Kana Nhí
+đi cùng hồ sơ, trong đúng bảng `hub_family` ở trên, **không cần thêm SQL**. Hai máy cùng chơi thì cộng lại, không mất
+sao. Trò đang mở trên màn hình được gộp ngay sau khi bé thoát ra. Cờ Nhí có đồng bộ riêng của nó.
+
+Vẫn ở lại từng máy: khuôn mặt, tranh vẽ trong Sân Kỹ Năng, sổ bài Guitar.
+
+## Quên mã PIN
+
+Bấm **Quên PIN?** ở bảng nhập PIN, xác nhận bằng tài khoản gia đình (thư hoặc mật khẩu), rồi đặt mã mới. Mã mới tự đi
+sang các máy khác. Máy chưa từng đăng nhập tài khoản gia đình thì không đặt lại được theo cách này.

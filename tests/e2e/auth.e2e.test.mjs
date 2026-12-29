@@ -116,4 +116,21 @@ test("the Account tab: signed in, change the password; signed out, the same form
   await snap("a4-account-forgot");
 });
 
+test("forgotten PIN: the family account proves it is a parent, another account does not, the new PIN goes to the cloud", { skip }, async () => {
+  await page.eval("__signIn(); Sync.setEnabled(true); 1"); await until("Sync.owner() === 'u-family'");
+  await page.eval("Screens.openWho(); Account.signIn = async () => { __auth.user = { id: __auth.next, email: 'x@example.com' }; }; Account.signOut = async () => { __auth.user = null; }; __auth.next = 'u-other'; Pin.ask(); 1").catch(() => {});
+  await until("$('pinPad').classList.contains('on')");
+  assert.equal(await page.eval("$('padForgot').hidden"), false);
+  await page.eval("$('padForgot').click(); 1"); await until("$('pinReset').classList.contains('on')");
+  assert.equal(await page.eval("$('prForm').hidden && !$('prAuth').hidden"), true, "being signed in from before is not enough");
+  await snap("a9-pin-reset");
+  await page.eval("__auth.user = { id: 'u-other' }; PinReset.proved().then(() => { window.__r = 'in'; }, e => { window.__r = e.message; }); 1");
+  await until("!!window.__r"); assert.match(await page.eval("__r"), /không phải tài khoản/); assert.equal(await page.eval("$('prForm').hidden"), true);
+  await page.eval("__signIn(); PinReset.proved(); 1"); await until("!$('prForm').hidden");
+  await type("prPin1", "8642"); await type("prPin2", "8640"); await page.eval("$('prForm').requestSubmit(); 1"); await until("!$('prErr').hidden");
+  await type("prPin2", "8642"); await page.eval("$('prForm').requestSubmit(); 1"); await until("!$('pinReset').classList.contains('on')");
+  assert.equal(await page.eval("Family.checkPin(FAM, '8642')"), true);
+  await page.eval("Sync.now()"); assert.equal(await page.eval("JSON.stringify(__cloud.row.data.pin) === JSON.stringify(FAM.pin)"), true);
+});
+
 test("no page errors", { skip }, () => { assert.deepEqual(errors, []); });
