@@ -21,9 +21,10 @@
     <div class="logo big-logo"><img class="logo-pic" src="art/logo-nha.svg" alt=""><span class="wordmark"><i>Nhà</i> <i>Học</i> <i>Nhí</i></span></div>
     <p class="lead">Chào bố mẹ! Mọi trò chơi học tập của bé ở cùng một chỗ.</p>
     <div id="welcomeChoose" class="choose" hidden>
-      <p class="choose-q">Nhà mình đã dùng Nhà Học Nhí chưa?</p>
-      <button id="wcNew" class="choice" type="button"><span class="choice-ico">🌱</span><b>Nhà mình mới dùng lần đầu</b><span class="small muted">Đặt mã PIN cho ba mẹ rồi thêm bé. Mất chừng một phút.</span></button>
+      <p id="wcAsk" class="choose-q">Nhà mình đã dùng Nhà Học Nhí chưa?</p>
+      <button id="wcNew" class="choice" type="button"><span class="choice-ico">🌱</span><b id="wcNewT">Nhà mình mới dùng lần đầu</b><span id="wcNewS" class="small muted">Đặt mã PIN cho ba mẹ rồi thêm bé. Mất chừng một phút.</span></button>
       <button id="wcJoin" class="choice" type="button"><span class="choice-ico">📲</span><b>Nhà mình đã dùng ở máy khác</b><span class="small muted">Đăng nhập bằng link gửi qua email để lấy hồ sơ các bé và mã PIN về máy này. Không cần nhớ mật khẩu.</span></button>
+      <button id="wcGrown" class="choice" type="button" hidden><span class="choice-ico">👪</span><b>Ba mẹ vào không cần hồ sơ bé</b><span class="small muted">Chơi thử, tập Guitar, đổi cài đặt. Cần mã PIN của máy này.</span></button>
     </div>
     <div id="welcomePin" class="card" hidden>
       <h3>Bước 1: Đặt mã PIN cho Góc phụ huynh</h3>
@@ -55,7 +56,8 @@
       <button id="joinBack" class="link small mt" type="button">← Quay lại</button>
     </div>
     <div id="welcomeKid" class="card" hidden>
-      <h3>Bước 2: Thêm bé đầu tiên</h3>
+      <button id="kidStepBack" class="link small" type="button">← Quay lại</button>
+      <h3>Thêm bé đầu tiên</h3>
       <div id="welcomeForm"></div>
     </div>
   </div>
@@ -131,7 +133,7 @@
 <div id="unlock" class="overlay" role="dialog" aria-modal="true" aria-labelledby="unlockTitle">
   <div class="card big">
     <h3 id="unlockTitle">Ba mẹ mở cho bé</h3>
-    <p class="small muted">Chọn bé sẽ học (tiến độ ghi vào đúng hồ sơ bé đó), hoặc vào phần của ba mẹ bên dưới.</p>
+    <p id="unlockHint" class="small muted">Chọn bé sẽ học (tiến độ ghi vào đúng hồ sơ bé đó), hoặc vào phần của ba mẹ bên dưới.</p>
     <div id="unlockKids" class="who-list"></div>
     <div class="row center"><button id="unlockParent" class="btn">🔒 Góc phụ huynh</button><button id="unlockGrown" class="btn">👪 Ba mẹ chơi</button><button id="unlockClose" class="btn">Đóng</button></div>
   </div>

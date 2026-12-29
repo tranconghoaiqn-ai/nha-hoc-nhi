@@ -47,24 +47,30 @@ const Screens = (() => {
     return f;
   }
 
-  /* first screen of a device with no family yet: ask first whether the family already uses the app elsewhere */
+  /* first screen of a device with no family yet: ask first whether the family already uses the app elsewhere.
+     A device that has a PIN but no child (set up once and left there) asks the same, so nobody is stuck in the "add a child" form */
   let wStep = "choose";
   function openWelcome(step) {
     show("welcome");
     if (step) wStep = step;
-    if (!Account.can && wStep !== "pin") wStep = "pin";
     const has = !!FAM.pin;
-    $("welcomeChoose").hidden = has || wStep !== "choose";
-    $("welcomePin").hidden = has || wStep !== "pin";
-    $("welcomeJoin").hidden = has || wStep !== "join";
+    if (!Account.can && (wStep === "join" || !has)) wStep = has ? "choose" : "pin";
+    if (has && wStep === "pin") wStep = "kid"; else if (!has && wStep === "kid") wStep = "pin";
+    $("wcAsk").textContent = has ? "Máy này đã có mã PIN nhưng chưa có hồ sơ bé nào." : "Nhà mình đã dùng Nhà Học Nhí chưa?";
+    $("wcNewT").textContent = has ? "Thêm bé đầu tiên" : "Nhà mình mới dùng lần đầu";
+    $("wcNewS").textContent = has ? "Tạo hồ sơ mới trên máy này: tên, tuổi, các trò được chơi." : "Đặt mã PIN cho ba mẹ rồi thêm bé. Mất chừng một phút.";
+    $("wcGrown").hidden = !has; $("wcJoin").hidden = !Account.can;
+    $("welcomeChoose").hidden = wStep !== "choose";
+    $("welcomePin").hidden = wStep !== "pin";
+    $("welcomeJoin").hidden = wStep !== "join";
     $("pinBack").hidden = !Account.can;
-    $("welcomeKid").hidden = !has;
-    if (has) childForm($("welcomeForm"), null, c => { FAM.cur = null; save(); $("welcomeForm").textContent = ""; openWho(); });
+    $("welcomeKid").hidden = wStep !== "kid";
+    if (wStep === "kid") childForm($("welcomeForm"), null, c => { FAM.cur = null; save(); $("welcomeForm").textContent = ""; openWho(); });
     else if (wStep === "join") drawJoin();
   }
   $("wcNew").onclick = () => openWelcome("pin");
   $("wcJoin").onclick = () => openWelcome("join");
-  $("pinBack").onclick = $("joinBack").onclick = () => openWelcome("choose");
+  $("pinBack").onclick = $("joinBack").onclick = $("kidStepBack").onclick = () => openWelcome("choose");
   $("joinFresh").onclick = () => openWelcome("pin");
   /* a new device of a family that already syncs: sign in (a code by email, or the password), then bring the children,
      PIN and settings here. Already signed in (Cờ Nhí on this browser shares the sign-in): one button. */
@@ -87,7 +93,7 @@ const Screens = (() => {
   $("joinRetry").onclick = fetchFamily;
   $("joinOther").onclick = async () => { await Account.signOut(); $("joinEmpty").hidden = true; drawJoin(); };
   Account.onChange(u => {
-    if (!on("welcome") || FAM.pin) return;
+    if (!on("welcome") || FAM.children.length) return;
     /* came back from the link in the mail: bring the family at once; signed in by Cờ Nhí here: offer it */
     if (u && Account.fromMail === "login" && !fetched) { fetched = true; openWelcome("join"); fetchFamily(); }
     else if (u && wStep === "choose") openWelcome("join");
@@ -101,11 +107,11 @@ const Screens = (() => {
     if (!$("termsOk").checked) { err.hidden = false; err.textContent = "Bố mẹ đánh dấu đồng ý với chính sách quyền riêng tư trước nhé."; return; }
     Family.agree(FAM); $("termsOk").checked = false;
     await Family.setPin(FAM, a); save(); err.hidden = true; $("pin1").value = $("pin2").value = "";
-    openWelcome();
+    openWelcome("kid");
   };
 
   function openWho() {
-    if (!FAM.pin) return openWelcome();
+    if (!FAM.pin || !FAM.children.length) return openWelcome("choose");
     show("who");
     /* with the camera on (login "face") children do not pick a profile: no pictures to tap here */
     const box = $("whoList"); box.textContent = "";
@@ -128,7 +134,8 @@ const Screens = (() => {
   function openUnlock(name) {
     const box = $("unlockKids"); box.textContent = "";
     for (const c of FAM.children) box.append(card(c, () => { closeUnlock(false); FAM.cur = c.id; Family.logIn(FAM, c.id, "parent"); save(); openKid(); }));
-    $("unlockTitle").textContent = name ? "Chào " + name + " 👋" : "Ba mẹ mở cho bé";
+    $("unlockTitle").textContent = name ? "Chào " + name + " 👋" : FAM.children.length ? "Ba mẹ mở cho bé" : "Ba mẹ muốn làm gì?";
+    $("unlockHint").hidden = !FAM.children.length;
     $("unlock").classList.add("on");
     clearTimeout(unlockT); unlockT = setTimeout(() => { if ($("unlock").classList.contains("on")) closeUnlock(true); }, 60000);
   }

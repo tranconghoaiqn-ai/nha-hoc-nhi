@@ -133,4 +133,12 @@ test("forgotten PIN: the family account proves it is a parent, another account d
   await page.eval("Sync.now()"); assert.equal(await page.eval("JSON.stringify(__cloud.row.data.pin) === JSON.stringify(FAM.pin)"), true);
 });
 
+test("a device with a PIN and no child still brings the family from the account", { skip }, async () => {
+  await page.eval("Sync.setEnabled(false); localStorage.removeItem('nhaHocNhi.v1.base'); localStorage.removeItem('nhaHocNhi.sync'); FAM = Family.newFamily(); __auth.user = null; 1");
+  await page.eval("Family.setPin(FAM, '1111').then(() => { saveLocal(); Screens.openWelcome('choose'); }); 1"); await until("!!FAM.pin && !$('welcomeChoose').hidden");
+  await page.eval("__signIn(); $('wcJoin').click(); 1"); await until("!$('welcomeJoin').hidden && !$('joinSigned').hidden");
+  await page.eval("$('joinFetch').click(); 1"); await until("on('who') && FAM.children.length === 1");
+  assert.equal(await page.eval("Family.checkPin(FAM, '8642')"), true, "the family's PIN, not the one left on this device");
+});
+
 test("no page errors", { skip }, () => { assert.deepEqual(errors, []); });

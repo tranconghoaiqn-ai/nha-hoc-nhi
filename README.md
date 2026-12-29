@@ -11,6 +11,11 @@ https://<tài-khoản>.github.io/vuong-quoc-co-nhi/    Cờ Nhí (từ 1.4.2)
 https://<tài-khoản>.github.io/kana-nhi/             Kana Nhí (từ 0.2.1)
 ```
 
+## Bản 0.48.1: máy có mã PIN mà chưa có bé không còn bị kẹt
+
+- Mở app trên máy đã đặt PIN nhưng chưa thêm bé: có ba lối (lấy hồ sơ từ máy khác, thêm bé, ba mẹ vào), không vào thẳng ô nhập tên bé nữa.
+- Màn "Thêm bé đầu tiên" có nút Quay lại.
+
 ## Bản 0.48.0: Guitar AI Tutor 0.28.0, kỹ thuật solo và câu solo mẫu
 
 - Sổ bài có sẵn hai bài của app, học từng câu với Cú dạy (nghe mẫu, từng nốt, 60-80-100%):

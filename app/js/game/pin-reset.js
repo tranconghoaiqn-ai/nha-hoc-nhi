@@ -15,6 +15,8 @@ const PinReset = (() => {
     $("prSay").textContent = owner ? "Ba mẹ xác nhận bằng tài khoản gia đình, rồi đặt mã PIN mới."
       : "Máy này chưa từng đăng nhập tài khoản gia đình, nên app không biết ai là ba mẹ để cho đặt lại PIN. " +
         (FAM.parents.some(p => p.faceAt) ? "Ba mẹ vẫn vào được bằng khuôn mặt: bấm 👪 Ba mẹ rồi nhìn vào camera, sau đó đổi PIN trong Cài đặt." : "Nếu máy khác của nhà mình đang dùng Nhà Học Nhí, ba mẹ thử lại mã PIN của máy đó.");
+    /* a PIN with no child behind it, never signed in: nothing to protect yet, so a new PIN can be typed at once */
+    if (!owner && !FAM.children.length) { form(); $("prSay").textContent = "Máy này chưa có hồ sơ bé nào, nên ba mẹ đặt luôn mã PIN mới được. Mã gồm 4 chữ số."; return; }
     if (owner) AuthUI.mount($("prAuth"), "pr", { email: Account.user && Account.user.email,
       sent: () => { try { localStorage.setItem(ASKED, JSON.stringify({ at: Date.now(), owner })); } catch (e) {} }, done: proved });
     $("pinReset").classList.add("on");

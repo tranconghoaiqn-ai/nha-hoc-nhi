@@ -240,6 +240,8 @@ const Parent = (() => {
     FaceUI.quietParent();
     if (FAM.children.length) Screens.openUnlock(null); else open(true);
   };
+  /* a device with a PIN and no child: the first screen's third choice */
+  $("wcGrown").onclick = async () => { if (await FaceUI.askParent("Ba mẹ", "Nhập mã PIN của bố mẹ")) { FaceUI.quietParent(); Screens.openUnlock(null); } };
   /* Ba mẹ chơi: PIN, then pick a grown-up app */
   function grownPick() {
     const box = $("grownList"); box.textContent = "";

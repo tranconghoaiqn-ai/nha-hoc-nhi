@@ -60,6 +60,20 @@ test("first visit: the parent sets a 4-digit PIN (typed twice), then adds the fi
   await until("!$('welcomeKid').hidden");
   assert.equal(await page.eval("Family.agreed(FAM) && FAM.terms.v === Family.TERMS_V"), true);
   assert.ok(await page.eval("FAM.pin && FAM.pin.hash.length === 64 && !localStorage.getItem('nhaHocNhi.v1').includes('1357')"));
+  /* not stuck here: back to the choices, also after opening the app again with a PIN and no child */
+  await page.eval("$('kidStepBack').click(); 1");
+  assert.equal(await page.eval("$('welcomeKid').hidden && !$('welcomeChoose').hidden && !$('wcJoin').hidden && !$('wcGrown').hidden"), true);
+  await page.eval("location.reload(); 1").catch(() => {}); await sleep(1200);
+  await until("typeof Parent !== 'undefined' && document.readyState === 'complete' && on('welcome')");
+  assert.equal(await page.eval("!!FAM.pin && $('welcomeKid').hidden && !$('welcomeChoose').hidden"), true);
+  await snap("1b-pin-no-child");
+  /* the parent corner opens with the PIN, and leaving it comes back here */
+  await page.eval("$('wcGrown').click(); 1"); await until("$('pinPad').classList.contains('on')");
+  for (const d of "1357") await page.eval(`Pin.press("${d}")`);
+  await until("$('unlock').classList.contains('on')"); await snap("1c-parent-menu-no-child");
+  await page.eval("$('unlockParent').click(); 1"); await until("on('parent')"); await page.eval("$('parentClose').click(); 1"); await until("on('welcome') && !$('welcomeChoose').hidden");
+  await page.eval("$('wcJoin').click(); 1"); assert.equal(await page.eval("!$('welcomeJoin').hidden"), true); await page.eval("$('joinBack').click(); 1");
+  await page.eval("$('wcNew').click(); 1"); await until("!$('welcomeKid').hidden");
   await page.eval(`$("kfName").value = "Bin"; document.querySelector("#welcomeForm form").requestSubmit(); 1`);
   await until("on('who')");
   /* a new family signs children in by face: nothing for a child to tap, the owl says faces are not taught yet */
