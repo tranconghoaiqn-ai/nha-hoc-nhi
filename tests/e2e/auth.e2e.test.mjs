@@ -116,6 +116,19 @@ test("the Account tab: signed in, change the password; signed out, the same form
   await snap("a4-account-forgot");
 });
 
+test("the Account tab before the privacy policy is agreed to: its tick box is right there, and signing in goes on after it", { skip }, async () => {
+  await page.eval("__auth.sent = []; FAM.terms = null; $('acctTabCode').click(); Parent.setTab('account'); 1");
+  assert.equal(await page.eval("$('acctTermsBox').getClientRects().length > 0 && !$('acctTerms').checked"), true);
+  await page.eval("$('acctSend').click(); 1"); await until("!$('acctErr').hidden");
+  assert.match(await page.eval("$('acctErr').textContent"), /ngay phía trên/);
+  assert.deepEqual(await page.eval("__auth.sent"), []);
+  await snap("a5-account-terms");
+  await page.eval("$('acctTerms').click(); 1");
+  assert.equal(await page.eval("Family.agreed(FAM) && $('acctTermsBox').hidden && $('acctErr').hidden"), true);
+  await page.eval("$('acctSend').click(); 1"); await until("!$('acctStep2').hidden");
+  assert.deepEqual(await page.eval("__auth.sent"), ["giadinh@example.com"]);
+});
+
 test("forgotten PIN: the family account proves it is a parent, another account does not, the new PIN goes to the cloud", { skip }, async () => {
   await page.eval("__signIn(); Sync.setEnabled(true); 1"); await until("Sync.owner() === 'u-family'");
   await page.eval("Screens.openWho(); Account.signIn = async () => { __auth.user = { id: __auth.next, email: 'x@example.com' }; }; Account.signOut = async () => { __auth.user = null; }; __auth.next = 'u-other'; Pin.ask(); 1").catch(() => {});

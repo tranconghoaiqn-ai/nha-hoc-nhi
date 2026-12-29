@@ -11,6 +11,10 @@ https://<tài-khoản>.github.io/vuong-quoc-co-nhi/    Cờ Nhí (từ 1.4.2)
 https://<tài-khoản>.github.io/kana-nhi/             Kana Nhí (từ 0.2.1)
 ```
 
+## Bản 0.48.2: đồng ý chính sách ngay tại chỗ đăng nhập
+
+- Thẻ Tài khoản: chưa đồng ý chính sách quyền riêng tư thì ô đồng ý hiện ngay trên nút gửi link, không phải sang thẻ Cài đặt tìm.
+
 ## Bản 0.48.1: máy có mã PIN mà chưa có bé không còn bị kẹt
 
 - Mở app trên máy đã đặt PIN nhưng chưa thêm bé: có ba lối (lấy hồ sơ từ máy khác, thêm bé, ba mẹ vào), không vào thẳng ô nhập tên bé nữa.

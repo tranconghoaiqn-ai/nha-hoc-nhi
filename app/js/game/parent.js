@@ -152,9 +152,9 @@ const Parent = (() => {
     $("termsAgainBox").hidden = ok; $("termsAgain").checked = false;
     if (!ok) $("termsAgainBox").closest("details").open = true; /* the one thing to do here: show it unfolded */
   }
-  $("termsAgain").onchange = () => { if (!$("termsAgain").checked) return; Family.agree(FAM); save(); drawTerms(); drawAccount(); toast("Đã ghi nhận sự đồng ý."); };
-  let acctMounted = false;
-  const needTerms = () => { if (!Family.agreed(FAM)) throw new Error("Bố mẹ đồng ý chính sách quyền riêng tư (thẻ Cài đặt, mục Quyền riêng tư) trước khi đăng nhập."); };
+  function agreeTerms() { Family.agree(FAM); save(); drawTerms(); drawAccount(); toast("Đã ghi nhận sự đồng ý."); }
+  $("termsAgain").onchange = () => { if ($("termsAgain").checked) agreeTerms(); };
+  let acctForm = null;
   /* signed in from the parent corner: this device starts syncing by itself, so another device can fetch the family */
   async function signedIn() {
     drawAccount(); toast("Đã đăng nhập.");
@@ -164,12 +164,13 @@ const Parent = (() => {
   function drawAccount() {
     const u = Account.user;
     $("acctAuth").hidden = !!u; $("acctOut").hidden = !u; drawSync();
-    if (!u && !acctMounted && Account.can) { acctMounted = true; AuthUI.mount($("acctAuth"), "acct", { before: needTerms, done: signedIn }); }
+    if (!u && !acctForm && Account.can) acctForm = AuthUI.mount($("acctAuth"), "acct", { terms: { agreed: () => Family.agreed(FAM), agree: agreeTerms }, done: signedIn });
+    if (acctForm) acctForm.drawTerms();
     $("acctWho").textContent = u ? "Đã đăng nhập: " + (u.email || "tài khoản gia đình") : "";
     $("aiOn").checked = FAM.ai !== false;
     $("keyBox").hidden = !u;
     if (u) drawKey();
-    $("acctNote").textContent = !Account.can ? "Bản này chưa nối tài khoản." : u ? (!Family.agreed(FAM) ? "Cú chưa dùng AI: bố mẹ đồng ý chính sách quyền riêng tư ở thẻ trên trước." : FAM.ai === false ? "AI đang tắt: Cú dùng gợi ý có sẵn." : "Cú Sensei trả lời bằng AI khi có mạng.") : "Chưa đăng nhập: Cú dùng gợi ý có sẵn trên máy.";
+    $("acctNote").textContent = !Account.can ? "Bản này chưa nối tài khoản." : u ? (!Family.agreed(FAM) ? "Cú chưa dùng AI: bố mẹ đồng ý chính sách quyền riêng tư ở thẻ Cài đặt trước." : FAM.ai === false ? "AI đang tắt: Cú dùng gợi ý có sẵn." : "Cú Sensei trả lời bằng AI khi có mạng.") : "Chưa đăng nhập: Cú dùng gợi ý có sẵn trên máy.";
   }
   const KEYERR = { "bad-key": "Khoá không đúng hoặc đã bị thu hồi.", "provider-off": "Nhà cung cấp này đang tắt.", "no-secret": "Máy chủ chưa đặt AI_KEYS_SECRET (xem hướng dẫn).",
     "check-failed": "Chưa kiểm tra được khoá, thử lại sau.", offline: "Không có mạng.", auth: "Cần đăng nhập lại." };

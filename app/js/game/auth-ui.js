@@ -9,7 +9,9 @@ const AuthUI = (() => {
   const remember = v => { try { localStorage.setItem(LAST, String(v).trim()); } catch (e) {} };
 
   /* box: the element to fill; p: the id prefix (ids stay unique on the page);
-     opts.before(): may throw Error(text) to stop (e.g. terms not agreed); opts.done(): after signing in */
+     opts.before(): may throw Error(text) to stop; opts.done(): after signing in;
+     opts.terms: { agreed(), agree() }: until the parent has agreed to the privacy policy, its tick box stands right above the
+     button, and signing in without it says so there (nobody is sent to another tab) */
   function mount(box, p, opts = {}) {
     box.textContent = "";
     const tabs = el("div", "tabs auth-tabs"), tCode = el("button", "on", "✉️ Nhận link qua email"), tPass = el("button", null, "🔑 Dùng mật khẩu");
@@ -39,7 +41,14 @@ const AuthUI = (() => {
     const forgot = el("button", "link small", "Quên mật khẩu?"); forgot.type = "button"; forgot.id = p + "Forgot";
     passBox.append(pass, inBtn, forgot);
 
-    box.append(tabs, email, codeBox, passBox, info, err);
+    const terms = el("label", "check small auth-terms"), tick = el("input"), tText = el("span"), tLink = el("a", null, "Chính sách quyền riêng tư");
+    terms.id = p + "TermsBox"; tick.type = "checkbox"; tick.id = p + "Terms"; tLink.href = "chinh-sach.html"; tLink.target = "_blank";
+    tText.append("Tôi là bố/mẹ hoặc người giám hộ của các bé, đã đọc ", tLink, " và đồng ý thay cho các bé.");
+    terms.append(tick, tText);
+    const drawTerms = () => { terms.hidden = !opts.terms || opts.terms.agreed(); if (!terms.hidden) tick.checked = false; };
+    drawTerms();
+
+    box.append(tabs, email, terms, codeBox, passBox, info, err);
 
     const say = (text, bad) => { err.hidden = !bad; info.hidden = !!bad; (bad ? err : info).textContent = text; (bad ? info : err).textContent = ""; };
     const quiet = () => { err.hidden = info.hidden = true; };
@@ -51,7 +60,10 @@ const AuthUI = (() => {
     }
     async function busy(btn, fn) {
       btn.disabled = true; quiet();
-      try { if (opts.before) opts.before(); await fn(); }
+      try {
+        if (opts.terms && !opts.terms.agreed()) { tick.focus(); throw new Error("Bố mẹ đánh dấu ô đồng ý chính sách ngay phía trên rồi bấm lại nhé."); }
+        if (opts.before) opts.before(); await fn();
+      }
       catch (x) { say(x.message || "Có lỗi, thử lại nhé.", true); }
       btn.disabled = false;
     }
@@ -59,6 +71,7 @@ const AuthUI = (() => {
       tCode.classList.toggle("on", m === "code"); tPass.classList.toggle("on", m === "pass");
       codeBox.hidden = m !== "code"; passBox.hidden = m !== "pass"; quiet();
     }
+    tick.onchange = () => { if (!tick.checked) return; quiet(); opts.terms.agree(); };
     tCode.onclick = () => mode("code");
     tPass.onclick = () => mode("pass");
     async function sendCode() {
@@ -82,7 +95,7 @@ const AuthUI = (() => {
       await Account.resetPassword(email.value); remember(email.value);
       say("Đã gửi thư đặt lại mật khẩu tới " + email.value.trim() + ". Mở thư trên máy này, bấm link, rồi gõ mật khẩu mới. Không muốn đổi mật khẩu? Chọn \u201cNhận link qua email\u201d để vào ngay.");
     });
-    return { mode };
+    return { mode, drawTerms };
   }
 
   /* the "new password" dialog: after a reset link, or from the Account tab */
