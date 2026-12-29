@@ -71,20 +71,44 @@ const Kit = (() => {
   function show(id) { document.querySelectorAll(".screen").forEach(s => s.classList.toggle("on", s.id === id)); window.scrollTo(0, 0); }
   let toastT = 0;
   function toast(m) { const t = $("toast"); t.textContent = m; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, 2400); }
+  /* a question with big buttons, in the page (no browser dialogs). options: [label, what to do, primary?] */
+  function choose(text, options) {
+    const old = $("chooseBox"); if (old) old.remove();
+    const o = el("div", "overlay on"), c = el("div", "card"), r = el("div", "row center"); o.id = "chooseBox"; o.setAttribute("role", "dialog"); o.setAttribute("aria-label", text);
+    for (const [label, f, primary] of options) { const b = el("button", "btn big" + (primary ? " primary" : ""), label); b.onclick = () => { o.remove(); if (f) f(); }; r.append(b); }
+    c.append(el("div", "stars", "🦉"), el("h3", null, text), r); o.append(c); document.body.append(o); speak(text);
+  }
+  /* little sounds, so right and wrong are not told by colour or words alone */
+  let ac = null;
+  function sound(kind) {
+    if (mute || quietPage()) return;
+    try {
+      if (!ac) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return; ac = new A(); }
+      if (ac.state === "suspended") ac.resume();
+      const notes = { good: [660, 880], win: [523, 659, 784, 1047], bad: [330, 250] }[kind] || [];
+      notes.forEach((f, i) => { const s = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + i * 0.11; s.type = kind === "bad" ? "triangle" : "sine"; s.frequency.value = f; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.16, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.2); s.connect(g).connect(ac.destination); s.start(t); s.stop(t + 0.22); });
+    } catch (e) {}
+  }
+  const quietPage = () => new URLSearchParams(location.search).get("quiet") === "1";
   /* Cú speaks Vietnamese when the device has a Vietnamese voice and the sound is on */
-  let mute = false;
+  let mute = false, unsaid = null;
+  /* the list of voices arrives a moment after the page: the first sentence waits for it (3 seconds at most) */
+  try { speechSynthesis.getVoices(); speechSynthesis.addEventListener("voiceschanged", () => { const u = unsaid; unsaid = null; if (u && Date.now() - u.at < 3000) speak(u.text); }); } catch (e) {}
   function speak(text) {
     try {
-      if (mute || !window.speechSynthesis || new URLSearchParams(location.search).get("quiet") === "1") return;
-      const v = speechSynthesis.getVoices().find(x => /^vi/i.test(x.lang)); if (!v) return;
+      if (mute || !window.speechSynthesis || quietPage()) return;
+      const all = speechSynthesis.getVoices(); unsaid = all.length ? null : { text, at: Date.now() };
+      const v = all.find(x => /^vi/i.test(x.lang)); if (!v) return;
       speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text.replace(/[🦉⭐️🎉]/gu, "")); u.voice = v; u.lang = v.lang; u.rate = 0.95; speechSynthesis.speak(u);
     } catch (e) {}
   }
   /* the bubble under the board: Cú's words, with an optional "Tiếp" button for a lesson's explanation */
-  function bubble(text, { tone = "", next = null, nextLabel = "Tiếp ▶" } = {}) {
+  const owl = text => { const o = el("span", "owl", "🦉"); o.setAttribute("role", "button"); o.setAttribute("aria-label", "Nghe Cú đọc lại"); o.onclick = () => speak(text); return o; };
+  function bubble(text, { tone = "", next = null, nextLabel = "Tiếp ▶", other = null, otherLabel = "" } = {}) {
     const b = $("bubble"); b.className = "bubble " + tone; b.textContent = "";
-    b.append(el("span", "owl", "🦉"), el("span", "words", text));
+    b.append(owl(text), el("span", "words", text));   /* a tap on the owl says it again */
     if (next) { const btn = el("button", "btn small primary", nextLabel); btn.id = "bubbleNext"; btn.onclick = next; b.append(btn); }
+    if (other) { const btn = el("button", "btn small", otherLabel); btn.id = "bubbleOther"; btn.onclick = other; b.append(btn); }
     speak(text);
   }
 
@@ -92,6 +116,7 @@ const Kit = (() => {
   function coach(K, course, rec, go) {
     const box = $("coach"); if (!box) return;
     $("coachText").textContent = rec ? rec.why : "Con đã học hết giáo trình rồi! Chơi với máy cấp cao hơn nhé.";
+    { const o = box.querySelector(".owl"); if (o) { o.setAttribute("role", "button"); o.setAttribute("aria-label", "Nghe Cú đọc"); o.onclick = () => speak($("coachText").textContent); } }
     const b = $("coachGo"); b.hidden = !rec;
     if (rec) { b.textContent = rec.kind === "cpu" ? "▶ Đấu máy cấp " + rec.level : rec.kind === "review" ? "▶ Ôn bài " + rec.title : "▶ Học bài " + rec.title; b.onclick = () => go(rec); }
   }
@@ -149,5 +174,5 @@ const Kit = (() => {
     });
   }
   const stars = n => "⭐".repeat(n) + "☆".repeat(3 - n);
-  return { $, el, init, show, toast, speak, bubble, coach, resume, path, levels, tabs, stars, params, set mute(v) { mute = v; if (v) try { speechSynthesis.cancel(); } catch (e) {} } };
+  return { $, el, init, show, toast, speak, bubble, choose, sound, coach, resume, path, levels, tabs, stars, params, set mute(v) { mute = v; if (v) try { speechSynthesis.cancel(); } catch (e) {} } };
 })();

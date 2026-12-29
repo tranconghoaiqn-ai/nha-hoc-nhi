@@ -30,7 +30,7 @@ before(async () => {
   await page.size(1280, 800);
   await Promise.race([page.goto("http://localhost:" + srv.address().port + "/nha-hoc-nhi/"), sleep(5000)]);
   await until("typeof Parent !== 'undefined' && document.readyState === 'complete'");
-  await page.eval(`(async () => { localStorage.setItem("nhaHocNhi.v1", JSON.stringify({ v: 1, children: [{ id: "cBin", name: "Bin", av: "🦊", age: 7, games: ["conhi", "sudoku"], limit: 60 }], pin: null, knownGames: ["conhi", "kana-nhi", "sudoku"] }));
+  await page.eval(`(async () => { localStorage.setItem("nhaHocNhi.v1", JSON.stringify({ v: 1, children: [{ id: "cBin", name: "Bin", av: "🦊", age: 6, games: ["conhi", "sudoku"], limit: 60 }], pin: null, knownGames: ["conhi", "kana-nhi", "sudoku"] }));
     await Family.setPin(FAM, "1357"); location.reload(); return 1; })()`).catch(() => {});
   await sleep(1500);
   await until("typeof Parent !== 'undefined' && document.readyState === 'complete' && FAM.children.length === 1");

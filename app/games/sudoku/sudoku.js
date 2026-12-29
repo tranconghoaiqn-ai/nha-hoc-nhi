@@ -28,13 +28,13 @@ function openHome() {
   const k = kid(); if (!k) return;
   show("home");
   $("who").textContent = k.name ? "👤 " + k.name : "";
-  $("pics").checked = DB.pics[childId] !== false;
+  $("pics").checked = DB.pics[childId] !== false; $("mute").checked = !!DB.mute; Kit.mute = !!DB.mute;
   const u = S.unlocked(k), box = $("ladder"); box.textContent = "";
   S.LEVELS.forEach((L, i) => {
-    const w = k.wins[L.id] || 0, b = el("button", "lv" + (i > u ? " lock" : i === u ? " cur" : "") + (w >= S.WINS_TO_PASS ? " pass" : ""));
+    const w = k.wins[L.id] || 0, b = el("button", "lv" + (i > u ? " lock" : i === u ? " cur" : "") + (S.cleared(k, L.id) ? " pass" : ""));
     b.dataset.level = L.id;
     b.append(el("span", "small muted", "Cấp " + (i + 1)), el("b", null, (i > u ? "🔒 " : "") + L.name), el("span", "dots", "●".repeat(Math.min(w, S.WINS_TO_PASS)) + "○".repeat(Math.max(0, S.WINS_TO_PASS - w))));
-    b.onclick = () => { if (i <= u) start(L.id); };
+    b.onclick = () => { if (i <= u) startAsk(L.id); };
     box.append(b);
   });
   const won = Object.values(k.wins).reduce((a, b) => a + b, 0);
@@ -44,6 +44,14 @@ function openHome() {
   $("goOn").onclick = () => c ? resume(c) : start(S.LEVELS[u].id);
 }
 $("pics").onchange = () => { DB.pics[childId] = $("pics").checked; saveDb(); };
+$("mute").onchange = () => { DB.mute = $("mute").checked; Kit.mute = DB.mute; saveDb(); };
+const RULE = () => "Mỗi hàng, mỗi cột, mỗi khung nhỏ: mỗi " + (DB.pics[childId] !== false ? "hình" : "số") + " chỉ có một lần. Con chạm vào ô trống, rồi chọn ở dưới.";
+$("rule").onclick = () => Kit.speak(RULE());
+/* a new puzzle would wipe the one left in the middle: ask first */
+function startAsk(id) {
+  const c = kept(kid()); if (!c || !c.grid.some((v, i) => v !== c.p.puzzle[i])) return start(id);
+  Kit.choose("Con còn một câu đang giải dở. Mình giải tiếp câu đó chứ?", [["▶ Giải tiếp", () => resume(c), true], ["Bỏ, câu mới", () => start(id)]]);
+}
 
 /* ---------- play ---------- */
 let P = null, grid = [], sel = -1, mistakes = 0, hints = 0, secs = 0, paused = false;
@@ -65,6 +73,7 @@ function enter(levelId) {
   $("levelName").textContent = S.LEVELS.find(l => l.id === levelId).name;
   $("done").classList.remove("on");
   drawBoard(); drawPad(); show("play"); tally();
+  { const k = kid(); if (k && !Object.keys(k.wins).length) Kit.speak(RULE()); }   /* the first puzzles: Cú says the rule */
 }
 function drawBoard() {
   const n = P.size, [br, bc] = P.box, b = $("board"); b.style.setProperty("--n", n); b.textContent = "";
@@ -94,12 +103,12 @@ function tally() { $("tally").textContent = (mistakes ? "Nhầm " + mistakes : "
 function put(v) {
   if (paused || sel < 0 || P.puzzle[sel]) { if (sel < 0) toast("Chạm vào một ô trống trước nhé"); return; }
   if (P.solution[sel] !== v) {
-    mistakes++; tally(); grid[sel] = v; drawBoard();
+    mistakes++; tally(); grid[sel] = v; drawBoard(); Kit.sound("bad");
     const c = $("board").children[sel]; c.classList.add("bad");
     const i = sel; setTimeout(() => { if (grid[i] === v) { grid[i] = 0; drawBoard(); } }, 700);
     return;
   }
-  grid[sel] = v; drawBoard(); drawPad();
+  grid[sel] = v; drawBoard(); drawPad(); Kit.sound("good");
   if (S.complete(grid, P.solution)) finish(); else keep();
 }
 $("erase").onclick = () => { if (sel >= 0 && !P.puzzle[sel]) { grid[sel] = 0; drawBoard(); drawPad(); keep(); } };
@@ -123,14 +132,15 @@ function finish() {
   const before = S.unlocked(k), stars = S.win(k, P.level, { mistakes, hints, sec });
   saveDb();
   $("doneStars").textContent = "⭐".repeat(stars) + "☆".repeat(3 - stars);
-  $("doneText").textContent = stars === 3 ? "Hoàn hảo! Không nhầm ô nào!" : stars === 2 ? "Giỏi quá!" : "Xong rồi! Lần sau thử ít gợi ý hơn nhé.";
+  $("doneText").textContent = stars === 3 ? "Hoàn hảo! Không nhầm ô nào!" : stars === 2 ? (mistakes ? "Giỏi quá! Chỉ nhầm " + mistakes + " ô thôi." : "Giỏi quá! Không nhầm ô nào.") : mistakes > hints ? "Xong rồi! Lần sau nhìn kỹ hàng và cột trước khi đặt nhé." : "Xong rồi! Lần sau thử ít gợi ý hơn nhé.";
+  Kit.sound("win"); Kit.speak($("doneText").textContent);
   const up = S.unlocked(k) > before;
   $("doneMore").textContent = (up ? "🎉 Mở khoá cấp mới: " + S.LEVELS[S.unlocked(k)].name + ". " : "") + "Thời gian " + clockText(sec) + ".";
   $("done").classList.add("on");
   emit("level-win", { level: P.level, stars, mistakes, hints, sec: Math.round(sec) });
   sendSummary();
 }
-$("next").onclick = () => { const k = kid(), L = S.LEVELS[S.unlocked(k)]; start((k.wins[P.level] || 0) < S.WINS_TO_PASS ? P.level : L.id); };
+$("next").onclick = () => { const k = kid(), L = S.LEVELS[S.unlocked(k)]; start(S.cleared(k, P.level) ? L.id : P.level); };
 $("toHome").onclick = () => { $("done").classList.remove("on"); openHome(); };
 $("back").onclick = () => openHome();
 const clockText = s => Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0");

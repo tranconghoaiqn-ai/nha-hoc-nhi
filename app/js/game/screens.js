@@ -21,6 +21,9 @@ const Screens = (() => {
     age.append(Object.assign(el("option", null, "Tuổi (không bắt buộc)"), { value: "" }));
     for (const a of Family.AGES) { const o = el("option", null, a + " tuổi"); o.value = a; age.append(o); }
     age.value = c && c.age ? String(c.age) : "";
+    /* a new child: the age switches the games for older children off, until the parent picks games by hand */
+    let picked = !!c; games.addEventListener("change", () => { picked = true; });
+    age.addEventListener("change", () => { if (picked) return; const a = Number(age.value) && Math.max(4, Number(age.value)); /* the easiest games say 4: a child of 3 gets those */ for (const i of games.querySelectorAll("input")) { const g = CATALOG.get(i.value); i.checked = !g.optIn && !(a && a < parseInt(g.ages, 10)); } });
     const code = el("input"); code.id = "kfCode"; code.inputMode = "numeric"; code.maxLength = 4; code.autocomplete = "off"; code.pattern = "[0-9]{4}";
     code.placeholder = c && c.kidPin ? "Đã có mã (gõ mã mới để đổi, để trống là giữ)" : "Mã riêng của bé, 4 số (không bắt buộc)";
     const lim = el("select"); lim.id = "kfLimit";
@@ -65,7 +68,7 @@ const Screens = (() => {
     $("welcomeJoin").hidden = wStep !== "join";
     $("pinBack").hidden = !Account.can;
     $("welcomeKid").hidden = wStep !== "kid";
-    if (wStep === "kid") childForm($("welcomeForm"), null, c => { FAM.cur = null; save(); $("welcomeForm").textContent = ""; openWho(); });
+    if (wStep === "kid") childForm($("welcomeForm"), null, c => { FAM.cur = c.id; Family.logIn(FAM, c.id, "parent"); save(); $("welcomeForm").textContent = ""; openKid(); });   /* the parent is right here: the child can play at once */
     else if (wStep === "join") drawJoin();
   }
   $("wcNew").onclick = () => openWelcome("pin");

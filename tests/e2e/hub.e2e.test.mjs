@@ -75,7 +75,8 @@ test("first visit: the parent sets a 4-digit PIN (typed twice), then adds the fi
   await page.eval("$('wcJoin').click(); 1"); assert.equal(await page.eval("!$('welcomeJoin').hidden"), true); await page.eval("$('joinBack').click(); 1");
   await page.eval("$('wcNew').click(); 1"); await until("!$('welcomeKid').hidden");
   await page.eval(`$("kfName").value = "Bin"; document.querySelector("#welcomeForm form").requestSubmit(); 1`);
-  await until("on('who')");
+  /* the parent is here: the child's page opens at once */
+  await until("on('kid') && FAM.cur === FAM.children[0].id"); await page.eval("$('kidBack').click(); 1"); await until("on('who')");
   /* a new family signs children in by face: nothing for a child to tap, the owl says faces are not taught yet */
   assert.equal(await page.eval("FAM.login"), "face");
   assert.equal(await page.eval("$('whoList').hidden && document.querySelectorAll('#whoList .who-card').length === 0"), true);

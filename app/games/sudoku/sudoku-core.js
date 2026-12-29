@@ -71,15 +71,17 @@ const SudokuCore = (() => {
   /* ---------- progress of one child ---------- */
   const dayKey = (t = Date.now()) => { const x = new Date(t); return x.getFullYear() + "-" + String(x.getMonth() + 1).padStart(2, "0") + "-" + String(x.getDate()).padStart(2, "0"); };
   function newKid(name) { return { name: name || "", wins: {}, mistakes: {}, hints: {}, stars: 0, sec: {}, days: [], best: {}, created: Date.now() }; }
-  function unlocked(k) { let i = 0; while (i < LEVELS.length - 1 && (k.wins[LEVELS[i].id] || 0) >= WINS_TO_PASS) i++; return i; }
-  const passed = k => LEVELS.filter(l => (k.wins[l.id] || 0) >= WINS_TO_PASS).length;
+  /* a level is passed with 3 puzzles, or at once with a clean one (no mistake, no hint): no waiting for a child who can */
+  const cleared = (k, id) => (k.wins[id] || 0) >= WINS_TO_PASS || !!(k.clean && k.clean[id]);
+  function unlocked(k) { let i = 0; while (i < LEVELS.length - 1 && cleared(k, LEVELS[i].id)) i++; return i; }
+  const passed = k => LEVELS.filter(l => cleared(k, l.id)).length;
   /* a finished puzzle: stars 3 (no mistake, no hint), 2 (≤ 2 of them), 1 */
   function win(k, levelId, { mistakes = 0, hints = 0, sec = 0 } = {}, now = Date.now()) {
     const stars = mistakes + hints === 0 ? 3 : mistakes + hints <= 2 ? 2 : 1;
     k.wins[levelId] = (k.wins[levelId] || 0) + 1;
     k.mistakes[levelId] = (k.mistakes[levelId] || 0) + mistakes;
     k.hints[levelId] = (k.hints[levelId] || 0) + hints;
-    k.stars += stars;
+    k.stars += stars; if (stars === 3) (k.clean || (k.clean = {}))[levelId] = 1;
     if (sec && (!k.best[levelId] || sec < k.best[levelId])) k.best[levelId] = Math.round(sec);
     const d = dayKey(now); if (!k.days.includes(d)) { k.days.push(d); k.days = k.days.slice(-60); }
     return stars;
@@ -107,7 +109,7 @@ const SudokuCore = (() => {
       weak: weak(k) };
   }
 
-  const api = { SIZES, LEVELS, WINS_TO_PASS, rng, fits, countSolutions, make, conflicts, complete, newKid, unlocked, passed, win, addTime, minutes, streak, weak, summary, dayKey };
+  const api = { SIZES, LEVELS, WINS_TO_PASS, rng, fits, countSolutions, make, conflicts, complete, newKid, cleared, unlocked, passed, win, addTime, minutes, streak, weak, summary, dayKey };
   if (typeof module !== "undefined") module.exports = api;
   return api;
 })();

@@ -254,3 +254,6 @@ input:focus, select:focus { outline: none; border-color: var(--blue); box-shadow
 button.link { min-height: 40px; padding: var(--s1) var(--s2); margin-inline: calc(-1 * var(--s2)); }
 button, a, summary, label { touch-action: manipulation; }
 #acctAuth { margin-bottom: var(--s3); }
+/* a phone held upright: the child's name has a line of its own (the clock used to squeeze it into a column of letters) */
+@media (max-width: 560px) { #kid .top h2 { order: 3; flex-basis: 100%; } #kid .top .pill { margin-left: auto; } }
+#kid .hello .owl { cursor: pointer; }

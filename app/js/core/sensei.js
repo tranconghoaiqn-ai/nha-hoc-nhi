@@ -25,17 +25,18 @@ const Sensei = (() => {
     return {
       age: c.age || null, hour: new Date(now).getHours(), minutesLeft: left === Infinity ? null : Math.ceil(left / 60),
       games: Family.gamesOf(f, c, games).map(g => {
-        const s = Family.summary(f, g.id, c.id);
-        return { id: g.id, name: g.name, label: s ? s.label : "", percent: Family.percent(s), streak: s ? s.streak : 0, minutesToday: s ? s.minutesToday : 0,
-          minutesWeek: s ? s.minutesWeek : 0, next: s ? s.next : "", weak: s ? s.weak : [], updatedDaysAgo: s ? daysAgo(s.at, now) : null };
+        const s = Family.summary(f, g.id, c.id, now), tooYoung = !!c.age && c.age < (parseInt(g.ages, 10) || 0);
+        return Object.assign(tooYoung ? { tooYoung } : {}, { id: g.id, name: g.name, label: s ? s.label : "", percent: Family.percent(s), streak: s ? s.streak : 0, minutesToday: s ? s.minutesToday : 0,
+          minutesWeek: s ? s.minutesWeek : 0, next: s ? s.next : "", weak: s ? s.weak : [], updatedDaysAgo: s ? daysAgo(s.at, now) : null });
       })
     };
   }
 
-  /* the game to suggest: none when time is up; else one with a next lesson, least played today, then least advanced */
+  /* the game to suggest: none when time is up; else one for the child's age, least played today (in steps of 10 minutes,
+     so a lesson is not left halfway), then one with a next lesson, then the least advanced */
   function pick(ctx) {
     if (ctx.minutesLeft === 0 || !ctx.games.length) return null;
-    return ctx.games.slice().sort((a, b) => (!!b.next - !!a.next) || (a.minutesToday - b.minutesToday) || (a.percent - b.percent))[0];
+    return ctx.games.slice().sort((a, b) => (!!a.tooYoung - !!b.tooYoung) || (Math.floor(a.minutesToday / 10) - Math.floor(b.minutesToday / 10)) || (!!b.next - !!a.next) || (a.minutesToday - b.minutesToday) || (a.percent - b.percent))[0];
   }
   const tipFor = (id, n = Date.now()) => { const l = (TIPS[id] || []).concat(TIPS.any); return l[Math.floor(n / 864e5) % l.length]; };
 
@@ -70,8 +71,10 @@ const Sensei = (() => {
       if (g.updatedDaysAgo != null && g.updatedDaysAgo >= 3) t += ". Đã " + g.updatedDaysAgo + " ngày không chơi";
       lines.push(t + ".");
     }
-    const g = pick(ctx);
-    if (g) lines.push("Tuần tới: " + (g.next ? g.next + " trong " + g.name : "chơi đều " + g.name) + ", khoảng " + (ctx.age && ctx.age < 6 ? 10 : 15) + " phút mỗi ngày.");
+    /* the weak spots first, else the next lesson */
+    const w = played.filter(x => x.weak.length).sort((a, b) => b.minutesWeek - a.minutesWeek)[0], g = pick(ctx);
+    if (w) lines.push("Tuần tới: luyện lại " + w.weak.slice(0, 2).join(", ") + " trong " + w.name + ", mỗi ngày một chút.");
+    else if (g) lines.push("Tuần tới: " + (g.next ? g.next + " trong " + g.name : "chơi đều " + g.name) + ", khoảng " + (ctx.age && ctx.age < 6 ? 10 : 15) + " phút mỗi ngày.");
     return lines.join(" ");
   }
 

@@ -37,8 +37,8 @@ const PinReset = (() => {
     if (!cleared) return;
     if (!Family.validPin(a)) return err("Mã PIN gồm đúng 4 chữ số.");
     if (a !== $("prPin2").value) return err("Hai lần nhập chưa giống nhau.");
-    if (await Family.kidByPin(FAM, a)) return err("Mã này đang là mã riêng của một bé. Chọn mã khác nhé.");
-    await Family.setPin(FAM, a); save(); cleared = false; close(); toast("Đã đổi mã PIN.");
+    if (await Family.pinTaken(FAM, a)) return err("Mã này đang là mã riêng của một bé. Chọn mã khác nhé.");
+    await Family.setPin(FAM, a); save(); Pin.unlock(); cleared = false; close(); toast("Đã đổi mã PIN.");
   };
   function close() { cleared = false; $("pinReset").classList.remove("on"); if (on("who")) FaceUI.startLogin(); }
   $("prClose").onclick = close;

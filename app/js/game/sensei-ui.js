@@ -5,7 +5,7 @@
 const SenseiUI = (() => {
   let history = [], busy = false;
   const ERR = { "daily-limit": "Hôm nay Cú trả lời nhiều rồi, mai hỏi tiếp nhé.", auth: "Bố mẹ cần đăng nhập lại tài khoản gia đình.",
-    "need-key": "Bố mẹ cần thêm khoá AI ở Góc phụ huynh → Cài đặt.", "bad-key": "Khoá AI của gia đình không dùng được nữa, bố mẹ kiểm tra lại nhé." };
+    "need-key": "Bố mẹ cần thêm khoá AI ở Góc phụ huynh → Tài khoản.", "bad-key": "Khoá AI của gia đình không dùng được nữa, bố mẹ kiểm tra lại nhé." };
 
   /* AI first, rules as the fallback; resolves { text, ai, note } */
   async function reply({ mode, question, qid, child, detail }) {
@@ -38,9 +38,11 @@ const SenseiUI = (() => {
     /* one big button straight into the game Cú suggests */
     const g = Sensei.pick(Sensei.context(FAM, c, CATALOG.GAMES)), go = $("senseiGo");
     go.hidden = !g;
-    if (g) { go.textContent = "▶ Chơi tiếp " + CATALOG.get(g.id).short; go.onclick = () => Play.open(CATALOG.get(g.id), c); }
+    if (g) { go.textContent = (g.label ? "▶ Chơi tiếp " : "▶ Chơi thử ") + CATALOG.get(g.id).short; go.onclick = () => Play.open(CATALOG.get(g.id), c); }
     $("senseiMode").textContent = Account.user && FAM.ai !== false && Family.agreed(FAM) ? "AI" : "";
   }
+  /* a child who cannot read yet taps the owl: Cú reads its words aloud */
+  { const o = document.querySelector("#kid .owl"); o.setAttribute("role", "button"); o.setAttribute("aria-label", "Nghe Cú đọc"); o.onclick = () => speak($("senseiReply").hidden ? $("kidHello").textContent : $("senseiReply").textContent); }
   $("senseiOpen").onclick = () => { $("senseiQs").hidden = false; $("senseiNote").hidden = false; $("senseiOpen").hidden = true; };
   async function askKid(c, q) {
     if (busy) return; busy = true;
@@ -73,5 +75,5 @@ const SenseiUI = (() => {
     const r = await reply({ mode: "kid", question, child: c, detail });
     Link.send(win, game, "answer", { re: m.id, reply: r.text, ai: r.ai });
   }
-  return { render, reply, parentNote, forGame, askKid };
+  return { speak, render, reply, parentNote, forGame, askKid };
 })();

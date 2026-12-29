@@ -61,3 +61,6 @@ html.in-hub #who, #who:empty { display: none; }
 html.grown .kidonly { display: none !important; }
 .shake { animation: ui-shake .3s; }
 @keyframes blink { 0% { opacity: .35; } 100% { opacity: 1; } }
+/* the owl says its words again when tapped; the names of the lines on the edge of a board, for "đi tới e4" */
+.bubble .owl, .coach .owl { cursor: pointer; }
+.board .edge { font: 700 24px var(--ui); fill: #6b4a2b; text-anchor: middle; }

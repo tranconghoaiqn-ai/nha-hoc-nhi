@@ -23,6 +23,7 @@ const Parent = (() => {
     body.append(el("div", "c-label", s.label || "—"));
     const bar = el("div", "bar"), fill = el("i"); fill.style.width = Family.percent(s) + "%"; bar.append(fill); body.append(bar);
     body.append(el("div", "small muted", s.minutesToday + " phút hôm nay · " + s.minutesWeek + " phút/tuần" + (s.streak ? " · 🔥 " + s.streak : "") + " · cập nhật " + agoText(s.at)));
+    if (s.weak.length) body.append(el("div", "small", "Còn yếu: " + s.weak.slice(0, 4).join(", ")));
     row.append(name, body);
     return row;
   }
@@ -36,14 +37,14 @@ const Parent = (() => {
   $("ovGapGo").onclick = () => setTab("account");
   function drawOverview() {
     drawGap();
-    const box = $("ovKids"); box.textContent = ""; $("ovNote").hidden = true;
+    const box = $("ovKids"), note = $("ovNote"); box.after(note); note.hidden = true; box.textContent = "";
     const rows = Family.overview(FAM, CATALOG.GAMES);
     if (!rows.length) { const add = el("button", "btn", "➕ Thêm bé"); add.onclick = () => { setTab("kids"); $("addKidBtn").click(); }; box.append(el("p", "muted", "Chưa có bé nào."), add); return; }
     for (const r of rows) {
       const card = el("div", "card ov-kid"); card.dataset.child = r.child.id;
       const head = el("div", "ov-head");
       const who = el("div", "ov-who"); who.append(el("span", "av", r.child.av), el("b", null, r.child.name));
-      const nb = el("button", "btn small owl-btn", "🦉 Nhận xét"); nb.onclick = () => SenseiUI.parentNote(r.child, $("ovNote"));
+      const nb = el("button", "btn small owl-btn", "🦉 Nhận xét"); nb.onclick = () => { head.after(note); SenseiUI.parentNote(r.child, note); note.scrollIntoView({ block: "nearest" }); };
       head.append(who, nb); card.append(head);
       card.append(el("div", "small muted", r.minutesToday + " phút hôm nay · " + r.minutesWeek + " phút trong 7 ngày · " +
         (r.child.limit ? "giới hạn " + r.child.limit + " phút/ngày" : "không giới hạn")));
@@ -102,8 +103,13 @@ const Parent = (() => {
       if (c.kidPin) { const fk = el("button", "btn small", "Bỏ mã riêng"); fk.onclick = async () => { await Family.setKidPin(FAM, c.id, null); save(); drawKids(); }; btns.append(fk); }
       ed.onclick = () => { $("kidFormBox").hidden = false; Screens.childForm($("kidFormBox"), c, () => drawKids(), () => drawKids()); $("kidFormBox").scrollIntoView({ block: "nearest" }); };
       del.onclick = () => {
-        if (!del.dataset.sure) { del.dataset.sure = "1"; del.textContent = "Bấm lần nữa để xoá " + c.name; return; }
-        FaceStore.remove(c.id).catch(() => {}); Family.removeChild(FAM, c.id); save(); toast("Đã xoá hồ sơ " + c.name + " trong Nhà Học Nhí. Tiến độ trong từng game vẫn còn."); drawKids();
+        if (!del.dataset.sure) {
+          del.dataset.sure = "1"; del.textContent = "Bấm lần nữa để xoá " + c.name;
+          row.append(el("p", "small err", "Xoá là mất hồ sơ, khuôn mặt và tiến độ của " + c.name + " trong các trò" + ", không lấy lại được. " + (Sync.enabled() ? "Các máy khác đang đồng bộ cũng mất hồ sơ này. " : "") + "Muốn giữ thì tải bản sao lưu ở Cài đặt trước."));
+          return;
+        }
+        FaceStore.remove(c.id).catch(() => {}); PlayData.drop(gameStore, c.id); Family.removeChild(FAM, c.id); save();
+        toast("Đã xoá hồ sơ và tiến độ của " + c.name + ". Riêng Cờ Nhí: xoá trong góc cha mẹ của Cờ Nhí.", 6000); drawKids();
       };
       btns.append(ed, del); row.append(btns); box.append(row);
     }
@@ -238,12 +244,27 @@ const Parent = (() => {
   };
   $("syncNow").onclick = async () => { $("syncNow").disabled = true; await Sync.now(); $("syncNow").disabled = false; drawSync(); };
   /* news from another device: redraw what is on screen, but never under a form the parent is filling in */
-  Sync.onChange(what => {
+  /* the parent corner locks by itself: a tablet left open there must not be a child's way in. Longer while a parent waits
+     for the sign-in mail or types a code on the other device */
+  let touched = Date.now();
+  for (const ev of ["pointerdown", "keydown", "input"]) addEventListener(ev, () => { touched = Date.now(); }, { capture: true, passive: true });
+  function lockIfIdle() {
+    if (!on("parent") || document.visibilityState !== "visible") return;   /* hidden: when it comes back, so the camera does not start unseen */
+    const busy = !$("pairBox").hidden || !Account.user && $("acctStep2") && !$("acctStep2").hidden || document.querySelector(".overlay.on");
+    if (Date.now() - touched < (busy ? 20 : 5) * 60000) return;
+    for (const [id, b] of Object.entries(Nav.CLOSE)) if ($(id).classList.contains("on")) $(b).click();
+    closePair(); closeImport(); leave(); toast("Góc phụ huynh đã tự khoá sau một lúc không dùng.");
+  }
+  setInterval(lockIfIdle, 20000);
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") lockIfIdle(); });
+  const news = what => {
     if (on("parent")) {
       if (what === "data" && !(tab === "kids" && !$("kidFormBox").hidden)) setTab(tab); else if (tab === "account") drawSync(); else if (tab === "overview") drawGap();
     } else if (what === "data" && on("welcome") && FAM.pin && FAM.children.length) Screens.openWho();
     else if (what === "data" && on("who") && FAM.login === "tap") Screens.openWho();
-  });
+  };
+  Sync.onChange(news);
+  onOther.push(() => { if (on("kid")) Screens.openKid(); else if (on("play") && Play.child && !Family.child(FAM, Play.child.id)) Play.leave(); else news("data"); });
   $("aiOn").onchange = () => { FAM.ai = $("aiOn").checked; save(); drawAccount(); };
 
   $("addKidBtn").onclick = () => { $("kidFormBox").hidden = false; Screens.childForm($("kidFormBox"), null, () => drawKids(), () => drawKids()); };
@@ -252,13 +273,30 @@ const Parent = (() => {
     e.preventDefault();
     const a = $("pinNew1").value, b = $("pinNew2").value;
     if (!Family.validPin(a) || a !== b) { toast("Mã PIN gồm 4 chữ số, nhập giống nhau hai lần."); return; }
-    await Family.setPin(FAM, a); save(); $("pinNew1").value = $("pinNew2").value = ""; toast("Đã đổi mã PIN.");
+    if (await Family.pinTaken(FAM, a)) { toast("Mã này đang là mã riêng của một bé. Chọn mã khác nhé."); return; }
+    await Family.setPin(FAM, a); save(); Pin.unlock(); $("pinNew1").value = $("pinNew2").value = ""; toast("Đã đổi mã PIN.");
   };
   $("exportBtn").onclick = exportBackup;
   $("importFile").onchange = async e => {
     const f = e.target.files[0]; if (!f) return;
-    try { await importBackup(f); toast("Đã khôi phục."); setTab("overview"); } catch (x) { toast("Tệp này không phải bản sao lưu của Nhà Học Nhí."); }
+    try { askImport(await readBackup(f)); } catch (x) { toast("Tệp này không phải bản sao lưu của Nhà Học Nhí."); }
     e.target.value = "";
+  };
+  /* the file replaces the children here: say who comes and who goes, and keep a copy of what was here */
+  let fileIn = null;
+  function askImport(d) {
+    const names = l => l.map(c => c.name).join(", ") || "chưa có bé nào", gone = FAM.children.filter(c => !d.children.some(x => x.id === c.id));
+    fileIn = d;
+    $("importSay").textContent = "Trong tệp: " + names(d.children) + ". " + (gone.length ? "Không có trong tệp nên sẽ mất: " + names(gone) + ". " : "") +
+      (FAM.children.length ? "App tải về một bản sao lưu của máy này trước khi thay. " : "") + (Sync.enabled() ? "Máy đang đồng bộ, nên các máy khác cũng đổi theo. " : "") + (FAM.pin ? "Mã PIN hiện tại vẫn giữ." : "");
+    $("importAsk").hidden = false; $("importAsk").scrollIntoView({ block: "nearest" });
+  }
+  const closeImport = () => { fileIn = null; $("importAsk").hidden = true; };
+  $("importNo").onclick = closeImport;
+  $("importGo").onclick = () => {
+    const d = fileIn; closeImport(); if (!d) return;
+    if (FAM.children.length) exportBackup();
+    useBackup(d); toast("Đã khôi phục."); setTab("overview");
   };
   const leave = () => Screens.openWho();
   $("parentClose").onclick = leave; $("lockBtn").onclick = leave;
@@ -289,5 +327,5 @@ const Parent = (() => {
   /* no longer on screen (the Ba mẹ menu has it); kept as a direct way in for the game tests */
   $("grownBtn").onclick = async () => { if (await FaceUI.askParent("Ba mẹ chơi")) grownPick(); else if (on("who")) FaceUI.startLogin(); };
   $("grownClose").addEventListener("click", () => { if (on("who")) FaceUI.startLogin(); });
-  return { open, setTab, drawOverview, grownPick };
+  return { open, setTab, lockIfIdle, set touched(t) { touched = t; }, drawOverview, grownPick };
 })();

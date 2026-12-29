@@ -119,6 +119,16 @@ const PlayData = (() => {
     }
   }
 
+  /* a child was deleted by a parent: what they did in every game goes too (drawings included) */
+  function drop(store, id) {
+    for (const game of Object.keys(STORES)) {
+      const d = read(store, game), S = STORES[game]; if (!d) continue;
+      if (S.list) { if (!Array.isArray(d.profiles) || !d.profiles.some(p => p && p.childId === id)) continue; const gone = d.profiles.filter(p => p && p.childId === id).map(p => p.id); d.profiles = d.profiles.filter(p => !p || p.childId !== id); if (gone.includes(d.cur)) d.cur = null; }
+      else { if (!isObj(d.kids) || !d.kids[id]) continue; delete d.kids[id]; if (isObj(d.pics)) delete d.pics[id]; }
+      store.set(S.key, JSON.stringify(d));
+    }
+  }
+
   /* one round: this device's games + the cloud's play + base -> what to send.
      skip(game) = this game is on screen now and holds its own copy in memory: it is left alone this time ("held") and the
      cloud's copy goes back as it was */
@@ -155,7 +165,7 @@ const PlayData = (() => {
   /* the backup file: every game's records of these children; restore merges them in, so nothing newer is lost */
   function backup(store, ids) { const o = {}; for (const g of Object.keys(STORES)) { const c = collect(store, g, ids); if (Object.keys(c).length) o[g] = c; } return o; }
   function restore(store, ids, play) { if (isObj(play)) round(store, ids, play, null); }
-  const api = { backup, restore, STORES, mergeKid, collect, apply, rename, round, fit, canon };
+  const api = { drop, backup, restore, STORES, mergeKid, collect, apply, rename, round, fit, canon };
   if (typeof module !== "undefined") module.exports = api;
   return api;
 })();

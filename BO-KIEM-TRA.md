@@ -17,12 +17,27 @@ Mục đích: tìm lỗi trước người dùng. Người dùng là ba mẹ b�
 
 Mới tinh · có PIN chưa có bé · một bé · sáu bé · gia đình từ bản cũ (chưa đồng ý chính sách) · máy thứ hai lấy hồ sơ về · chưa đăng nhập · đăng nhập sẵn từ Cờ Nhí · quên PIN · mở link trong thư (còn hạn, hết hạn).
 
+Sau đó đi lại theo vai, mỗi vai một người soát riêng, ghi rõ điều nào đã thấy, điều nào đọc từ mã:
+
+| Vai | Hỏi gì |
+| --- | --- |
+| Bé 4 tuổi, chưa đọc được | Không ai giúp thì có chơi được không? Có nút nghe không? |
+| Bé 8 tuổi, mau chán | Bao lâu mới tới chỗ thấy khó? Có mất ván đang chơi không? |
+| Ba mẹ lần đầu mở app | Mấy bước thì bé chơi được? |
+| Ba mẹ hằng ngày | Số liệu có đúng hôm nay không? Khôi phục, xoá, đổi mã có hỏi lại không? |
+| Đứa trẻ tò mò | Có vào được Góc phụ huynh, có thêm giờ cho mình được không? |
+| Người học guitar | Bài soạn ra có gì mới để tập không? |
+| Thầy guitar | Thế tay, nốt và nhịp có đánh được và đúng không? |
+
+Làm hoặc sửa trò chơi: theo `.claude/skills/lam-game-cho-be`. Soạn bài guitar: theo `.claude/skills/soan-bai-guitar`.
+
 ## 3. Máy kiểm phần nào
 
 | Phần | Tệp |
 | --- | --- |
 | Không alert/confirm/prompt, không khoá bí mật, không regex Safari cũ từ chối, hộp thoại nào cũng có nút đóng, tên thẻ có thật | `tests/ux-rules.test.mjs` |
 | Mọi màn của trang chính × kiểu người dùng × 5 cỡ màn hình; Back, Esc, link hết hạn | `tests/e2e/ux.e2e.test.mjs` |
+| Lỗi tìm được khi soát theo vai: khoá mã PIN, tự khoá, khôi phục, hai bản app cùng máy, hết giờ rồi thêm giờ, ván dở | `tests/roles.test.mjs`, `tests/e2e/roles.e2e.test.mjs` |
 | Luật đo trên màn hình (cắt ngang, không cuộn tới, nút quá nhỏ, chữ `undefined`) | `tests/e2e/ux-audit.mjs` |
 | Tự bấm ngẫu nhiên trong một trò, chạy tay sau khi sửa trò đó | `node tools/bam-thu.mjs <đường dẫn> <rộng>x<cao> [hạt giống] [giây]` |
 

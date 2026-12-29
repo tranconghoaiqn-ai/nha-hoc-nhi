@@ -37,6 +37,7 @@ function drawBoard() {
     svg.append(s("line", { class: "ln", x1: M, y1: M + i * 100, x2: M + (b.n - 1) * 100, y2: M + i * 100 }));
     svg.append(s("line", { class: "ln", x1: M + i * 100, y1: M, x2: M + i * 100, y2: M + (b.n - 1) * 100 }));
   }
+  for (let i = 0; i < b.n; i++) { const nm = b.name(b.pt(i, i)); svg.append(s("text", { class: "edge", x: M + i * 100, y: W - 14 }, nm[0]), s("text", { class: "edge", x: 24, y: M + i * 100 + 8 }, nm.slice(1))); }
   const hs = b.n === 9 ? [2, 6] : b.n === 13 ? [3, 9] : b.n === 7 ? [2, 4] : [];
   const hp = b.n === 9 || b.n === 13 || b.n === 7 ? hs.flatMap(x => hs.map(y => [x, y])).concat([[(b.n - 1) / 2, (b.n - 1) / 2]]) : [];
   for (const [x, y] of hp) svg.append(s("circle", { class: "hoshi", cx: M + x * 100, cy: M + y * 100, r: 11 }));
@@ -80,11 +81,11 @@ function openHome() {
   $("optMute").checked = !!opt().mute; Kit.mute = !!opt().mute;
   if (opt().size) $("optSize").value = String(opt().size); if (opt().kind) $("optKind").value = opt().kind;
   if (K.grown) { $("coachText").textContent = "Ba mẹ chơi: mọi bài và mọi cấp máy đều mở sẵn."; $("coachGo").hidden = true; }
-  else Kit.coach(K, C, C.recommend(k), rec => rec.kind === "cpu" ? startGame(rec.level) : startLesson(rec.id));
+  else Kit.coach(K, C, C.recommend(k), rec => rec.kind === "cpu" ? newGame(rec.level) : startLesson(rec.id));
   $("coachAi").hidden = true;
   { const c = kept(k); Kit.resume(c ? "Con còn ván đang chơi dở với " + GOAI.LEVELS[c.lv - 1].name + ", bàn " + c.n + "×" + c.n + " (" + c.seq.length + " nước)." : "", () => resumeGame(c)); }
   Kit.path(K, C, startLesson);
-  Kit.levels(K, C, startGame);
+  Kit.levels(K, C, newGame);
   const ld = C.lessonsDone(k), top = C.topBeaten(k);
   $("stats").textContent = "Học " + ld + "/" + C.lessons.length + " bài · ⭐ " + k.stars + (top ? " · thắng máy cấp " + top : "") + " · hôm nay " + C.minutes(k) + " phút";
 }
@@ -127,7 +128,7 @@ function setEx(i, quiet = false) {
   drawBoard();
 }
 function retry(msg) {
-  mistakes++; busy = true;
+  mistakes++; busy = true; Kit.sound("bad");
   Kit.bubble(msg, { tone: "bad" });
   $("board").classList.add("shake"); setTimeout(() => $("board").classList.remove("shake"), 350);
   setTimeout(() => { busy = false; const m = mistakes, h = hints; setEx(exI, true); mistakes = m; hints = h; Kit.bubble(mistakes >= 2 && ex.hint ? "Gợi ý nhỏ: " + ex.hint : ex.goal); }, 1400);
@@ -162,7 +163,7 @@ function lessonTap(p) {
   }, 450);
 }
 function success(text) {
-  solved = true;
+  solved = true; Kit.sound("good");
   const stars = K.grown ? 3 : C.solve(K.kid(), L.id, exI, { mistakes, hints });
   K.save();
   const lastEx = exI === L.ex.length - 1;
@@ -180,7 +181,7 @@ function lessonDone() {
   $("doneMore").textContent = cpu1 ? "🎉 Con mở được Đấu với máy rồi!" : nx ? "Bài tiếp theo: " + nx.title + "." : "Con học hết giáo trình rồi! Giờ thử thắng các cấp máy nhé.";
   $("review").textContent = ""; $("doneAsk").hidden = true; $("doneLook").hidden = true;
   $("doneNext").textContent = nx ? "Học bài tiếp ▶" : "Đấu với máy ▶";
-  $("doneNext").onclick = () => { $("done").classList.remove("on"); if (nx) startLesson(nx.id); else startGame(C.advise(k).level); };
+  $("doneNext").onclick = () => { $("done").classList.remove("on"); if (nx) startLesson(nx.id); else newGame(C.advise(k).level); };
   $("done").classList.add("on");
 }
 /* first a sentence, then the point (computed for the tap and one-move lessons) */
@@ -212,7 +213,7 @@ function describe(b) {
   return "Bàn " + b.n + "×" + b.n + ". Đen: " + list(BLACK) + ". Trắng: " + list(WHITE) + ". Lượt: " + (b.turn === BLACK ? "Đen" : "Trắng") + ". Đen đã ăn " + b.caps[BLACK] + ", Trắng đã ăn " + b.caps[WHITE] + ". (Cột chữ a, b, c… từ trái, bỏ chữ i; hàng số từ dưới lên.)";
 }
 $("askBtn").onclick = async () => {
-  if (busy) return;
+  if (busy || over) return;
   hints++;
   const q = mode === "lesson" && !inMatch ? "Con đang làm bài cờ vây \"" + L.title + "\": " + ex.goal + " Cú gợi ý cho con với?" : "Con đang chơi cờ vây với máy. Con nên đặt quân ở đâu?";
   Kit.bubble("Cú Sensei đang nghĩ…", { tone: "ai" });
@@ -241,6 +242,11 @@ function resumeGame(c) {
   for (const p of c.seq) { if (p !== PASS && !bd.legal(p)) break; hist.push(bd.clone()); bd.play(p); seq.push(p); }
   drawBoard(); turnText(); Kit.bubble("Mình chơi tiếp ván dở nhé! " + (bd.turn === BLACK ? "Tới lượt con, quân Đen." : "Tới lượt máy."));
   if (!endCheck() && bd.turn === WHITE) cpuMove();
+}
+/* a new game would wipe the one left in the middle: ask first */
+function newGame(lv) {
+  const c = lv && !K.grown ? kept(K.kid()) : null; if (!c) return startGame(lv);
+  Kit.choose("Con còn một ván đang chơi dở. Mình chơi tiếp ván đó chứ?", [["▶ Chơi tiếp", () => resumeGame(c), true], ["Bỏ, chơi ván mới", () => startGame(lv)]]);
 }
 function turnText() { $("status").textContent = over ? "Hết ván" : busy && bd.turn === WHITE && mode !== "two" ? "⚪ Máy đang nghĩ…" : bd.turn === BLACK ? "⚫ Lượt Đen" : "⚪ Lượt Trắng"; }
 function play(p) {
@@ -281,7 +287,12 @@ function finish(winner, why) {
   const detail = sc ? "Đen " + sc.black + " điểm, Trắng " + sc.white + " + " + bd.komi + " = " + (sc.white + bd.komi) + " điểm." : why === "capture" ? (winner === "black" ? "Đen" : "Trắng") + " ăn đủ " + target + " quân." : "";
   if (inMatch) {
     if (winner === "black") { $("done").classList.remove("on"); return success("Con thắng! " + detail); }
-    return retry("Trắng thắng ván này. " + detail + " Mình chơi lại nhé!");
+    /* the board stays, so the child can look at it; after two lost games the lesson may go on (1 star) */
+    mistakes++; Kit.sound("bad");
+    Kit.bubble("Trắng thắng ván này. " + detail + (mistakes >= 2 ? " Con đã chơi " + mistakes + " ván rồi, muốn học tiếp cũng được." : " Con nhìn lại bàn cờ, rồi mình chơi lại nhé!"),
+      { tone: "bad", next: () => { const m = mistakes, h = hints; setEx(exI, true); mistakes = m; hints = h; Kit.bubble(ex.goal); }, nextLabel: "Chơi lại ▶",
+        other: mistakes >= 2 ? () => success("Con đã chơi hết mình.") : null, otherLabel: "Học tiếp" });
+    return;
   }
   let text, sub = "";
   if (mode === "two") text = (winner === "black" ? "Đen" : "Trắng") + " thắng" + (why === "resign" ? " (bên kia xin thua)" : "") + "!";
@@ -305,7 +316,7 @@ function finish(winner, why) {
   if (tips.length && mode === "cpu") $("review").append(el("b", null, "🦉 Cú nhận xét"), ...tips.map(t => el("p", null, t)));
   $("doneLook").hidden = !terr; $("doneAsk").hidden = K.grown || !K.hub || mode !== "cpu";
   $("doneNext").textContent = "Ván mới ▶"; $("doneNext").onclick = () => { $("done").classList.remove("on"); startGame(mode === "cpu" ? (K.grown ? level : C.advise(k).level) : 0); };
-  $("done").classList.add("on"); Kit.speak(text);
+  $("done").classList.add("on"); Kit.sound(winner === "black" || mode === "two" ? "win" : ""); Kit.speak(text);
 }
 $("doneLook").onclick = () => { $("done").classList.remove("on"); Kit.bubble("Ô vuông đen là đất của Đen, ô trắng là đất của Trắng. Quân mờ là quân chết.", { next: () => $("done").classList.add("on"), nextLabel: "Xem kết quả" }); };
 $("doneAsk").onclick = async () => {
@@ -322,7 +333,7 @@ $("undoBtn").onclick = () => {
   for (let i = 0; i < n && hist.length; i++) { bd = hist.pop(); seq.pop(); }
   hintPt = -1; drawBoard(); turnText(); keep(); Kit.bubble("Đi lại nước vừa rồi.");
 };
-$("resignBtn").onclick = () => { if (over || busy) return; if (mode === "two") return finish(bd.turn === BLACK ? "white" : "black", "resign"); if (bd.moves < 4) return openHome(); finish("white", "resign"); };
+$("resignBtn").onclick = () => { if (over || busy) return; if (mode === "two") return finish(bd.turn === BLACK ? "white" : "black", "resign"); if (bd.moves < 4) return openHome(); const mine = seq; Kit.choose("Con muốn xin thua ván này à?", [["Không, chơi tiếp", null, true], ["Xin thua", () => { if (!over && seq === mine) finish("white", "resign"); }]]); };
 $("back").onclick = () => { busy = false; openHome(); };
 
 if (K.childId) openHome();

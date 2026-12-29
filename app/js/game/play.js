@@ -3,10 +3,10 @@
    pauses the game when the day's time is used up, and keeps the summaries the game sends. Hold the house to leave. */
 const Play = (() => {
   const frame = $("gameFrame");
-  let game = null, child = null, paused = false, helloT = 0, grownUp = false;
+  let game = null, child = null, paused = false, warned = false, helloT = 0, grownUp = false;
   /* the game whose page is loaded: it keeps its records in memory, so sync must not write under it ("*" = any of them) */
   let holds = null;
-  const TICK = 5;
+  const TICK = 5, WARN = 120;            // seconds; Cú says so once when two minutes are left
   function hello() {
     if (!game || !child) return;
     const left = Family.remaining(FAM, child.id);
@@ -16,7 +16,7 @@ const Play = (() => {
      reach the hub (nav.js), not step through the games opened before. The frame's window is a new one each time. */
   const goTo = u => { const at = frame.nextSibling, box = frame.parentNode; frame.remove(); frame.src = u; box.insertBefore(frame, at); };
   function open(g, c) {
-    game = g; child = c; paused = false; holds = g.id;
+    game = g; child = c; paused = false; warned = Family.remaining(FAM, c.id) <= WARN; holds = g.id;
     $("timeUp").classList.remove("on");
     goTo(CATALOG.url(g, location.href, { child: c.id }));
     Link.attach(frame.contentWindow, g, { onReady: hello, onSummary: () => { if (!game && on("kid")) Screens.openKid(); }, onEvent: (type) => { if (type === "exit") leave(); },
@@ -59,7 +59,9 @@ const Play = (() => {
   setInterval(() => {
     if (!game || !child || paused || !on("play") || document.visibilityState !== "visible") return;
     Family.addUsage(FAM, child.id, TICK); saveTick(); clock();
-    if (Family.remaining(FAM, child.id) <= 0) timeUp();
+    const left = Family.remaining(FAM, child.id);
+    if (left <= 0) timeUp();
+    else if (left <= WARN && !warned) { warned = true; toast("🦉 Còn 2 phút nữa là hết giờ. Con làm nốt việc đang dở nhé!", 6000); SenseiUI.speak("Còn hai phút nữa là hết giờ. Con làm nốt việc đang dở nhé!"); }
   }, TICK * 1000);
 
   /* the house button: hold for 0.8 s, so a tap in the middle of a game does not close it */
@@ -73,7 +75,7 @@ const Play = (() => {
   $("timeMore").onclick = async () => {
     if (!(await FaceUI.askParent("Bố mẹ cho thêm 15 phút?"))) return;
     Family.grant(FAM, child.id, 15); save();
-    paused = false; $("timeUp").classList.remove("on"); clock(); hello();
+    paused = false; warned = false; $("timeUp").classList.remove("on"); clock(); hello();
   };
   return { open, openParent, leave, get grownUp() { return grownUp; }, timeUp, get game() { return game; }, get child() { return child; }, get paused() { return paused; }, get holds() { return holds; } };
 })();

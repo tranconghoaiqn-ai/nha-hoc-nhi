@@ -270,7 +270,10 @@ const KNWave2 = h => {
             if (!polite) Voice.say("Chưa đúng. Con nghĩ lại nhé: cách nào giữ con an toàn?", "vi");
           }
         };
-        box.append(b);
+        if (!polite) { box.append(b); return; }
+        /* hear an answer before choosing it, for a child who cannot read yet */
+        const r = el("div", "sayrow"), h2 = el("button", "btn say", "🔊"); h2.setAttribute("aria-label", "Nghe câu này"); h2.onclick = () => { Voice.cancel(); Voice.say(txt, "en"); };
+        r.append(h2, b); box.append(r);
       });
       box.classList.remove("done");
       await Voice.say(it.vi, "vi"); if (token !== run()) return;
@@ -311,7 +314,7 @@ const KNWave2 = h => {
       ask.querySelector(".en").textContent = t.en; ask.querySelector(".vi").textContent = t.vi;
       const shelf = $("shelf"); shelf.textContent = ""; $("shopChoices").textContent = ""; $("payBox").hidden = t.kind !== "pay";
       let first = true, finish; const done = new Promise(r => { finish = r; });
-      const right = async () => { Voice.good(); results.push({ ok: first, words: t.items.map(g => g.w) }); paint(); say("Đúng rồi! Thank you!", "good"); await Voice.say("Thank you! Here you are.", "en"); finish(); };
+      const right = async () => { Voice.cancel(); Voice.good(); results.push({ ok: first, words: t.items.map(g => g.w) }); paint(); say("Đúng rồi! Thank you!", "good"); await Voice.say("Thank you! Here you are.", "en"); finish(); };
       const wrong = msg => { first = false; Voice.bad(); say(msg, "bad"); };
       dbg.shop = { kind: t.kind, answer: t.answer };
       if (t.kind === "compare") {
@@ -333,10 +336,11 @@ const KNWave2 = h => {
           for (const v of shuffle(opts)) { const b = el("button", "choice", "Thối " + v + " nghìn"); b.dataset.v = v; b.onclick = () => v === t.answer ? (b.classList.add("ok"), right()) : (b.classList.add("no"), b.disabled = true, wrong("Tính lại nhé: " + t.paid + " − " + t.total + " = ?")); $("shopChoices").append(b); }
         }
       }
-      $("shopHear").onclick = () => Voice.say(t.en, "en");
+      $("shopHear").onclick = () => { Voice.cancel(); Voice.say(t.en, "en").then(() => t.vi && Voice.say(t.vi, "vi")); };
       say(t.kind === "compare" ? "Chạm vào món con chọn." : t.kind === "pay" ? "How much is it? Tổng cộng bao nhiêu?" : "Cô bán hàng phải thối lại bao nhiêu?");
       await Voice.say(t.en, "en"); if (token !== run()) return;
-      if (t.kind !== "compare") await Voice.say("How much is it?", "en");
+      if (results.length === i && t.vi) await Voice.say(t.vi, "vi"); if (token !== run()) return;
+      if (results.length === i && t.kind !== "compare") await Voice.say("How much is it?", "en");
       await done; dbg.shop = null;
       await sleep(500);
     }

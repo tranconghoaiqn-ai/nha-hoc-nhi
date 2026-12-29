@@ -4,11 +4,11 @@ import assert from "node:assert/strict";
 import { Family, Sensei, CATALOG } from "./helpers.mjs";
 import * as P from "../supabase/functions/cu-sensei/prompt.ts";
 
-function fam() {
+function fam(today = 0) {
   const f = Family.newFamily(), now = Date.now();
   const c = Family.addChild(f, { name: "Bin Nguyễn", games: ["conhi", "kana-nhi"], limit: 30, age: 6 });
   Family.putSummary(f, "kana-nhi", { childId: c.id, name: "Bin Nguyễn", minutesToday: 5, minutesWeek: 40, streak: 3, done: 20, total: 142, label: "Thuộc 20/142 chữ", next: "Tập chữ さ し す", weak: ["ぬ", "め"] }, now);
-  Family.putSummary(f, "conhi", { childId: c.id, name: "Bin Nguyễn", minutesToday: 12, minutesWeek: 60, streak: 0, done: 5, total: 40, label: "Qua 5/40 màn", next: "Màn 6: con mã", weak: [] }, now - 4 * 864e5);
+  Family.putSummary(f, "conhi", { childId: c.id, name: "Bin Nguyễn", minutesToday: 12, minutesWeek: 60, streak: 0, done: 5, total: 40, label: "Qua 5/40 màn", next: "Màn 6: con mã", weak: [] }, now - (4 - 4 * today) * 864e5);
   return { f, c };
 }
 
@@ -20,7 +20,8 @@ test("context: age, time left and each allowed game's summary, and never the chi
   assert.doesNotMatch(JSON.stringify(ctx), /Bin|Nguyễn/);
 });
 test("rules: suggest the game with a next lesson played least today; stop when time is up", () => {
-  const { f, c } = fam();
+  { const { f, c } = fam(); assert.equal(Sensei.pick(Sensei.context(f, c, CATALOG.GAMES)).id, "conhi", "12 minutes of four days ago are not today's"); }
+  const { f, c } = fam(1);
   const ctx = Sensei.context(f, c, CATALOG.GAMES);
   assert.equal(Sensei.pick(ctx).id, "kana-nhi");
   assert.match(Sensei.answer(ctx, "today"), /Kana Nhí.*さ し す/);

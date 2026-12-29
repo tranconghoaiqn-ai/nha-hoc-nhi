@@ -48,14 +48,14 @@ Edge Functions → Secrets (hoặc Project Settings → Edge Functions) → Add:
 
 1. Đặt `OWNER_EMAILS` = email của bạn (bước 4). Từ đó khoá chung chỉ phục vụ gia đình bạn.
 2. Bạn bè tạo tài khoản gia đình (trong Cờ Nhí), tạo khoá ở console.anthropic.com (tự nạp tiền).
-3. Nhà Học Nhí → Góc phụ huynh → Cài đặt → "Khoá AI của gia đình" → dán khoá → Lưu khoá. Máy chủ thử khoá rồi mới lưu, đã mã hoá; app chỉ hiện 4 ký tự cuối.
+3. Nhà Học Nhí → Góc phụ huynh → Tài khoản → "Khoá AI của gia đình" → dán khoá → Lưu khoá. Máy chủ thử khoá rồi mới lưu, đã mã hoá; app chỉ hiện 4 ký tự cuối.
 4. Chưa có khoá thì Cú vẫn chạy bằng gợi ý có sẵn và nhắc bố mẹ thêm khoá.
 
 Gemini: mã đã viết sẵn nhưng tắt. Điều khoản Gemini API cấm dùng trong dịch vụ có trẻ dưới 18 tuổi. Chỉ bật (`GEMINI_ENABLED=true`, `GEMINI_MODEL`) khi đã chắc kênh Google bạn dùng cho phép.
 
 ## 6. Dùng
 
-Nhà Học Nhí → Góc phụ huynh → Cài đặt → "Cú Sensei và tài khoản gia đình" → đăng nhập (email và mật khẩu của Cờ Nhí;
+Nhà Học Nhí → Góc phụ huynh → Tài khoản → "Cú Sensei và tài khoản gia đình" → đăng nhập (email và mật khẩu của Cờ Nhí;
 đã đăng nhập ở Cờ Nhí trên cùng máy thì tự vào). Trên trang của bé, khung Cú Sensei hiện chữ "AI" nhỏ ở góc.
 Thử: bấm "Hôm nay con nên học gì?". Góc phụ huynh → Tổng quan → "🦉 Nhận xét" để xem nhận xét cho bố mẹ.
 

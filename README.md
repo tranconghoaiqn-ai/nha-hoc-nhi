@@ -11,6 +11,25 @@ https://<tài-khoản>.github.io/vuong-quoc-co-nhi/    Cờ Nhí (từ 1.4.2)
 https://<tài-khoản>.github.io/kana-nhi/             Kana Nhí (từ 0.2.1)
 ```
 
+## Bản 0.50.0: soát theo vai ba mẹ và bé
+
+Quyền của ba mẹ:
+- Đổi mã PIN không nhận mã đang là mã riêng của bé. Sai PIN 3 lần thì khoá 30 giây, rồi 1, 2, 5 phút; tải lại trang không gỡ được khoá.
+- Góc phụ huynh tự khoá sau 5 phút không dùng (20 phút khi đang chờ thư hoặc mã nối máy).
+- Vào bằng chạm ảnh: bé có mã riêng thì phải nhập mã đó.
+- Khôi phục từ tệp nói rõ bé nào có, bé nào sẽ mất, tải bản sao lưu trước khi thay và giữ mã PIN của máy. Xoá bé thì xoá luôn tiến độ trong các trò (trừ Cờ Nhí).
+- Mở app hai nơi trên cùng máy không còn ghi đè nhau. Số phút "hôm nay" không còn lấy của ngày cũ.
+- Thêm bé đầu tiên xong là bé chơi được ngay. Màn dạy nhận mặt có nút "Để sau, cho bé chạm ảnh".
+
+Các trò chơi:
+- Sân Kỹ Năng: hết giờ rồi được thêm giờ thì chơi tiếp được, trước đây đứng im. Tắt màn hình không mất tranh, truyện, bước nấu ăn. Lễ phép có nút nghe từng câu.
+- Cờ tướng, Cờ vây, Sudoku: ván mới không xoá ván dở mà hỏi trước; xin thua hỏi lại một lần; có tiếng đúng, sai.
+- Bàn cờ có chữ và số ở mép. Gợi ý lần ba chỉ mũi tên. Đi sai luật thì Cú nói quân đó đi thế nào.
+- Bé khá không phải chờ: Sudoku giải sạch một câu là qua cấp; từ 7 tuổi đấu máy cấp 1 được ngay. Thua 2 ván trong bài cờ vây thì vẫn học tiếp được.
+- Cú gợi ý trò hợp tuổi trước, báo khi còn 2 phút. Chạm vào Cú để nghe đọc lại.
+
+Chưa thử: giọng đọc tiếng Việt, camera và nút Back trên Tab S9 Ultra thật. Hai skill mới cho người làm app: `.claude/skills/lam-game-cho-be`, `.claude/skills/soan-bai-guitar`.
+
 ## Bản 0.49.0: Guitar AI Tutor 0.29.0, âm giai và arpeggio có dạy cách chơi
 
 Trước đây các bài âm giai và chạy ngón chỉ liệt kê nốt rồi chấm điểm. Giờ mỗi cấp dạy cách chơi theo lối các giáo trình guitar hay dùng (mỗi ngón một phím, thuộc hình và nốt gốc trước, gảy luân phiên cho âm giai, gảy tiết kiệm cho arpeggio, chậm trước rồi lên tốc độ, nốt hợp âm rơi vào phách mạnh, rồi đem vào bài):

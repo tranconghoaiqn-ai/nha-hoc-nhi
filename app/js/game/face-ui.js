@@ -153,6 +153,12 @@ const FaceUI = (() => {
   $("faceStart").onclick = () => scan();
   /* no face learnt yet: one button takes a parent to the children tab, where each child's "teach Cú" button is */
   $("faceSetupBtn").onclick = async () => { stopLogin(); if (await Parent.open()) Parent.setTab("kids"); else startLogin(); };
+  /* not now: a parent lets the children tap their picture; the camera can be switched on again in Cài đặt */
+  $("faceLater").onclick = async () => {
+    stopLogin();
+    if (!(await askParent("Cho bé chạm ảnh", "Nhập mã PIN của bố mẹ"))) return startLogin();
+    FAM.login = "tap"; save(); Screens.openWho(); toast("Các bé chạm vào ảnh của mình để vào. Muốn dùng camera: Góc phụ huynh → Cài đặt.", 5000);
+  };
   $("faceRetry").onclick = () => scan();
   /* "Nhờ ba mẹ mở": the PIN, then the parent picks the child */
   $("kidHelp").onclick = async () => {
@@ -170,9 +176,11 @@ const FaceUI = (() => {
   /* a grown-up heading for the parent corner or "Ba mẹ chơi" closes the camera first */
   for (const b of ["parentBtn", "grownBtn"]) $(b).addEventListener("click", () => { if (on("who")) { stopLogin(); quietParent(); } }, true);
 
-  /* camera switched off by the parent (login "tap"): a tap on the picture goes straight in */
+  /* camera switched off by the parent (login "tap"): a tap on the picture goes straight in; a child with a code of their
+     own types it, so a sibling does not use up their time */
   async function tap(c, how = "tap") {
     stopLogin();
+    if (c.kidPin && !(await Pin.ask("Mã riêng của " + c.name, p => Family.checkKidPin(FAM, c.id, p), c.id))) return false;
     FAM.cur = c.id; Family.logIn(FAM, c.id, how); save();
     return true;
   }

@@ -44,14 +44,14 @@ const Family = (() => {
   }
 
   /* a backup brought from another device: faces never travel, so none of the children has one here yet
-     and the face consent (given for that device) is asked again; this device's PIN stays if the file has none */
+     and the face consent (given for that device) is asked again; this device's PIN stays when it has one */
   function fromBackup(d, pin) {
     if (!d || !Array.isArray(d.children)) throw new Error("not a backup");
     const f = repair(d);
     for (const c of f.children) c.faceAt = 0;
     for (const p of f.parents) p.faceAt = 0;
     f.faceConsent = null;
-    if (!f.pin) f.pin = pin || null;
+    if (pin) f.pin = pin;
     return f;
   }
 
@@ -129,13 +129,18 @@ const Family = (() => {
     (f.summaries[gameId] || (f.summaries[gameId] = {}))[c.childId] = Object.assign(c, { at: now });
     return c;
   }
-  const summary = (f, gameId, id) => ((f.summaries[gameId] || {})[id]) || null;
+  /* a summary is as old as the child's last visit: "today" of another day is not today, a streak ends after a missed day */
+  function summary(f, gameId, id, now = Date.now()) {
+    const s = (f.summaries[gameId] || {})[id]; if (!s) return null;
+    if (!s.at || dayKey(s.at) === dayKey(now)) return s;
+    return Object.assign({}, s, { minutesToday: 0, minutesWeek: now - s.at < 7 * 864e5 ? s.minutesWeek : 0, streak: dayKey(s.at) === dayKey(now - 864e5) ? s.streak : 0 });
+  }
   const percent = s => s && s.total ? Math.min(100, Math.round(100 * s.done / s.total)) : 0;
 
   /* one row per child: each allowed game's summary, and the hub's own minutes */
   function overview(f, games, now = Date.now()) {
     return f.children.map(c => ({ child: c, minutesToday: Math.round(usedSec(f, c.id, now) / 60), minutesWeek: Math.round(weekSec(f, c.id, now) / 60),
-      left: remaining(f, c.id, now), games: games.map(g => ({ game: g, allowed: c.games.includes(g.id), s: summary(f, g.id, c.id) })) }));
+      left: remaining(f, c.id, now), games: games.map(g => ({ game: g, allowed: c.games.includes(g.id), s: summary(f, g.id, c.id, now) })) }));
   }
   /* one row per child for a single game */
   function byGame(f, gameId) {

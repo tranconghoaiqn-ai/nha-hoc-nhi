@@ -11,7 +11,7 @@
   let screen = "home", wave2 = null, wave3 = null, wave4 = null;
   const dbg = {};  /* what the screen is asking for now: read by the tests' pretend camera */
   const K = Kit.init({ source: "ky-nang", key: "kyNang.v1", course: Co, version: "0.6.0",
-    onHello: () => { if (screen === "home") home(); }, onPause: () => stopAll(), playing: () => screen !== "home" && screen !== "camtest" && (!wave2 || wave2.playing(screen)) && (!wave3 || wave3.playing(screen)) && (!wave4 || wave4.playing(screen)) });
+    onHello: () => { if (screen === "home") home(); thaw(); }, onPause: () => freeze(), playing: () => screen !== "home" && screen !== "camtest" && (!wave2 || wave2.playing(screen)) && (!wave3 || wave3.playing(screen)) && (!wave4 || wave4.playing(screen)) });
   /* no child yet (loaded hidden by the hub only to answer for summaries): a blank one that is never saved */
   const kid = () => { const k = K.kid(); return k ? Co.fix(k) : Co.newKid(); };
   const opts = () => K.DB.opts || (K.DB.opts = {});
@@ -36,12 +36,37 @@
     return false;
   }
 
+  /* time up, or the tablet's screen went off. Quiet screens (drawing, cooking, a story, questions) keep everything as it is.
+     Games with moving things stop, and their round starts again when more time is given: they used to stay frozen */
+  const QUIET = new Set(["home", "art", "artHome", "care", "careHome", "story", "storyHome", "cook", "kitchen", "recipe", "pretend", "words", "safety", "safetyMenu", "shop", "shopHome", "sci", "sciHome", "feel", "feelHome", "chores", "simonHome", "danceHome", "yogaHome", "moveHome", "huntHome", "musicHome", "popHome"]);
+  let args = [], frozen = false;
+  const shown = () => !$("result").classList.contains("on");   /* not the result page of a program */
+  function freeze() {
+    if (frozen) return; frozen = true;
+    if (screen === "cook" || !QUIET.has(screen)) stopAll();
+    Voice.cancel(); Voice.muted = true;
+  }
+  function thaw() {
+    if (!frozen) return; frozen = false; Voice.muted = !!opts().mute;
+    if (!shown()) return;
+    if (screen === "cook") { if (!$("cookGate").classList.contains("on")) { step(); handsFree(); awake(); } }
+    else if (!QUIET.has(screen)) go(screen, ...args);
+  }
+  /* the tablet stays lit while hands are full of flour */
+  async function awake() {
+    const token = run;
+    try { const l = await navigator.wakeLock.request("screen"); const off = () => l.release().catch(() => {}); if (token === run) stops.push(off); else off(); } catch (e) {}
+  }
   function go(id, ...a) {
-    stopAll(); screen = id; show(id);
+    stopAll(); screen = id; args = a; show(id);
     const f = RENDER[id]; if (f) f(...a);
   }
   document.querySelectorAll("[data-go]").forEach(b => b.addEventListener("click", () => go(b.dataset.go)));
-  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden" && screen !== "home") { stopAll(); go("home"); } });
+  document.addEventListener("visibilitychange", () => { 
+    if (K.paused) return;
+    if (document.visibilityState !== "hidden") return thaw();
+    if (QUIET.has(screen) || !shown()) freeze(); else go("home");   /* a camera game does not go on by itself */
+  });
 
   /* ---------- the camera of a screen ---------- */
   async function camOn(video, { poses = 1, note } = {}) {
@@ -122,7 +147,7 @@
     const t = setTimeout(() => { if (document.visibilityState !== "visible") { preloaded = false; return; } started = true; Motion.load(1).catch(() => { preloaded = false; }); }, 1500);
     stops.push(() => { clearTimeout(t); if (!started) preloaded = false; });
   }
-  const bubble = (id, text, tone = "") => { const b = $(id); b.className = "bubble " + tone; b.textContent = ""; b.append(el("span", "owl", "🦉"), el("span", "words", text)); };
+  const bubble = (id, text, tone = "") => { const b = $(id); b.className = "bubble " + tone; b.textContent = ""; const o = el("span", "owl", "🦉"); o.onclick = () => Voice.say(text, "vi"); b.append(o, el("span", "words", text)); };
   function flash(id, text) { const f = $(id); f.textContent = text; f.classList.add("on"); later(() => f.classList.remove("on"), 700); }
 
   /* ---------- results ---------- */
@@ -451,13 +476,14 @@
     $("cookBack").onclick = () => go("recipe", cookR.id);
     ["gate1", "gate2", "gate3"].forEach(x => { $(x).checked = false; $(x).onchange = () => $("gateGo").disabled = !["gate1", "gate2", "gate3"].every(y => $(y).checked); });
     $("gateGo").disabled = true; $("cookGate").classList.add("on");
-    $("gateGo").onclick = () => { $("cookGate").classList.remove("on"); step(); handsFree(); };
+    $("gateGo").onclick = () => { $("cookGate").classList.remove("on"); step(); handsFree(); awake(); };
     $("gateBack").onclick = () => { $("cookGate").classList.remove("on"); go("recipe", cookR.id); };
     $("optWave").checked = !!opts().wave; $("optVoice").checked = !!opts().voice;
     $("stepCard").hidden = false;
   }
+  let stepNo = 0;   /* a countdown belongs to one showing of a step: moving on ends it */
   async function step() {
-    const s = cookR.steps[stepI], token = run;
+    stepNo++; const s = cookR.steps[stepI], token = run;
     $("cookStep").textContent = "Bước " + (stepI + 1) + "/" + cookR.steps.length;
     $("stepIco").textContent = s.icon; $("stepEn").textContent = s.en; $("stepVi").textContent = s.vi; $("stepGrown").hidden = !s.grown;
     const ws = $("stepWords"); ws.textContent = "";
@@ -466,25 +492,27 @@
     $("stepNext").textContent = stepI === cookR.steps.length - 1 ? "Xong rồi! 🎉" : "Tiếp ▶ Next";
     const tm = $("stepTimer"); tm.hidden = !(s.timer || s.countTo);
     $("timerNum").textContent = s.timer ? s.timer + "s" : "";
-    $("timerGo").textContent = s.timer ? "⏱️ Đếm giờ" : "🔢 Đếm cùng Cú";
+    $("timerGo").disabled = false; $("timerGo").textContent = s.timer ? "⏱️ Đếm giờ" : "🔢 Đếm cùng Cú";
     $("timerGo").onclick = () => s.timer ? countdown(s, token) : countAloud(s.countTo, token);
     await Voice.say(s.vi, "vi"); if (token !== run || cookR.steps[stepI] !== s) return;
     await Voice.say(s.en, "en");
   }
   async function countdown(s, token) {
+    const no = stepNo;
     $("timerGo").disabled = true;
-    for (let n = 1; n <= s.timer && token === run; n++) {
+    for (let n = 1; n <= s.timer && token === run && no === stepNo; n++) {
       $("timerNum").textContent = (s.timer - n + 1) + "s"; Voice.tick();
       if (s.count && n <= 20) Voice.say(C.NUM[n], "en", { rate: 1.2 });
       await sleep(1000);
     }
-    if (token !== run) return;
+    if (token !== run || no !== stepNo) return;
     $("timerNum").textContent = "✅"; $("timerGo").disabled = false; Voice.good(); Voice.say("Finished!", "en");
   }
   async function countAloud(n, token) {
+    const no = stepNo;
     $("timerGo").disabled = true;
-    for (let i = 1; i <= n && token === run; i++) { $("timerNum").textContent = i + " · " + C.NUM[i]; await Voice.say(C.NUM[i], "en"); await sleep(350); }
-    $("timerGo").disabled = false;
+    for (let i = 1; i <= n && token === run && no === stepNo; i++) { $("timerNum").textContent = i + " · " + C.NUM[i]; await Voice.say(C.NUM[i], "en"); await sleep(350); }
+    if (no === stepNo) $("timerGo").disabled = false;
   }
   function next() {
     if (Date.now() < nextAt || !cookR || $("cookGate").classList.contains("on")) return; nextAt = Date.now() + 1200;

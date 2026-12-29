@@ -1,7 +1,8 @@
 "use strict";
 /* Lộ trình học (the learning path) shared by Cờ tướng Nhí and Cờ vây Nhí: lessons in order, stars for each exercise,
    play against the computer level by level, and Cú Sensei's teacher rules on top:
-     - a lesson opens when the one before it is finished; computer level 1 opens after the first stage
+     - a lesson opens when the one before it is finished; computer level 1 opens after the first stage, or
+       at once for a child of 7 or older, who may know the game already
      - stars per exercise: 3 = no mistake and no hint, 2 = one slip or one hint, 1 = solved anyway
      - review: a finished lesson with few stars comes back two days later
      - the computer level follows the child: 2 wins in a row -> try the next level, 3 losses in a row -> go back one
@@ -43,7 +44,7 @@ const Course = (() => {
 
     /* the computer levels */
     const beaten = (k, lv) => !!(k.cpu[lv] && k.cpu[lv].w);
-    const cpuOpen = (k, lv) => lv === 1 ? firstStage.every(id => done(k, id)) : beaten(k, lv - 1);
+    const cpuOpen = (k, lv) => lv === 1 ? k.age >= 7 || firstStage.every(id => done(k, id)) : beaten(k, lv - 1);
     const topBeaten = k => { let t = 0; for (const l of levels) if (beaten(k, l.id)) t = l.id; return t; };
     function recordGame(k, lv, result, { moves = 0, mode = "" } = {}, now = Date.now()) {
       const c = k.cpu[lv] || (k.cpu[lv] = { w: 0, l: 0, d: 0 });

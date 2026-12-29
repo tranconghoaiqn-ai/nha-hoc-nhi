@@ -122,7 +122,7 @@ test("what a child learnt in a game travels: the other device's stars come into 
   await page.eval("Sync.now()"); assert.equal(await page.eval("__cloud.saves"), saves, "nothing new: nothing is written");
   /* the backup file carries it too */
   assert.equal(await page.eval(`(async () => { const t = JSON.stringify(Object.assign({}, FAM, { play: PlayData.backup(gameStore, ["${bin}"]) })); localStorage.removeItem("coVayNhi.v1");
-    await importBackup({ text: async () => t }); return JSON.parse(localStorage.getItem("coVayNhi.v1")).kids["${bin}"].stars === 7 && FAM.play === undefined; })()`), true);
+    useBackup(await readBackup({ text: async () => t })); return JSON.parse(localStorage.getItem("coVayNhi.v1")).kids["${bin}"].stars === 7 && FAM.play === undefined; })()`), true);
 });
 
 test("settings: the switch, the status, and deleting the cloud copy keeps the children here", { skip }, async () => {

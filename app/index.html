@@ -83,6 +83,7 @@
       <div id="faceSetup" class="note-box face-setup" hidden>
         <p><b>Cú chưa quen mặt các bé trên máy này.</b> Ba mẹ dạy Cú một lần (mỗi bé chừng 10 giây), từ lần sau bé chỉ cần nhìn camera là vào.</p>
         <button id="faceSetupBtn" class="btn primary" type="button">📷 Ba mẹ dạy Cú nhận mặt</button>
+        <button id="faceLater" class="link" type="button">👆 Để sau, cho bé chạm ảnh để vào</button>
       </div>
       <button id="faceStart" class="face-start" type="button" hidden><span class="fs-owl">🦉</span><span><b>Cho Cú nhìn mặt con</b><small id="faceStartSay">Chạm vào đây rồi nhìn vào camera</small></span></button>
       <div class="row center help-row"><button id="kidHelp" class="btn" type="button" hidden>🙋 Nhờ ba mẹ mở cho con</button><button id="kidCode" class="btn" type="button" hidden>🔢 Con nhập mã riêng</button></div>
@@ -255,6 +256,11 @@
       <summary>💾 Sao lưu và khôi phục</summary>
       <p class="small muted">Danh sách bé, giờ chơi, và bài, sao đã đạt trong từng trò. Cờ Nhí sao lưu riêng trong góc cha mẹ của Cờ Nhí.</p>
       <div class="row"><button id="exportBtn" class="btn">Tải bản sao lưu</button><label class="btn">Khôi phục<input id="importFile" type="file" accept="application/json,.json" hidden></label></div>
+      <div id="importAsk" class="note-box stack" hidden>
+        <p><b>Thay hồ sơ trên máy này bằng tệp vừa chọn?</b></p>
+        <p id="importSay" class="small"></p>
+        <div class="row"><button id="importGo" class="btn danger" type="button">Thay bằng tệp này</button><button id="importNo" class="btn" type="button">Huỷ</button></div>
+      </div>
     </details>
     <details class="card fold">
       <summary>🔒 Quyền riêng tư</summary>
